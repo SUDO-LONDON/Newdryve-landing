@@ -14,6 +14,7 @@ import type {
   OrganisationLearnerProgress,
   OrganisationPayout,
   OrganisationStatus,
+  MemberSeat,
   OrganisationUpcomingLesson,
 } from "@/lib/ops/types";
 
@@ -89,6 +90,7 @@ type BackendOrganisationMember = {
   revenue_pence: number;
   late_instructor_cancellations_90d?: number | null;
   sick_days_90d?: number | null;
+  seat?: { status?: string | null; paused_until?: string | null; paused_by?: string | null } | null;
   assistant_linked?: boolean | null;
   last_diary_activity_at?: string | null;
 };
@@ -426,6 +428,16 @@ function mapMember(
       typeof member.last_diary_activity_at === "string" && Number.isFinite(Date.parse(member.last_diary_activity_at))
         ? member.last_diary_activity_at
         : null,
+    seat: mapSeat(member.seat),
+  };
+}
+
+function mapSeat(seat: BackendOrganisationMember["seat"]): MemberSeat | null {
+  if (!seat || (seat.status !== "active" && seat.status !== "paused")) return null;
+  return {
+    status: seat.status,
+    paused_until: seat.status === "paused" ? seat.paused_until ?? null : null,
+    paused_by: seat.paused_by === "organisation_admin" || seat.paused_by === "instructor" ? seat.paused_by : null,
   };
 }
 
