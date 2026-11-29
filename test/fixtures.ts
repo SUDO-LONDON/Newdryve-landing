@@ -72,6 +72,7 @@ export function opsOrganisation(overrides: Partial<OpsOrganisationWithMembers> =
         sick_days_90d: 1,
         assistant_linked: true,
         last_diary_activity_at: "2026-10-20T07:05:00.000Z",
+        seat: { status: "active", paused_until: null, paused_by: null },
       },
     ],
     admin_count: 0,
