@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type { Founder, OpsBoard, OpsField, OpsItem } from "@/lib/ops/types";
 import { formatValue, itemMatchesQuery, itemValue, primaryFieldKey } from "@/components/ops/format";
 import StageBadge from "@/components/ops/StageBadge";
-import FieldInput from "@/components/ops/FieldInput";
 import ItemDrawer from "@/components/ops/ItemDrawer";
 import CsvImportDialog from "@/components/ops/CsvImportDialog";
+import NewItemModal from "@/components/ops/NewItemModal";
 
 type ViewMode = "kanban" | "table";
 interface ViewState {
@@ -33,12 +34,15 @@ export default function Board({
   founders,
   initialItems,
   initialView,
+  moduleName,
 }: {
   board: OpsBoard;
   fields: OpsField[];
   founders: Founder[];
   initialItems: OpsItem[];
   initialView: Partial<ViewState> | null;
+  /** The outreach group this board sits in, for the breadcrumb. */
+  moduleName?: string;
 }) {
   const [items, setItems] = useState<OpsItem[]>(initialItems);
   const [view, setView] = useState<ViewState>({ ...DEFAULT_VIEW, ...(initialView ?? {}) });
@@ -46,8 +50,17 @@ export default function Board({
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [quickText, setQuickText] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
 
   const primaryKey = useMemo(() => primaryFieldKey(fields), [fields]);
+  // Quick add: one line, Enter, done. Offered when the only thing a new item
+  // needs is its name (and a stage, which takes the first one).
+  const quickAddField = useMemo(() => {
+    const primary = fields.find((f) => f.key === primaryKey);
+    const otherRequired = fields.some((f) => f.required && f.key !== primaryKey && f.type !== "stage");
+    return primary && primary.type === "text" && !otherRequired ? primary : null;
+  }, [fields, primaryKey]);
   // Columns shown in table / on cards: skip long text for compactness.
   const compactFields = useMemo(
     () => fields.filter((f) => f.type !== "longtext").slice(0, 7),
@@ -124,18 +137,32 @@ export default function Board({
     if (d.item) setItems((prev) => prev.map((i) => (i.id === id ? d.item : i)));
   }
 
-  async function createItem(values: Record<string, unknown>) {
+  async function createItem(values: Record<string, unknown>): Promise<boolean> {
     const res = await fetch("/ops/api/items", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ board_id: board.id, values }),
     });
-    const d = await res.json();
+    const d = await res.json().catch(() => ({}));
     if (d.item) {
       setItems((prev) => [d.item, ...prev]);
       setShowNew(false);
-    } else {
-      alert(d.error ?? "Failed to create item");
+      return true;
+    }
+    alert(d.error ?? "Failed to create item");
+    return false;
+  }
+
+  async function quickAdd() {
+    const text = quickText.trim();
+    if (!text || !quickAddField || quickBusy) return;
+    setQuickBusy(true);
+    try {
+      const values: Record<string, unknown> = { [quickAddField.key]: text };
+      if (fields.some((f) => f.key === "stage")) values.stage = board.stages[0] ?? "";
+      if (await createItem(values)) setQuickText("");
+    } finally {
+      setQuickBusy(false);
     }
   }
 
@@ -176,6 +203,12 @@ export default function Board({
   return (
     <div>
       <header className="mb-4">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
+          <Link href="/ops/outreach" className="hover:text-ink">
+            Outreach
+          </Link>
+          {moduleName ? ` › ${moduleName}` : ""}
+        </p>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 className="font-display text-2xl text-ink">{board.name}</h1>
@@ -204,6 +237,32 @@ export default function Board({
             </button>
           </div>
         </div>
+
+        {quickAddField && (
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void quickAdd();
+            }}
+          >
+            <input
+              value={quickText}
+              onChange={(e) => setQuickText(e.target.value)}
+              disabled={quickBusy}
+              aria-label={`Quick add: ${quickAddField.label}`}
+              placeholder={board.id === "ideas" ? "Got an idea? Type it and press Enter" : `Quick add: type the ${quickAddField.label.toLowerCase()} and press Enter`}
+              className="min-w-0 flex-1 rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={quickBusy || !quickText.trim()}
+              className="rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink hover:bg-blush-surface disabled:opacity-60"
+            >
+              {quickBusy ? "Adding…" : "Add"}
+            </button>
+          </form>
+        )}
 
         {/* Controls */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -562,80 +621,6 @@ function TableView({
           )}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-// ---- New item modal -------------------------------------------------------
-function NewItemModal({
-  board,
-  fields,
-  founders,
-  onCancel,
-  onCreate,
-}: {
-  board: OpsBoard;
-  fields: OpsField[];
-  founders: Founder[];
-  onCancel: () => void;
-  onCreate: (values: Record<string, unknown>) => void;
-}) {
-  const [values, setValues] = useState<Record<string, unknown>>(() => {
-    const init: Record<string, unknown> = {};
-    for (const f of fields) {
-      if (f.key === "stage") init[f.key] = board.stages[0] ?? "";
-      else if (f.type === "boolean") init[f.key] = false;
-      else init[f.key] = "";
-    }
-    return init;
-  });
-  const [error, setError] = useState<string | null>(null);
-
-  function submit() {
-    for (const f of fields) {
-      if (f.required && !values[f.key]) {
-        setError(`${f.label} is required`);
-        return;
-      }
-    }
-    onCreate(values);
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-ink/30" onClick={onCancel} aria-hidden />
-      <div className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-border p-5 shadow-xl">
-        <h2 className="font-display text-xl text-ink mb-4">New — {board.name}</h2>
-        <div className="space-y-3">
-          {fields.map((f) => (
-            <div key={f.key}>
-              <label className="block text-sm font-medium text-ink mb-1">
-                {f.label}
-                {f.required && <span className="text-deep-rose"> *</span>}
-              </label>
-              <FieldInput
-                field={f}
-                board={board}
-                founders={founders}
-                value={values[f.key]}
-                onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
-              />
-            </div>
-          ))}
-        </div>
-        {error && <p className="mt-3 text-sm text-deep-rose">{error}</p>}
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface"
-          >
-            Cancel
-          </button>
-          <button onClick={submit} className="rounded-lg gradient-bg px-4 py-2 text-sm text-white">
-            Create
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
