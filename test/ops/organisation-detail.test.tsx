@@ -84,15 +84,17 @@ describe("ops organisation admin login", () => {
 });
 
 describe("ops organisation status and details", () => {
-  it("pauses the school after confirming", async () => {
+  it("cannot pause a school, and cancels it after confirming that every seat ends", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const calls = stubFetch(() => ({ status: 200, body: { organisation: { status: "paused" } } }));
+    const calls = stubFetch(() => ({ status: 200, body: { organisation: { status: "closed" } } }));
     render(<OrganisationDetailClient organisation={opsOrganisation()} />);
     expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    await waitFor(() => expect(screen.getByText("Acme Driving is paused.")).toBeTruthy());
-    expect(confirm.mock.calls[0]![0]).toContain("paused by Newdryve");
-    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555", body: { status: "paused" } });
+    expect(screen.queryByRole("button", { name: /Pause/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel school" }));
+    await waitFor(() => expect(screen.getByText("Acme Driving is cancelled. Its seats have ended.")).toBeTruthy());
+    expect(confirm.mock.calls[0]![0]).toContain("Every instructor's seat ends now");
+    expect(confirm.mock.calls[0]![0]).not.toMatch(/paused/i);
+    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555", body: { status: "closed" } });
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -100,15 +102,16 @@ describe("ops organisation status and details", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const calls = stubFetch(() => ({ status: 200, body: {} }));
     render(<OrganisationDetailClient organisation={opsOrganisation()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel school" }));
     expect(calls).toHaveLength(0);
   });
 
-  it("offers reactivation for a paused school", async () => {
+  it("offers reactivation for a cancelled school", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const calls = stubFetch(() => ({ status: 200, body: {} }));
-    render(<OrganisationDetailClient organisation={opsOrganisation({ status: "paused" })} />);
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    render(<OrganisationDetailClient organisation={opsOrganisation({ status: "closed" })} />);
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel school" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reactivate" }));
     await waitFor(() => expect(calls[0]?.body).toEqual({ status: "active" }));
   });
@@ -209,5 +212,26 @@ describe("ops revokes a school admin login", () => {
   it("says when the list could not be loaded", () => {
     render(<OrganisationDetailClient organisation={opsOrganisation()} admins={null} />);
     expect(screen.getByText(/list of admin logins couldn.t be loaded/)).toBeTruthy();
+  });
+});
+
+describe("ops Diary on WhatsApp switch (ADR-070)", () => {
+  it("turns it on with one PATCH and says so", async () => {
+    const calls = stubFetch(() => ({ status: 200, body: { organisation: { assistant_enabled: true } } }));
+    render(<OrganisationDetailClient organisation={opsOrganisation({ assistant_enabled: false })} />);
+    const section = screen.getByRole("region", { name: "Diary on WhatsApp" });
+    expect(section.textContent).toMatch(/Off/);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(screen.getByText(/Diary on WhatsApp is on for/)).toBeTruthy());
+    expect(calls).toEqual([
+      { url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555", method: "PATCH", body: { assistant_enabled: true } },
+    ]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("shows no switch when the API predates it", () => {
+    render(<OrganisationDetailClient organisation={opsOrganisation({ assistant_enabled: null })} />);
+    expect(screen.getByText("Not available from this API yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
 });

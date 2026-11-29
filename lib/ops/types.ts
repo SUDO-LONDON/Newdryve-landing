@@ -78,7 +78,31 @@ export interface Founder {
   role: string | null;
 }
 
-export type OrganisationStatus = "active" | "paused" | "closed";
+/**
+ * A school is active or cancelled (stored `closed`). It has no membership of
+ * its own and cannot be paused; its instructors' seats can (Newdryve ADR-060).
+ */
+export type OrganisationStatus = "active" | "closed";
+
+/**
+ * One instructor's seat: active, or paused for one month (by the school or by
+ * the instructor) until `paused_until`. Null from an API without seats.
+ */
+export interface MemberSeat {
+  status: "active" | "paused";
+  paused_until: string | null;
+  paused_by: "organisation_admin" | "instructor" | null;
+}
+
+/** "Active", "Paused until 20 Nov 2026", or "Not available" from an older API. */
+export function seatLabel(seat: MemberSeat | null | undefined): string {
+  if (!seat) return "Not available";
+  if (seat.status !== "paused") return "Active";
+  if (!seat.paused_until) return "Paused";
+  const until = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" })
+    .format(new Date(seat.paused_until));
+  return `Paused until ${until}`;
+}
 
 /** The seat subscription states ops may record (PATCH subscription_status, Newdryve PR #511). */
 export const SEAT_SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "canceled", "incomplete", "unpaid", "paused"] as const;
@@ -116,6 +140,12 @@ export interface OpsOrganisation {
   /** #RRGGBB. */
   primary_color: string | null;
   /**
+   * Diary on WhatsApp (ADR-070): the school's instructors may link WhatsApp
+   * to Newdryve's diary assistant. The rollout switch, set by a founder.
+   * Null when the API predates it.
+   */
+  assistant_enabled: boolean | null;
+  /**
    * What the school charges its instructors, set by Newdryve only. Null when
    * the API predates fee terms on the listing.
    */
@@ -146,6 +176,33 @@ export interface OpsOrganisationMember {
    */
   late_instructor_cancellations_90d: number | null;
   sick_days_90d: number | null;
+  /**
+   * Diary on WhatsApp (ADR-070/071): whether the instructor has WhatsApp
+   * linked to Newdryve's diary assistant, and when they last changed their
+   * diary from anywhere (app, WhatsApp, a lesson decision). Null when the API
+   * did not send them. The school never sees the WhatsApp conversation.
+   */
+  assistant_linked: boolean | null;
+  last_diary_activity_at: string | null;
+  /** This instructor's seat (ADR-060). Null from an older API. */
+  seat: MemberSeat | null;
+}
+
+/** "Today", "Yesterday", "4 days ago", "Over 2 weeks ago", "No changes yet" or "Not available". */
+export function diaryUpdatedLabel(
+  member: Pick<OpsOrganisationMember, "last_diary_activity_at" | "assistant_linked">,
+  now: Date = new Date()
+): string {
+  if (member.assistant_linked == null && member.last_diary_activity_at == null) return "Not available";
+  const at = member.last_diary_activity_at ? Date.parse(member.last_diary_activity_at) : NaN;
+  if (!Number.isFinite(at)) return "No changes yet";
+  const londonDay = (ms: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  const days = Math.round((Date.parse(londonDay(now.getTime())) - Date.parse(londonDay(at))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days <= 14) return `${days} days ago`;
+  return "Over 2 weeks ago";
 }
 
 /** "2 late cancellations · 1 sick day", "None", or "Not available" from an older API. */
@@ -388,10 +445,10 @@ export const BOARD_NAV: NavModule[] = [
   },
   {
     module: "marketing_outreach",
-    moduleName: "Marketing & UGC",
+    moduleName: "Marketing",
     basePath: "/ops/marketing",
     boards: [
-      { id: "creators", name: "Creator & UGC" },
+      { id: "ideas", name: "Video ideas" },
       { id: "press", name: "Press & Media" },
       { id: "campaigns", name: "Campaigns" },
     ],

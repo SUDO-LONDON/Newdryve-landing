@@ -1,6 +1,8 @@
 import Link from "next/link";
+import MemberSickDays from "@/components/organisations/MemberSickDays";
 import RemoveMemberButton from "@/components/organisations/RemoveMemberButton";
-import { formatPence, memberRecord90d, organisationTotals, type OpsOrganisationWithMembers } from "@/lib/ops/types";
+import SeatPauseButton from "@/components/organisations/SeatPauseButton";
+import { diaryUpdatedLabel, formatPence, memberRecord90d, organisationTotals, seatLabel, type OpsOrganisationWithMembers } from "@/lib/ops/types";
 import { shortDate, time } from "@/lib/organisations/format";
 import { unavailableNotice, type UnavailableOrganisation } from "@/lib/organisations/unavailable";
 
@@ -9,11 +11,11 @@ export default function OrganisationPortalClient({
   unavailable = [],
 }: {
   organisations: OpsOrganisationWithMembers[];
-  /** Schools of this admin that Newdryve paused or closed (#499). */
+  /** Schools of this admin that have been cancelled (#499). */
   unavailable?: UnavailableOrganisation[];
 }) {
   const notice = unavailableNotice(unavailable);
-  // Every school this login has is paused or closed: say that, not a portal
+  // Every school this login has is cancelled: say that, not a portal
   // of zeroes and "not linked to an organisation".
   if (!organisations.length && notice) {
     return (
@@ -110,7 +112,9 @@ export default function OrganisationPortalClient({
           <StatTile
             label={`Lesson revenue · ${window}d`}
             value={formatPence(rollup.revenue_pence)}
-            sub={rollup.payouts_total_pence ? `${formatPence(rollup.payouts_total_pence)} paid out` : undefined}
+            // Completed lessons only, so it differs from an instructor's own
+            // takings, which add no-show and late-cancellation fees (QA #43).
+            sub={rollup.payouts_total_pence ? `Completed lessons · ${formatPence(rollup.payouts_total_pence)} paid out` : "Completed lessons only"}
           />
         </section>
 
@@ -231,7 +235,7 @@ export default function OrganisationPortalClient({
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm text-ink">{learner.name}</p>
                     <p className="text-xs text-ink-muted">
-                      {learner.skills_competent}/{learner.skills_total} skills
+                      {learner.skills_competent}/{learner.skills_total} skills competent
                       <span aria-hidden> · </span>
                       {learner.lessons_completed} lesson{learner.lessons_completed === 1 ? "" : "s"}
                       {learner.last_lesson_at ? ` · last ${dateOnly(learner.last_lesson_at)}` : ""}
@@ -275,15 +279,17 @@ export default function OrganisationPortalClient({
               </div>
 
               <div className="mt-5 overflow-x-auto">
-                <table className="w-full min-w-[1040px] text-left text-sm">
+                <table className="w-full min-w-[1180px] text-left text-sm">
                   <thead className="border-b border-border bg-blush-surface/60 text-[11px] uppercase tracking-wider text-ink-muted">
                     <tr>
                       <th className="px-3 py-3">Instructor</th>
                       <th className="px-3 py-3">Status</th>
+                      <th className="px-3 py-3">Seat</th>
                       <th className="px-3 py-3">Current lesson</th>
                       <th className="px-3 py-3 text-right">Lessons</th>
                       <th className="px-3 py-3 text-right">Revenue</th>
                       <th className="px-3 py-3">Last 90 days</th>
+                      <th className="px-3 py-3">Diary updated</th>
                       <th className="px-3 py-3">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -298,6 +304,14 @@ export default function OrganisationPortalClient({
                         </td>
                         <td className="px-3 py-3 text-ink-secondary">{member.status}</td>
                         <td className="px-3 py-3 text-ink-secondary">
+                          {seatLabel(member.seat)}
+                          {member.seat?.status === "paused" && member.seat.paused_by ? (
+                            <span className="block text-xs text-ink-muted">
+                              {member.seat.paused_by === "instructor" ? "Paused by the instructor" : "Paused by your school"}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-3 text-ink-secondary">
                           {presenceLabel(member.lesson_presence)}
                           {member.active_lesson_label ? ` · ${member.active_lesson_label}` : ""}
                         </td>
@@ -306,12 +320,39 @@ export default function OrganisationPortalClient({
                           {formatPence(member.revenue_pence)}
                         </td>
                         <td className="px-3 py-3 text-ink-secondary">{memberRecord90d(member)}</td>
+                        <td className="px-3 py-3 text-ink-secondary">
+                          <span className="flex flex-wrap items-center gap-2">
+                            {diaryUpdatedLabel(member)}
+                            {member.assistant_linked ? (
+                              <span
+                                className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
+                                title="Keeps their Newdryve diary from WhatsApp"
+                              >
+                                WhatsApp
+                              </span>
+                            ) : null}
+                          </span>
+                        </td>
                         <td className="px-3 py-3 text-right">
-                          <RemoveMemberButton
-                            endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}?organisation_id=${encodeURIComponent(organisation.id)}`}
-                            instructorName={member.display_name}
-                            organisationName={organisation.name}
-                          />
+                          <div className="flex flex-wrap items-start justify-end gap-2">
+                            {member.seat ? (
+                              <SeatPauseButton
+                                endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}/seat?organisation_id=${encodeURIComponent(organisation.id)}`}
+                                seat={member.seat}
+                                instructorName={member.display_name}
+                              />
+                            ) : null}
+                            <MemberSickDays
+                              instructorId={member.instructor_id}
+                              instructorName={member.display_name}
+                              organisationId={organisation.id}
+                            />
+                            <RemoveMemberButton
+                              endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}?organisation_id=${encodeURIComponent(organisation.id)}`}
+                              instructorName={member.display_name}
+                              organisationName={organisation.name}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))}

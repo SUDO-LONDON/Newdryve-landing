@@ -72,6 +72,19 @@ describe("member 90-day counts", () => {
   });
 });
 
+describe("member seat (Newdryve ADR-060)", () => {
+  it("keeps a paused seat's end date and who paused it, and an older API's missing seat as null", async () => {
+    const { mapOrganisationResponse } = await load();
+    const paused = mapOrganisationResponse(
+      backendOrg([backendMember({ seat: { status: "paused", paused_from: "2026-10-20T09:00:00.000Z", paused_until: "2026-11-20T09:00:00.000Z", paused_by: "organisation_admin", paid_by: "organisation" } })]) as never
+    );
+    expect(paused.members[0]!.seat).toEqual({ status: "paused", paused_until: "2026-11-20T09:00:00.000Z", paused_by: "organisation_admin" });
+    const active = mapOrganisationResponse(backendOrg([backendMember({ seat: { status: "active", paused_until: null, paused_by: null } })]) as never);
+    expect(active.members[0]!.seat).toEqual({ status: "active", paused_until: null, paused_by: null });
+    expect(mapOrganisationResponse(backendOrg([backendMember()]) as never).members[0]!.seat).toBeNull();
+  });
+});
+
 describe("createOrganisationAdmin", () => {
   it("leaves a blank password out and reports an existing login", async () => {
     const { createOrganisationAdmin } = await load();
@@ -135,5 +148,19 @@ describe("school admin logins (Newdryve ADR-060)", () => {
     const { revokeOrganisationAdmin } = await load();
     respondWith(404, { error: { code: "not_found", message: "That admin login is not linked to this organisation", details: { code: "admin_not_found" } } });
     await expect(revokeOrganisationAdmin("o1", "a9", "f")).rejects.toMatchObject({ status: 404, code: "admin_not_found" });
+  });
+});
+
+describe("member diary signals (ADR-071)", () => {
+  it("keeps assistant_linked and last_diary_activity_at, and maps missing or junk to null", async () => {
+    const { mapOrganisationResponse } = await load();
+    const withSignals = mapOrganisationResponse(
+      backendOrg([backendMember({ assistant_linked: true, last_diary_activity_at: "2026-10-20T07:05:00.000Z" })]) as never
+    );
+    expect(withSignals.members[0]).toMatchObject({ assistant_linked: true, last_diary_activity_at: "2026-10-20T07:05:00.000Z" });
+    const older = mapOrganisationResponse(backendOrg([backendMember()]) as never);
+    expect(older.members[0]).toMatchObject({ assistant_linked: null, last_diary_activity_at: null });
+    const junk = mapOrganisationResponse(backendOrg([backendMember({ assistant_linked: "yes", last_diary_activity_at: "soon" })]) as never);
+    expect(junk.members[0]).toMatchObject({ assistant_linked: null, last_diary_activity_at: null });
   });
 });
