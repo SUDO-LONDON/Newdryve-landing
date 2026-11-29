@@ -12,9 +12,11 @@ import FeeTermsFields, {
   type FeeTermsDraft,
 } from "@/components/ops/FeeTermsFields";
 import ListingFields from "@/components/ops/ListingFields";
+import PromotionsPanel from "@/components/organisations/PromotionsPanel";
 import RemoveMemberButton from "@/components/organisations/RemoveMemberButton";
 import { longDate } from "@/lib/organisations/format";
 import { listingInputFromDraft, type ListingDraft } from "@/lib/organisations/listing";
+import type { Promotion } from "@/lib/organisations/promotions";
 import {
   formatPence,
   memberRecord90d,
@@ -56,8 +58,13 @@ function adminErrorMessage(code: string | null, message: string): string {
 
 export default function OrganisationDetailClient({
   organisation,
+  promotions,
+  promotionsError = null,
 }: {
   organisation: OpsOrganisationWithMembers;
+  /** The school's intro offers; null when they could not be read, undefined when the page did not ask. */
+  promotions?: Promotion[] | null;
+  promotionsError?: string | null;
 }) {
   const router = useRouter();
   const totals = organisationTotals(organisation.members);
@@ -328,6 +335,11 @@ export default function OrganisationDetailClient({
     if (ok) setSuccess("Details saved.");
   }
 
+  async function toggleAssistant(next: boolean) {
+    const ok = await patchOrganisation({ assistant_enabled: next }, "assistant", "Could not change Diary on WhatsApp.");
+    if (ok) setSuccess(next ? `Diary on WhatsApp is on for ${organisation.name}.` : `Diary on WhatsApp is off for ${organisation.name}.`);
+  }
+
   async function changeStatus(next: OrganisationStatus) {
     if (!window.confirm(statusChangeConfirm(organisation.name, next))) return;
     const ok = await patchOrganisation({ status: next }, `status-${next}`, "Could not change the status.");
@@ -344,12 +356,12 @@ export default function OrganisationDetailClient({
     <div className="space-y-6">
       <div>
         <Link href="/ops/organisations" className="text-sm text-racing-green hover:underline">
-          &lt;- Organisations
+          ← Schools
         </Link>
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-              Organisation
+              School
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl text-ink">{organisation.name}</h1>
@@ -589,6 +601,54 @@ export default function OrganisationDetailClient({
             Applies from the next weekly invoice. Invoices already raised keep the terms they were raised on.
           </p>
         </form>
+      </section>
+
+      {promotions !== undefined ? (
+        <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="promotions-title">
+          <h2 id="promotions-title" className="font-display text-lg text-ink">Intro offer</h2>
+          <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
+            A cheaper hourly rate for a learner&rsquo;s first lessons booked through this school. The difference
+            comes off the instructor&rsquo;s price for those hours and a percentage fee follows the lower price;
+            Newdryve never funds it. The school&rsquo;s admins can set this on their portal too.
+          </p>
+          <div className="mt-4">
+            <PromotionsPanel
+              audience="ops"
+              framed={false}
+              name={organisation.name}
+              promotions={promotions}
+              error={promotionsError}
+              endpoints={{
+                create: `/ops/api/organisations/${organisation.id}/promotions`,
+                update: (promotionId) => `/ops/api/organisations/${organisation.id}/promotions/${promotionId}`,
+              }}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="assistant-title">
+        <h2 id="assistant-title" className="font-display text-lg text-ink">Diary on WhatsApp</h2>
+        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
+          Lets this school&rsquo;s instructors link WhatsApp to Newdryve&rsquo;s diary assistant from the app&rsquo;s
+          Settings. Requests then reach them on WhatsApp with Accept and Decline buttons, and each morning they get
+          the day&rsquo;s lessons. Turning it off stops new links; instructors already linked keep it until they unlink.
+        </p>
+        {organisation.assistant_enabled == null ? (
+          <p className="mt-4 text-sm text-ink-muted">Not available from this API yet.</p>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold text-ink">{organisation.assistant_enabled ? "On" : "Off"}</span>
+            <button
+              type="button"
+              disabled={busy === "assistant"}
+              onClick={() => void toggleAssistant(!organisation.assistant_enabled)}
+              className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+            >
+              {busy === "assistant" ? "Saving…" : organisation.assistant_enabled ? "Turn off" : "Turn on"}
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="rounded-2xl border border-border bg-white p-5">

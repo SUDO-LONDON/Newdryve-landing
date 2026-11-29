@@ -4,7 +4,7 @@
  * Kept client-safe: no server imports, so components can use them.
  */
 
-import type { FeeMode } from "@/lib/organisations/fees";
+import type { FeeMode, InvoiceHoldReason, RateCard } from "@/lib/organisations/fees";
 
 export interface OrgRef {
   id: string;
@@ -56,6 +56,13 @@ export interface LiveInstructor {
   lessons_today: Array<{ id: string; starts_at: string; ends_at: string; status: string; learner_name: string }>;
   blocks_today: Array<{ starts_at: string; ends_at: string; label: string }>;
   next_lesson: { id: string; starts_at: string; learner_name: string } | null;
+  /** Lesson requests the instructor has not answered yet (ADR-071). Absent from an older API. */
+  pending_requests?: { count: number; oldest_at: string | null };
+  /**
+   * Diary on WhatsApp (ADR-070/071): linked, and when they answered "All good"
+   * to this morning's diary check (null if not today). Never the conversation.
+   */
+  assistant?: { linked: boolean; diary_confirmed_at: string | null };
 }
 
 export interface LiveResponse {
@@ -128,13 +135,15 @@ export interface LearnersResponse {
   learners: LearnerRow[];
 }
 
-export type { FeeMode } from "@/lib/organisations/fees";
+export type { FeeMode, InvoiceHoldReason } from "@/lib/organisations/fees";
 
 export interface BillingSettings {
   organisation_id: string;
   fee_mode: FeeMode;
   amount_pence: number | null;
   percent_bps: number | null;
+  /** The levy rules for fee_mode "rate_card"; null otherwise. */
+  rate_card?: RateCard | null;
   payment_terms_days: number;
   bank_account_name: string | null;
   bank_sort_code: string | null;
@@ -155,10 +164,15 @@ export interface BillingResponse {
     billing: BillingSettings;
     /** Always false: Newdryve sets the fee terms. */
     fee_terms_editable?: boolean;
+    /**
+     * Why the school's invoices are held, or null (ADR-060): with no bank
+     * details nothing is raised or emailed. Missing from an older API.
+     */
+    invoices_held?: InvoiceHoldReason | null;
   }>;
 }
 
-/** One billed lesson on a lead-fee invoice. */
+/** One billed lesson on a lead-fee or rate-card invoice. */
 export interface InvoiceLineItem {
   booking_id: string;
   starts_at: string;
@@ -166,13 +180,49 @@ export interface InvoiceLineItem {
   /** What the lesson collected, net of refunds. The fee for lead_percent; for reference on lead_fixed. */
   basis_pence: number;
   fee_pence: number;
+  /** rate_card: minutes of the learner's lessons before this one. */
+  learner_minutes_before?: number;
+  /** rate_card: how the fee was made up, e.g. "1h at £5.04/hour + 1h at £6.18/hour". */
+  note?: string;
+}
+
+/**
+ * What a notification is about. Joins and leaves come from the membership
+ * trigger; sick days, instructor cancellations and no-shows from the API after
+ * the instructor's action (QA L16). Open text: an unknown kind still shows its
+ * title and body.
+ */
+export type OrganisationNotificationKind =
+  | "instructor_joined"
+  | "instructor_left"
+  | "instructor_sick_day"
+  | "lesson_cancelled_by_instructor"
+  | "lesson_no_show"
+  | (string & {});
+
+/** The short tag the bell shows above a notification, or null for a kind it does not know. */
+export function notificationKindLabel(kind: OrganisationNotificationKind): string | null {
+  switch (kind) {
+    case "instructor_joined":
+      return "Joined";
+    case "instructor_left":
+      return "Left";
+    case "instructor_sick_day":
+      return "Off sick";
+    case "lesson_cancelled_by_instructor":
+      return "Lesson cancelled";
+    case "lesson_no_show":
+      return "No-show";
+    default:
+      return null;
+  }
 }
 
 /** GET /v1/organisations/me/notifications. */
 export interface OrganisationNotification {
   id: string;
   organisation_id: string;
-  kind: "instructor_joined" | "instructor_left" | (string & {});
+  kind: OrganisationNotificationKind;
   instructor_id: string | null;
   title: string;
   body: string;
@@ -201,6 +251,8 @@ export interface Invoice {
     fee_mode: FeeMode;
     amount_pence: number | null;
     percent_bps: number | null;
+    /** The card the invoice was worked out under (rate_card only). */
+    rate_card?: RateCard | null;
     description: string;
     payment_terms_days: number;
     from_name: string;
@@ -210,7 +262,7 @@ export interface Invoice {
     organisation_name: string;
     instructor_name: string;
   };
-  /** One line per billed lesson for the lead modes; empty (or absent on older rows) otherwise. */
+  /** One line per billed lesson for the lead modes and rate_card; empty (or absent on older rows) otherwise. */
   line_items?: InvoiceLineItem[];
   status: "issued" | "paid" | "void";
   issued_at: string;
