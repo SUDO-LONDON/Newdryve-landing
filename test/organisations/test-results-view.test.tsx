@@ -50,6 +50,17 @@ describe("TestResultsView", () => {
     expect(screen.getByText("2 passed")).toBeTruthy();
   });
 
+  it("shows a result logged as a plain pass or fail, and leaves it out of the fault averages", () => {
+    const plain = result({ id: "r4", learner_name: "Jo Plain", majors: null, minors: null, examiner_name: null, passed: false });
+    const { container } = render(<TestResultsView data={data([plain])} />);
+    const row = within(container.querySelector("table")!).getByText("Jo Plain").closest("tr")!;
+    expect(within(row).getByText("Fail")).toBeTruthy();
+    expect(within(row).getAllByText("Not given")).toHaveLength(3);
+    expect(summarise([plain, result({ id: "r5", majors: 1, minors: 5, passed: false })])).toMatchObject({ tests: 2, average_majors: 1, average_minors: 5 });
+    expect(summarise([plain])).toMatchObject({ tests: 1, passes: 0, pass_rate: 0, average_majors: null, average_minors: null });
+    expect(testResultsCsv([plain]).split("\r\n")[1]).toMatch(/"Fail","","",""$/);
+  });
+
   it("narrows to one instructor", () => {
     const { container } = render(<TestResultsView data={data(results)} />);
     fireEvent.change(screen.getByLabelText("Instructor"), { target: { value: "i2" } });

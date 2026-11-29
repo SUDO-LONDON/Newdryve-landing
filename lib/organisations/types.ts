@@ -291,10 +291,12 @@ export interface TestResult {
   learner_kind: "newdryve" | "private";
   /** YYYY-MM-DD */
   test_date: string;
-  majors: number;
-  minors: number;
+  /** Null when the instructor logged a plain pass or fail without the test sheet. */
+  majors: number | null;
+  minors: number | null;
   passed: boolean;
-  examiner_name: string;
+  /** Null when the instructor did not give it. */
+  examiner_name: string | null;
   created_at: string;
 }
 

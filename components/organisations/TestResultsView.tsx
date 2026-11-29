@@ -15,12 +15,14 @@ export function summarise(results: TestResult[]): TestResultSummary {
   if (!tests) return { tests: 0, passes: 0, pass_rate: null, average_minors: null, average_majors: null };
   const passes = results.filter((r) => r.passed).length;
   const round1 = (n: number) => Math.round(n * 10) / 10;
+  // A result logged as a plain pass or fail has no faults to average.
+  const sheets = results.filter((r) => r.majors !== null && r.minors !== null);
   return {
     tests,
     passes,
     pass_rate: Math.round((passes / tests) * 100),
-    average_minors: round1(results.reduce((n, r) => n + r.minors, 0) / tests),
-    average_majors: round1(results.reduce((n, r) => n + r.majors, 0) / tests),
+    average_minors: sheets.length ? round1(sheets.reduce((n, r) => n + (r.minors ?? 0), 0) / sheets.length) : null,
+    average_majors: sheets.length ? round1(sheets.reduce((n, r) => n + (r.majors ?? 0), 0) / sheets.length) : null,
   };
 }
 
@@ -40,7 +42,7 @@ export function byInstructor(results: TestResult[]) {
 /** CSV with every cell quoted and spreadsheet formulas in names neutralised. */
 export function testResultsCsv(results: TestResult[]): string {
   const header = ["Test date", "Learner", "Instructor", "Result", "Majors", "Minors", "Examiner"];
-  const rows = results.map((r) => [r.test_date, r.learner_name, r.instructor_name, r.passed ? "Pass" : "Fail", String(r.majors), String(r.minors), r.examiner_name]);
+  const rows = results.map((r) => [r.test_date, r.learner_name, r.instructor_name, r.passed ? "Pass" : "Fail", r.majors === null ? "" : String(r.majors), r.minors === null ? "" : String(r.minors), r.examiner_name ?? ""]);
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
@@ -54,6 +56,9 @@ function ResultBadge({ passed }: { passed: boolean }) {
     </span>
   );
 }
+
+/** Shown where an instructor logged a pass or fail without the sheet or the examiner. */
+const NOT_GIVEN = "Not given";
 
 function faults(n: number, one: string) {
   return `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -160,9 +165,9 @@ export default function TestResultsView({ data }: { data: TestResultsResponse })
               <ResultBadge passed={r.passed} />
             </div>
             <p className="mt-2 text-sm text-ink">
-              {faults(r.majors, "major")} · {faults(r.minors, "minor")}
+              {r.majors === null || r.minors === null ? "Faults not given" : `${faults(r.majors, "major")} · ${faults(r.minors, "minor")}`}
             </p>
-            <p className="mt-0.5 text-xs text-ink-secondary">Examiner: {r.examiner_name}</p>
+            <p className="mt-0.5 text-xs text-ink-secondary">Examiner: {r.examiner_name ?? NOT_GIVEN}</p>
           </li>
         ))}
       </ul>
@@ -196,9 +201,9 @@ export default function TestResultsView({ data }: { data: TestResultsResponse })
                 <td className="px-3 py-3">
                   <ResultBadge passed={r.passed} />
                 </td>
-                <td className={`px-3 py-3 text-right font-semibold ${r.majors ? "text-rose-800" : "text-ink"}`}>{r.majors}</td>
-                <td className={`px-3 py-3 text-right font-semibold ${r.minors > 15 ? "text-rose-800" : "text-ink"}`}>{r.minors}</td>
-                <td className="px-3 py-3 text-ink">{r.examiner_name}</td>
+                <td className={`px-3 py-3 text-right font-semibold ${r.majors ? "text-rose-800" : "text-ink"}`}>{r.majors ?? NOT_GIVEN}</td>
+                <td className={`px-3 py-3 text-right font-semibold ${(r.minors ?? 0) > 15 ? "text-rose-800" : "text-ink"}`}>{r.minors ?? NOT_GIVEN}</td>
+                <td className="px-3 py-3 text-ink">{r.examiner_name ?? NOT_GIVEN}</td>
               </tr>
             ))}
           </tbody>

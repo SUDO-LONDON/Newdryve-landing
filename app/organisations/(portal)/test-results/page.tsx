@@ -12,8 +12,8 @@ export default async function TestResultsPage() {
   return (
     <>
       <PageHeading eyebrow="Driving tests" title="Test results">
-        Practical tests your instructors recorded from WhatsApp: the learner, majors, minors and the examiner. A pass is
-        no majors and 15 minors or fewer.
+        Practical tests your instructors recorded, from WhatsApp or the app: the learner, the result and, when they
+        gave them, the majors, minors and examiner. With faults, a pass is no majors and 15 minors or fewer.
       </PageHeading>
       <TestResultsView data={data} />
     </>
