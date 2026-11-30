@@ -28,6 +28,7 @@ import { StepList, StepProgress } from "@/components/instructor/TaskList";
 import { CoverageStep } from "@/components/instructor/CoverageStep";
 import { ListingSummary, ReviewStep } from "@/components/instructor/ReviewStep";
 import { rememberMembershipToken, SETUP_PAGE_KEY } from "@/lib/instructor/setup-page";
+import { adoptLinkToken } from "@/lib/instructor/link-token";
 
 /**
  * The store listings, the same as apps/marketing/src/config/site.ts. Both
@@ -47,7 +48,7 @@ const POLL_MS = 15_000;
  */
 function rememberSetupPage() {
   try {
-    sessionStorage.setItem(SETUP_PAGE_KEY, window.location.pathname + window.location.search);
+    sessionStorage.setItem(SETUP_PAGE_KEY, window.location.pathname + window.location.search + window.location.hash);
   } catch {
     // Private mode or storage disabled: the return page falls back to email.
   }
@@ -144,6 +145,17 @@ export default function OnboardingHub({
     },
     [token]
   );
+
+  // An emailed link with `?token=` was read on the server for the first
+  // paint; from here on the token sits in the fragment, out of history and
+  // Referer headers (#657). A link with `#token=` was never seen by the
+  // server, so its first read happens here.
+  useEffect(() => {
+    adoptLinkToken();
+    if (!initialState && !initialError) void load();
+    // Once, on mount: later reads are the poll and the visibility refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Stripe confirms membership and payouts through webhooks, which land some
   // seconds after the instructor finishes. Without polling the page would sit

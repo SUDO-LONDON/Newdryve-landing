@@ -7,7 +7,7 @@ export const SETUP_PAGE_KEY = "nd:instructor-setup-page";
 
 /** Only ever a same-site setup page link, never somewhere else. */
 export function isSetupPagePath(value: string | null): value is string {
-  return !!value && value.startsWith("/instructor/start?token=");
+  return !!value && (value.startsWith("/instructor/start?token=") || value.startsWith("/instructor/start#token="));
 }
 
 /**
