@@ -7,11 +7,19 @@
  * the emailed one. Older links without it can only ask for a resend.
  */
 
+import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { Body, ErrorNote, PrimaryLink, Shell } from "@/components/instructor/Shell";
+import { fragmentLink, tokenFromHash } from "@/lib/instructor/link-token";
+
+const noSubscription = () => () => {};
 
 export default function RefreshLink() {
-  const token = useSearchParams().get("token") ?? "";
+  // The API now puts the token in the fragment (#657); older Account Links
+  // still carry `?token=`. Either way the hub gets it in the fragment.
+  const queryToken = useSearchParams().get("token") ?? "";
+  const hashToken = useSyncExternalStore(noSubscription, () => tokenFromHash(window.location.hash), () => "");
+  const token = hashToken || queryToken;
 
   return (
     <Shell eyebrow="Link expired" eyebrowTone="rose" title="let's create a fresh link">
@@ -20,7 +28,7 @@ export default function RefreshLink() {
         embedded setup form.
       </Body>
       <PrimaryLink
-        href={token ? `/instructor/connect?token=${encodeURIComponent(token)}` : "/instructor/setup"}
+        href={token ? fragmentLink("/instructor/start", token) : "/instructor/setup"}
         disabled={!token}
       >
         Reopen setup

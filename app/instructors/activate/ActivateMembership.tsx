@@ -10,7 +10,7 @@
  * unlocked by Stripe's webhook, so nothing here claims it on Stripe's behalf.
  */
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { ErrorNote, PrimaryButton, PrimaryLink, Shell } from "@/components/instructor/Shell";
 import {
@@ -19,6 +19,7 @@ import {
   rememberMembershipToken,
   SETUP_PAGE_KEY,
 } from "@/lib/instructor/setup-page";
+import { adoptLinkToken, tokenFromHash } from "@/lib/instructor/link-token";
 
 /** Session storage never changes under this page, so there is nothing to watch. */
 const noSubscription = () => () => {};
@@ -35,7 +36,13 @@ function readSetupPage(): string | null {
 export default function ActivateMembership() {
   const searchParams = useSearchParams();
   const status = searchParams.get("status");
-  const token = searchParams.get("token") ?? "";
+  // `#token=` from the API since #657, `?token=` from older emails.
+  const hashToken = useSyncExternalStore(noSubscription, () => tokenFromHash(window.location.hash), () => "");
+  const token = hashToken || (searchParams.get("token") ?? "");
+  // A legacy `?token=` moves into the fragment, out of history and Referer.
+  useEffect(() => {
+    adoptLinkToken();
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
