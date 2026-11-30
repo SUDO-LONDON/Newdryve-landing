@@ -71,11 +71,12 @@ export function forwardedIp(request: { headers: Headers }): string | null {
 
 /**
  * Headers naming the instructor to the API. The API only believes a forwarded
- * address from a caller holding the shared ops secret (the proxy secret it
- * also accepts), so without it every instructor shares this service's bucket.
+ * address from a caller holding its TRUSTED_PROXY_SECRET (NEWDRYVE_API_PROXY_SECRET
+ * here), so without it every instructor shares this service's bucket. The ops
+ * secret is never sent on this public traffic (Newdryve#643).
  */
 function clientHeaders(ip: string | null | undefined): Record<string, string> {
-  const secret = process.env.NEWDRYVE_API_OPS_SECRET || "";
+  const secret = process.env.NEWDRYVE_API_PROXY_SECRET || "";
   return {
     ...(ip ? { "x-forwarded-for": ip, "x-real-ip": ip } : {}),
     ...(ip && secret ? { "x-newdryve-proxy-secret": secret } : {}),
