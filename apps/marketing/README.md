@@ -86,8 +86,9 @@ one bucket of five applications an hour — after which every applicant fails on
 the last step of the form. The route therefore sends the applicant's address
 (Railway's `X-Real-IP`, falling back to `clientAddress`) as
 `x-forwarded-for`/`x-real-ip`, together with `x-newdryve-proxy-secret` set to
-`NEWDRYVE_API_OPS_SECRET`. The API only believes a forwarded address from a
-caller presenting that secret, so without it every applicant shares one bucket.
+`NEWDRYVE_API_PROXY_SECRET` (the API's `TRUSTED_PROXY_SECRET`). The API only
+believes a forwarded address from a caller presenting that secret, so without it
+every applicant shares one bucket. The ops secret is never sent here.
 
 ## Content and factual claims
 

@@ -55,6 +55,7 @@ start sensibly without:
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | `/ops` (its own Supabase project) |
 | `OPS_FOUNDER_ALLOWLIST`, `OPS_SESSION_SECRET` | `/ops` sign-in |
 | `NEWDRYVE_API_ORIGIN`, `NEWDRYVE_API_OPS_SECRET` | `/ops` instructor and organisation actions |
+| `NEWDRYVE_API_PROXY_SECRET` | Sent as `x-newdryve-proxy-secret` by the apply and onboarding proxies; equals the API's `TRUSTED_PROXY_SECRET`, never the ops secret |
 
 ## Deployment
 

@@ -31,13 +31,14 @@ export const applicantIp = (context: { request: Request; clientAddress: string }
 
 /**
  * Headers that key the API's rate limit on the applicant, not on this service.
- * The API only believes a forwarded address from a caller presenting the
- * shared ops secret (the same NEWDRYVE_API_OPS_SECRET the /ops service uses);
- * without it every applicant shares one bucket of five applications an hour.
+ * The API only believes a forwarded address from a caller presenting its
+ * TRUSTED_PROXY_SECRET (NEWDRYVE_API_PROXY_SECRET here). The ops secret is
+ * never sent on public traffic (Newdryve#643). Without the proxy secret every
+ * applicant shares one bucket of five applications an hour.
  */
 export const forwardedHeaders = (ip: string | null): Record<string, string> => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const secret = process.env.NEWDRYVE_API_OPS_SECRET || '';
+  const secret = process.env.NEWDRYVE_API_PROXY_SECRET || '';
   if (ip) {
     headers['x-forwarded-for'] = ip;
     headers['x-real-ip'] = ip;
