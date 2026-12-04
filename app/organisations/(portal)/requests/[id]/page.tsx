@@ -22,7 +22,9 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       if (!(err instanceof OrganisationPortalApiError) || (err.status !== 404 && err.status !== 409)) throw err;
     }
   }
-  if (!data) {
+  // Only a request still waiting can be decided here. An API that also
+  // returns decided requests by id (Newdryve #821) shows them as dealt with.
+  if (!data || data.request.waiting === false) {
     return (
       <>
         <PageHeading eyebrow="Lesson request" title="Already dealt with" />
