@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
+  DEFAULT_PROMOTION_TITLE,
   PROMOTION_DESCRIPTION_MAX,
   PROMOTION_MAX_HOURS,
   PROMOTION_TITLE_MAX,
@@ -190,6 +191,7 @@ export default function PromotionsPanel({
           <input
             className={input}
             value={draft.title}
+            placeholder={DEFAULT_PROMOTION_TITLE}
             maxLength={PROMOTION_TITLE_MAX}
             onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
           />
