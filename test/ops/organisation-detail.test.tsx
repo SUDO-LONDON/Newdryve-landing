@@ -84,15 +84,17 @@ describe("ops organisation admin login", () => {
 });
 
 describe("ops organisation status and details", () => {
-  it("pauses the school after confirming", async () => {
+  it("cannot pause a school, and cancels it after confirming that every seat ends", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const calls = stubFetch(() => ({ status: 200, body: { organisation: { status: "paused" } } }));
+    const calls = stubFetch(() => ({ status: 200, body: { organisation: { status: "closed" } } }));
     render(<OrganisationDetailClient organisation={opsOrganisation()} />);
     expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    await waitFor(() => expect(screen.getByText("Acme Driving is paused.")).toBeTruthy());
-    expect(confirm.mock.calls[0]![0]).toContain("paused by Newdryve");
-    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555", body: { status: "paused" } });
+    expect(screen.queryByRole("button", { name: /Pause/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel school" }));
+    await waitFor(() => expect(screen.getByText("Acme Driving is cancelled. Its seats have ended.")).toBeTruthy());
+    expect(confirm.mock.calls[0]![0]).toContain("Every instructor's seat ends now");
+    expect(confirm.mock.calls[0]![0]).not.toMatch(/paused/i);
+    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555", body: { status: "closed" } });
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -100,15 +102,16 @@ describe("ops organisation status and details", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const calls = stubFetch(() => ({ status: 200, body: {} }));
     render(<OrganisationDetailClient organisation={opsOrganisation()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel school" }));
     expect(calls).toHaveLength(0);
   });
 
-  it("offers reactivation for a paused school", async () => {
+  it("offers reactivation for a cancelled school", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const calls = stubFetch(() => ({ status: 200, body: {} }));
-    render(<OrganisationDetailClient organisation={opsOrganisation({ status: "paused" })} />);
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    render(<OrganisationDetailClient organisation={opsOrganisation({ status: "closed" })} />);
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel school" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reactivate" }));
     await waitFor(() => expect(calls[0]?.body).toEqual({ status: "active" }));
   });
@@ -159,6 +162,56 @@ describe("ops organisation copy and member counts", () => {
     expect(screen.getByText("2 late cancellations · 1 sick day")).toBeTruthy();
     expect(document.body.textContent).not.toContain("never named");
     expect(document.body.textContent).toContain("appear on it as cards a learner can pick");
+  });
+});
+
+describe("ops revokes a school admin login", () => {
+  const ORG_ID = "11111111-2222-4333-8444-555555555555";
+  const admins = [
+    { id: "aaaaaaaa-0000-4000-8000-000000000001", email: "owner@acme.test", display_name: "Owner", status: "active" as const, created_at: "2026-09-01T10:00:00Z", revoked_at: null },
+    { id: "aaaaaaaa-0000-4000-8000-000000000002", email: "gone@acme.test", display_name: null, status: "revoked" as const, created_at: "2026-08-01T10:00:00Z", revoked_at: "2026-10-20T10:00:00Z" },
+  ];
+
+  it("shows each login, a revoked one as revoked with no button", () => {
+    render(<OrganisationDetailClient organisation={opsOrganisation()} admins={admins} />);
+    const list = screen.getByRole("list", { name: "Admin logins" });
+    expect(list.textContent).toContain("owner@acme.test");
+    expect(list.textContent).toContain("Revoked 20 October 2026");
+    expect(screen.getByRole("button", { name: "Revoke access for owner@acme.test" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Revoke access for gone@acme.test" })).toBeNull();
+  });
+
+  it("revokes after confirming, then re-reads the page", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const calls = stubFetch(() => ({ status: 200, body: { revoked: true, already_revoked: false } }));
+    render(<OrganisationDetailClient organisation={opsOrganisation()} admins={admins} />);
+    fireEvent.click(screen.getByRole("button", { name: "Revoke access for owner@acme.test" }));
+    await waitFor(() => expect(screen.getByText("owner@acme.test can no longer sign in to Acme Driving.")).toBeTruthy());
+    expect(confirm.mock.calls[0]![0]).toContain("Revoke owner@acme.test's access to Acme Driving?");
+    expect(calls).toEqual([{ url: `/ops/api/organisations/${ORG_ID}/admins/${admins[0]!.id}`, method: "DELETE", body: null }]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("does nothing when not confirmed", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const calls = stubFetch(() => ({ status: 200, body: {} }));
+    render(<OrganisationDetailClient organisation={opsOrganisation()} admins={admins} />);
+    fireEvent.click(screen.getByRole("button", { name: "Revoke access for owner@acme.test" }));
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows the API's refusal and leaves the page as it was", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    stubFetch(() => ({ status: 404, body: { error: "That admin login is not linked to this organisation", code: "admin_not_found" } }));
+    render(<OrganisationDetailClient organisation={opsOrganisation()} admins={admins} />);
+    fireEvent.click(screen.getByRole("button", { name: "Revoke access for owner@acme.test" }));
+    await waitFor(() => expect(screen.getByText("That admin login is not linked to this organisation")).toBeTruthy());
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says when the list could not be loaded", () => {
+    render(<OrganisationDetailClient organisation={opsOrganisation()} admins={null} />);
+    expect(screen.getByText(/list of admin logins couldn.t be loaded/)).toBeTruthy();
   });
 });
 
