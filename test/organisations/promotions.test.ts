@@ -74,6 +74,16 @@ describe("promotionInputFromDraft", () => {
     });
   });
 
+  it("leaves the title empty in a new draft and uses the placeholder's title when it stays empty (#812)", () => {
+    expect(emptyDraft().title).toBe("");
+    for (const title of ["", "   "]) {
+      const checked = promotionInputFromDraft({ ...emptyDraft(), title, hours: "6", price_per_hour: "36" }, TODAY);
+      expect(checked.ok && checked.input.title).toBe("Intro offer");
+    }
+    const typed = promotionInputFromDraft({ ...emptyDraft(), title: "QA welcome offer", hours: "6", price_per_hour: "36" }, TODAY);
+    expect(typed.ok && typed.input.title).toBe("QA welcome offer");
+  });
+
   it("starts at the start of the first day and stops at the end of the last", () => {
     const checked = promotionInputFromDraft(
       { ...emptyDraft(), hours: "6", price_per_hour: "36", starts_on: "2026-11-02", ends_on: "2026-11-30", description: "  Welcome  " },
@@ -87,7 +97,6 @@ describe("promotionInputFromDraft", () => {
   });
 
   it.each([
-    [{ title: "   " }, "Give the offer a title."],
     [{ hours: "0" }, "Cover a whole number of hours, from 1 to 100."],
     [{ hours: "2.5" }, "Cover a whole number of hours, from 1 to 100."],
     [{ hours: "101" }, "Cover a whole number of hours, from 1 to 100."],
