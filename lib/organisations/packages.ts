@@ -1,5 +1,5 @@
 /**
- * A school's packages (Newdryve `docs/contracts/school-packages.md`, ADR-074).
+ * A school's packages (Newdryve `docs/contracts/school-packages.md`, ADR-075).
  * The school sells packages of lesson hours and takes the money itself; the
  * office says which one a caller paid for when it books them from WhatsApp,
  * and the lessons then come out of those hours with no card. This is the
