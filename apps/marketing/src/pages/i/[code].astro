@@ -1,0 +1,63 @@
+---
+/**
+ * An instructor's invite link: <PUBLIC_APP_URL>/i/XXXXX-XXXXX (the app repo's
+ * docs/contracts/organisations.md and src/native/v2/inviteLinks.mjs).
+ * Replaces the app.newdryve.com download page's invite panel.
+ *
+ * With the live app installed the link opens it directly (/.well-known).
+ * Here the code survives the install: Google Play passes it on as the
+ * install referrer (newdryve_invite=<code>); the App Store cannot, so the
+ * code is shown to enter under Discover > Have an invite code?.
+ */
+import LinkPage from '../../components/LinkPage.astro';
+import {
+  appVariantFor,
+  formatInviteCode,
+  linkPageHeaders,
+  normalizeInviteCode,
+  playStoreUrlForInvite,
+  requestHostname,
+} from '../../lib/app-links';
+
+export const prerender = false;
+
+for (const [name, value] of Object.entries(linkPageHeaders("'none'"))) Astro.response.headers.set(name, value);
+
+const code = normalizeInviteCode(Astro.params.code);
+const shown = formatInviteCode(code);
+const app = appVariantFor(requestHostname(Astro.request, Astro.url.hostname));
+const android = /Android/i.test(Astro.request.headers.get('user-agent') || '');
+---
+
+<LinkPage
+  title="You've been invited · Newdryve"
+  description="Your driving instructor invited you to book with them on Newdryve."
+  tag="Instructor invite"
+  playUrl={code ? playStoreUrlForInvite(code) : undefined}
+  script={code ? '/links/invite.js' : undefined}
+>
+  {
+    code ? (
+      <section class="panel state">
+        <h1>You've been invited to book an instructor</h1>
+        {android ? (
+          <p>Install Newdryve from Google Play below and your instructor will be chosen for you when you open it. Already installed? Tap Open in the app.</p>
+        ) : (
+          <p>
+            Install Newdryve, then open this link again, or enter this code under <strong>Discover › Have an invite code?</strong>
+          </p>
+        )}
+        <p><code class="invite-code" id="invite-code">{shown}</code></p>
+        <p class="button-row" id="invite-actions">
+          <a class="button" href={`${app.scheme}://i/${shown}`}>{app.live ? 'Open in the app' : 'Open in Newdryve Staging'}</a>
+        </p>
+      </section>
+    ) : (
+      <section class="panel state">
+        <h1>This invite link isn't working</h1>
+        <p>Check the link in your message, or ask your instructor to send it again. You can still get the app below.</p>
+      </section>
+    )
+  }
+  <p slot="foot">Your driving instructor sent you this link.</p>
+</LinkPage>
