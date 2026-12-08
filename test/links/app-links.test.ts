@@ -177,4 +177,64 @@ describe("the tracker script, as ported", () => {
     expect(track.apiBaseFrom("https://api-staging.newdryve.com")).toBe("https://api-staging.newdryve.com");
     expect(track.apiBaseFrom("javascript:alert(1)")).toBe("https://api.newdryve.com");
   });
+
+  // Newdryve #781 §1a: hours the instructor recorded for the learner.
+  type FakeNode = { tag: string; className: string; textContent: string; attrs: Record<string, string>; children: FakeNode[]; firstChild: FakeNode | null; appendChild(c: FakeNode): void; removeChild(c: FakeNode): void; setAttribute(k: string, v: string): void; addEventListener(): void };
+  const fakeNode = (tag: string): FakeNode => {
+    const el: FakeNode = {
+      tag, className: "", textContent: "", attrs: {}, children: [], firstChild: null,
+      appendChild(c) { el.children.push(c); el.firstChild = el.children[0] ?? null; },
+      removeChild(c) { el.children = el.children.filter((x) => x !== c); el.firstChild = el.children[0] ?? null; },
+      setAttribute(k, v) { el.attrs[k] = v; },
+      addEventListener() {},
+    };
+    return el;
+  };
+  const fakeDoc = { createElement: fakeNode, createTextNode: (text: string) => Object.assign(fakeNode("#text"), { textContent: text }) };
+  const textOf = (el: FakeNode): string => el.textContent + el.children.map(textOf).join(" ");
+  const panels = (el: FakeNode): FakeNode[] => [...(el.tag === "section" ? [el] : []), ...el.children.flatMap(panels)];
+  const NOW = Date.parse("2026-12-08T12:00:00Z");
+  const page = (extra: Record<string, unknown> = {}) => ({
+    student: { first_name: "Ann" }, instructor: { display_name: "Sam Carter", avatar_url: null, rating_avg: null, rating_count: null },
+    upcoming: [], past: [], progress: { lessons_completed: 0, hours_completed: 0, skills: [], next_focus: null }, hours: null, ...extra,
+  });
+  const drawn = (data: Record<string, unknown>) => {
+    const container = fakeNode("main");
+    const model = track.viewModel(data, NOW) as Record<string, unknown>;
+    track.renderReady(fakeDoc, container, model);
+    return { model, container };
+  };
+
+  it("shows the learner's hours left, what is booked and what they bought", () => {
+    const { model, container } = drawn(page({
+      hours: { minutes_total: 720, minutes_used: 180, minutes_booked: 120, minutes_left: 420 },
+      upcoming: [{ starts_at: "2026-12-09T10:00:00Z", ends_at: "2026-12-09T12:00:00Z", duration_minutes: 120 }],
+    }));
+    expect(model.hours).toEqual({ leftText: "7 hours", bookedText: "2 hours", detail: "Of 12 hours with Sam Carter. Lessons already booked are counted." });
+    const hours = panels(container).find((p) => p.attrs["aria-labelledby"] === "hours-title")!;
+    const text = textOf(hours);
+    for (const words of ["Your hours", "Hours left", "7 hours", "Booked", "2 hours", "Of 12 hours with Sam Carter."]) expect(text).toContain(words);
+  });
+
+  it("says part hours the way the app does, and shows hours before the first lesson is booked", () => {
+    const { model, container } = drawn(page({ hours: { minutes_total: 600, minutes_used: 330, minutes_booked: 0, minutes_left: 270 } }));
+    expect(model.hours).toMatchObject({ leftText: "4½ hours", bookedText: "None" });
+    expect(model.empty).toBe(true);
+    const ids = panels(container).map((p) => p.attrs["aria-labelledby"]);
+    expect(ids).toEqual(["hours-title", "empty-title"]);
+    expect((track.viewModel(page({ hours: { minutes_total: 100, minutes_used: 0, minutes_booked: 0, minutes_left: 100 } }), NOW) as { hours: { leftText: string } }).hours.leftText).toBe("1 hr 40 min");
+  });
+
+  it("shows no hours panel when the instructor has recorded none, or the API is older", () => {
+    for (const data of [page(), page({ hours: undefined }), page({ hours: { minutes_total: 0, minutes_left: 0 } }), page({ hours: "10" })]) {
+      const { model, container } = drawn(data);
+      expect(model.hours).toBeNull();
+      expect(panels(container).map((p) => p.attrs["aria-labelledby"])).toEqual(["empty-title"]);
+    }
+  });
+
+  it("never shows money, whatever the answer carries", () => {
+    const { container } = drawn(page({ hours: { minutes_total: 600, minutes_used: 0, minutes_booked: 0, minutes_left: 600, price_pence: 35000 } }));
+    expect(textOf(container)).not.toMatch(/£|35000|350|pence|price/i);
+  });
 });
