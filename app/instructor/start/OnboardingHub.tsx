@@ -152,6 +152,8 @@ export default function OnboardingHub({
   // server, so its first read happens here.
   useEffect(() => {
     adoptLinkToken();
+    // load() fetches first and sets state only when the response arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!initialState && !initialError) void load();
     // Once, on mount: later reads are the poll and the visibility refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
