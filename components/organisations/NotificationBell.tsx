@@ -18,10 +18,25 @@ const POLL_MS = 60_000;
  * refreshes straight away. Read state is per admin login, so marking one read
  * here does not clear it for a colleague.
  */
-/** Amber for absences and cancellations, rose for a no-show, muted for membership changes. */
+const ROSE_KINDS = new Set<string>(["lesson_no_show", "card_payment_disputed"]);
+const AMBER_KINDS = new Set<string>([
+  "instructor_sick_day",
+  "sick_cover_plan",
+  "lesson_cancelled_by_instructor",
+  "lesson_cancelled_by_learner",
+  "learner_blocked",
+  "seat_paused",
+]);
+
+/**
+ * Rose for a no-show or a card dispute, amber for absences, cancellations,
+ * blocks and paused seats, green for a completed lesson, muted for the rest
+ * (membership changes, a closed dispute).
+ */
 function kindTone(kind: OrganisationNotification["kind"]): string {
-  if (kind === "lesson_no_show") return "text-deep-rose";
-  if (kind === "instructor_sick_day" || kind === "lesson_cancelled_by_instructor") return "text-amber-700";
+  if (ROSE_KINDS.has(kind)) return "text-deep-rose";
+  if (AMBER_KINDS.has(kind)) return "text-amber-700";
+  if (kind === "lesson_completed") return "text-racing-green";
   return "text-ink-muted";
 }
 
@@ -246,7 +261,7 @@ export default function NotificationBell() {
               <div className="px-4 py-8 text-center">
                 <p className="text-sm font-semibold text-ink">No notifications yet</p>
                 <p className="mt-1 text-sm text-ink-secondary">
-                  You&rsquo;ll see instructors joining or leaving, sick days, lesson cancellations and no-shows here.
+                  You&rsquo;ll see instructors joining or leaving, sick days, cancellations, no-shows, blocks and card disputes here.
                 </p>
               </div>
             ) : (
