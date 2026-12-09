@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
-import { HOURS_STATE_LABEL, adjustmentFromText, hoursText, type LearnerHours } from "@/lib/organisations/packages";
+import { HOURS_STATE_LABEL, adjustmentFromText, hoursDetail, hoursText, type LearnerHours } from "@/lib/organisations/packages";
 
 const input = "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:text-sm";
 const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
@@ -137,11 +137,7 @@ export default function LearnerHoursPanel({ organisationId, items }: LearnerHour
                   <p className="text-sm font-semibold text-ink">
                     {row.state === "active" ? `${row.hours_left_label} left` : HOURS_STATE_LABEL[row.state]}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    of {row.hours_total_label}
-                    {row.minutes_booked > 0 ? ` · ${hoursText(row.minutes_booked)}h booked` : ""}
-                    {row.minutes_adjusted ? ` · corrected by ${row.minutes_adjusted > 0 ? "+" : ""}${hoursText(row.minutes_adjusted)}h` : ""}
-                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{hoursDetail(row)}</p>
                 </div>
               </div>
               {row.state === "voided" ? null : editing === row.id ? (

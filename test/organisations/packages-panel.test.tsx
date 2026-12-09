@@ -141,6 +141,11 @@ describe("LearnerHoursPanel", () => {
     expect(screen.getByText("Priya Shah")).toBeTruthy();
   });
 
+  it("shows the hours as sold beside a correction (#877)", () => {
+    render(<LearnerHoursPanel organisationId={ORG} items={[hours({ minutes_bought: 600, minutes_adjusted: -240 })]} />);
+    expect(screen.getByText("of 10 hours · 1h booked · 10h bought, corrected by -4h")).toBeTruthy();
+  });
+
   it("shows the API's refusal when a correction would undo lessons already taught", async () => {
     stubFetch(() => ({ status: 409, body: { error: "That leaves fewer hours than the lessons already taught or booked with this package", code: "package_hours_short" } }));
     render(<LearnerHoursPanel organisationId={ORG} items={[hours()]} />);

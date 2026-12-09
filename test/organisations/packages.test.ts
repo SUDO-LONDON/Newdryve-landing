@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hoursDetail,
   adjustmentFromText,
   describePackage,
   draftFromPackage,
@@ -107,3 +108,18 @@ describe("a correction to a learner's hours", () => {
     expect(adjustmentFromText("5000").ok).toBe(false);
   });
 });
+
+describe("hours as sold beside a correction (#877)", () => {
+  const base = { hours_total_label: "10 hours", minutes_booked: 0, minutes_adjusted: 0 };
+
+  it("shows the hours bought only beside a correction", () => {
+    expect(hoursDetail({ ...base, minutes_bought: 600 })).toBe("of 10 hours");
+    expect(hoursDetail({ ...base, minutes_booked: 60, minutes_adjusted: -240, minutes_bought: 600 })).toBe("of 10 hours · 1h booked · 10h bought, corrected by -4h");
+    expect(hoursDetail({ ...base, hours_total_label: "12 hours", minutes_adjusted: 120, minutes_bought: 600 })).toBe("of 12 hours · 10h bought, corrected by +2h");
+  });
+
+  it("keeps the old line when the API does not send minutes_bought", () => {
+    expect(hoursDetail({ ...base, minutes_adjusted: -240 })).toBe("of 10 hours · corrected by -4h");
+  });
+});
+
