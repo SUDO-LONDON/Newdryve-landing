@@ -55,14 +55,16 @@ export const PRICING = {
  * android: `https://play.google.com/store/apps/details?id=com.newdryve.app`.
  * ios: approved and live on the UK App Store.
  *
- * web: app.newdryve.com is no longer the web app. It is a download page with
- * App Store and Google Play buttons. It stays the no-JavaScript fallback for
- * every "Get the app" button. The QR code points at newdryve.com/app (src/pages/app.ts),
- * which sends each phone straight to its store.
+ * web: the home page's "get the app" band (AppBand, id get-the-app), with
+ * both store buttons and the QR code. It is the no-JavaScript fallback for
+ * every "Get the app" button and where /app sends a desktop browser.
+ * app.newdryve.com, the old download page, was retired in December 2026 and
+ * no longer resolves. The QR code points at newdryve.com/app
+ * (src/pages/app.ts), which sends each phone straight to its store.
  */
 export const APP = {
   web: {
-    url: 'https://app.newdryve.com/',
+    url: '/#get-the-app',
   },
   android: {
     live: true,

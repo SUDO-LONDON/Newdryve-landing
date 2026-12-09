@@ -50,11 +50,10 @@ start sensibly without:
 | Variable | Used by |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Canonical origin for redirects and links |
-| `NEXT_PUBLIC_APP_URL` | "Open Newdryve" on the instructor setup page (default `https://app.newdryve.com`) |
 | `BACKEND_ORIGIN` | Live API origin for instructor onboarding (Next) and applications (Astro) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | `/ops` (its own Supabase project) |
 | `OPS_FOUNDER_ALLOWLIST`, `OPS_SESSION_SECRET` | `/ops` sign-in |
-| `NEWDRYVE_API_ORIGIN`, `NEWDRYVE_API_OPS_SECRET` | `/ops` instructor and organisation actions |
+| `NEWDRYVE_API_ORIGIN`, `NEWDRYVE_API_OPS_SECRET` | `/ops` instructor and organisation actions; `NEWDRYVE_API_ORIGIN` is also the API the `/track/<token>` lesson tracker reads (default `https://api.newdryve.com`) |
 
 ## Deployment
 
