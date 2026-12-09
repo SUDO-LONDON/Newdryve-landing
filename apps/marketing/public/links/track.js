@@ -125,6 +125,35 @@
     return (value === 1 ? '1 hour' : String(value) + ' hours');
   }
 
+  /** "10 hours", "1 hour", "4½ hours", "45 minutes", "1 hr 40 min": hours bought, as the app says them. */
+  function hoursLabel(minutes) {
+    var whole = Math.max(0, Math.round(Number(minutes) || 0));
+    if (whole < 60) return plural(whole, 'minute');
+    var hours = Math.floor(whole / 60);
+    var rest = whole % 60;
+    if (rest === 0) return plural(hours, 'hour');
+    if (rest === 30) return hours + '½ hours';
+    return hours + ' hr ' + rest + ' min';
+  }
+
+  /**
+   * The learner's hours with their instructor, or null when the instructor
+   * has recorded none: what is left, what their coming lessons hold, and
+   * what they bought. Minutes from the API; the API never sends a price.
+   */
+  function hoursView(hours, instructorName) {
+    if (!hours || typeof hours !== 'object') return null;
+    var total = Math.max(0, Math.round(Number(hours.minutes_total) || 0));
+    if (total <= 0) return null;
+    var left = Math.max(0, Math.round(Number(hours.minutes_left) || 0));
+    var booked = Math.max(0, Math.round(Number(hours.minutes_booked) || 0));
+    return {
+      leftText: hoursLabel(left),
+      bookedText: booked > 0 ? hoursLabel(booked) : 'None',
+      detail: 'Of ' + hoursLabel(total) + ' with ' + instructorName + '. Lessons already booked are counted.',
+    };
+  }
+
   function londonParts(iso) {
     var date = new Date(iso);
     if (!isFinite(date.getTime())) return null;
@@ -213,6 +242,7 @@
         skills: (progress.skills || []).map(skillView),
         nextFocus: progress.next_focus ? String(progress.next_focus) : null,
       },
+      hours: hoursView(data && data.hours, instructorName),
       upcoming: upcoming,
       past: past,
       empty: upcoming.length === 0 && past.length === 0,
@@ -304,6 +334,18 @@
     ]);
   }
 
+  /** Hours bought from the instructor: what is left, and what coming lessons hold. */
+  function hoursPanel(doc, model) {
+    var h = model.hours;
+    return section(doc, 'hours-title', 'Your hours', [
+      node(doc, 'dl', { className: 'stats' }, [
+        node(doc, 'div', { className: 'stat' }, [node(doc, 'dt', { text: 'Hours left' }), node(doc, 'dd', { text: h.leftText })]),
+        node(doc, 'div', { className: 'stat' }, [node(doc, 'dt', { text: 'Booked' }), node(doc, 'dd', { text: h.bookedText })]),
+      ]),
+      node(doc, 'p', { className: 'empty', text: h.detail }),
+    ]);
+  }
+
   function upcomingPanel(doc, model) {
     return section(doc, 'upcoming-title', 'Upcoming lessons', model.upcoming.length
       ? [node(doc, 'ul', { className: 'lessons' }, model.upcoming.map(function (lesson) {
@@ -341,6 +383,8 @@
         instructorBlock(doc, model),
       ]),
     ];
+    // Hours bought show even before the first lesson is in the diary.
+    if (model.hours) parts.push(hoursPanel(doc, model));
     if (model.empty) {
       parts.push(section(doc, 'empty-title', 'No lessons yet', [
         emptyLine(doc, 'When ' + model.instructor.name + ' adds your first lesson, it will show here with your progress and notes.'),
