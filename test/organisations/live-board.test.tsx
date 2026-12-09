@@ -17,7 +17,10 @@ describe("LiveBoard", () => {
 
   it("never mentions clocking in or out (ADR-057), even when the API still sends a clock", () => {
     const instructor = liveInstructor();
-    instructor.status.clock = { date: "2026-10-20", state: "out", first_in_at: "2026-10-20T08:00:00.000Z", last_out_at: "2026-10-20T09:00:00.000Z", clocked_minutes: 60 };
+    // Not in the portal's types any more: the API keeps the field, always empty, until it drops it.
+    Object.assign(instructor.status, {
+      clock: { date: "2026-10-20", state: "out", first_in_at: "2026-10-20T08:00:00.000Z", last_out_at: "2026-10-20T09:00:00.000Z", clocked_minutes: 60 },
+    });
     const { container } = render(
       <LiveBoard initial={{ generated_at: "2026-10-20T10:00:00.000Z", date: "2026-10-20", organisations: [], instructors: [instructor] }} />
     );

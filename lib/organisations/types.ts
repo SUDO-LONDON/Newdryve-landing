@@ -26,16 +26,7 @@ export type LiveStatusCode =
   | "lesson_due"
   | "busy"
   | "free"
-  | "clocked_out"
   | "off";
-
-export interface ClockDay {
-  date: string;
-  state: "none" | "in" | "out";
-  first_in_at: string | null;
-  last_out_at: string | null;
-  clocked_minutes: number;
-}
 
 export interface LiveInstructor {
   instructor_id: string;
@@ -51,7 +42,6 @@ export interface LiveInstructor {
     free_until: string | null;
     free_windows: Interval[];
     working_windows: Interval[];
-    clock: ClockDay;
   };
   lessons_today: Array<{ id: string; starts_at: string; ends_at: string; status: string; learner_name: string }>;
   blocks_today: Array<{ starts_at: string; ends_at: string; label: string }>;
@@ -80,9 +70,6 @@ export interface TimesheetDay {
   cancelled_by_instructor: number;
   cancelled_by_learner: number;
   revenue_pence: number;
-  clocked_minutes: number;
-  first_in_at: string | null;
-  last_out_at: string | null;
 }
 
 export interface TimesheetInstructor {
@@ -91,7 +78,7 @@ export interface TimesheetInstructor {
   name: string;
   week_start: string;
   days: TimesheetDay[];
-  totals: Omit<TimesheetDay, "date" | "first_in_at" | "last_out_at">;
+  totals: Omit<TimesheetDay, "date">;
 }
 
 export interface TimesheetResponse {

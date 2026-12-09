@@ -26,7 +26,6 @@ const TONE: Record<LiveStatusCode, { pill: string; dot: string }> = {
   lesson_due: { pill: "bg-amber-100 text-amber-900", dot: "bg-amber-700" },
   busy: { pill: "bg-canvas text-ink", dot: "bg-ink-secondary" },
   free: { pill: "bg-white text-racing-green ring-1 ring-racing-green", dot: "bg-racing-green" },
-  clocked_out: { pill: "bg-ink text-white", dot: "bg-white" },
   off: { pill: "bg-canvas text-ink-secondary", dot: "bg-ink-secondary" },
 };
 
