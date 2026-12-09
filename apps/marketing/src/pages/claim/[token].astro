@@ -1,0 +1,45 @@
+---
+/**
+ * A school's held-lesson link: <PUBLIC_APP_URL>/claim/<token> (the app repo's
+ * docs/contracts/school-desk.md). Ported from the app repo's public/claim.html
+ * (#717) when app.newdryve.com was retired.
+ *
+ * The lesson is confirmed only in the app, so here the page says it is held
+ * and where to get the app. An installed live app opens the link itself
+ * (universal links / app links, /.well-known) and never shows this page. The
+ * token is a bearer secret: it is never fetched with, logged or sent anywhere
+ * from here, only put in the "open the app" link.
+ */
+import LinkPage from '../../components/LinkPage.astro';
+import { appVariantFor, linkPageHeaders, normalizeClaimToken, requestHostname } from '../../lib/app-links';
+
+export const prerender = false;
+
+for (const [name, value] of Object.entries(linkPageHeaders("'none'"))) Astro.response.headers.set(name, value);
+
+const token = normalizeClaimToken(Astro.params.token);
+const app = appVariantFor(requestHostname(Astro.request, Astro.url.hostname));
+const openHref = token ? `${app.scheme}://claim/${token}` : null;
+---
+
+<LinkPage
+  title="Your lesson is held · Newdryve"
+  description="Your driving lesson is held. Confirm it in the Newdryve app."
+  tag="Driving lesson"
+>
+  <section class="panel state">
+    <h1>Your driving lesson is held</h1>
+    <p>Download the Newdryve app to confirm it. Once it's installed, come back to your text and tap the link again.</p>
+    <p>Your driving school keeps the time for you until the time in your text. The lesson isn't booked until you confirm it in the app.</p>
+    {
+      openHref && (
+        <p id="open-app-slot">
+          <a class="button" href={openHref}>
+            {app.live ? 'Already have the app? Open Newdryve' : 'Open in Newdryve Staging'}
+          </a>
+        </p>
+      )
+    }
+  </section>
+  <p slot="foot">Your driving school sent you this link. Questions about the lesson? Call the school.</p>
+</LinkPage>

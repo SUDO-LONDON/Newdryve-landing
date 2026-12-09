@@ -37,6 +37,18 @@ server-only secrets:
 - `src/pages/api/waitlist.ts`
 - `src/pages/api/data-deletion.ts`
 
+The links the app hands out are server-rendered too, because each answer
+carries its own strict security headers (`src/lib/app-links.ts`):
+
+- `/i/<code>` (instructor invite), `/claim/<token>` (a school's held lesson)
+  and `/track/<token>` (a private student's lesson tracker; it reads the API
+  in `NEWDRYVE_API_ORIGIN`). They moved here from app.newdryve.com, which was
+  retired in December 2026. They use `src/components/LinkPage.astro`, not
+  `BaseLayout`, and their CSS, script and fonts live in `public/links/`.
+- `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`
+  let the live app open `/i/*` and `/claim/*` itself. They must answer 200
+  with JSON and never redirect.
+
 `/reset-password` is the one page with a JS bundle, because it talks to Supabase
 in the browser. It is `noindex`. It needs the live product Supabase public URL
 and anon/publishable key. The Astro-native names are
