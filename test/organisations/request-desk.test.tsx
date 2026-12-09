@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }
 import RequestDesk from "@/components/organisations/RequestDesk";
 import RequestsView from "@/components/organisations/RequestsView";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
-import { decisionText, londonMinutes, milesText } from "@/lib/organisations/requests";
+import { decisionText, londonMinutes, milesText, requestOutcome } from "@/lib/organisations/requests";
 import type { DeskCandidate, RequestDetailResponse, RequestSummary, RequestsResponse, SchoolDay } from "@/lib/organisations/requests";
 
 const ORG = "11111111-2222-4333-8444-555555555555";
@@ -181,3 +181,76 @@ describe("RequestsView", () => {
     expect(screen.getByRole("radio", { name: "The office" }).getAttribute("aria-checked")).toBe("true");
   });
 });
+
+describe("request outcomes (#873)", () => {
+  const ben = { id: "b", name: "Ben" };
+
+  it("words every outcome, and reads the old decision field when outcome is absent", () => {
+    const cases: Array<[Partial<RequestSummary>, string]> = [
+      [{ outcome: "booked", decision: "booked", status: "confirmed", instructor: ben }, "Booked with Ben"],
+      [{ outcome: "sent", decision: "sent", status: "pending", instructor: ben }, "Sent to Ben"],
+      [{ outcome: "sent", decision: "sent", status: "confirmed", instructor: ben }, "Ben accepted"],
+      [{ outcome: "declined", decision: "declined" }, "Declined"],
+      [{ outcome: "learner_cancelled", waiting: false }, "The learner cancelled it"],
+      [{ outcome: "cancelled", waiting: false }, "Cancelled"],
+      [{ outcome: "lapsed", waiting: false }, "Lapsed: nobody decided in time"],
+      [{ outcome: "closed", waiting: false }, "Closed"],
+      [{ outcome: "waiting" }, "Waiting for you"],
+      [{ decision: "declined", waiting: false }, "Declined"],
+    ];
+    for (const [overrides, text] of cases) expect(decisionText(summary(overrides))).toBe(text);
+    expect(requestOutcome(summary({ waiting: false }))).toBe("closed");
+    expect(requestOutcome(summary())).toBe("waiting");
+  });
+
+  it("shows a status for cancelled, lapsed and closed requests in Decided this week, never a blank", () => {
+    const decided = [
+      summary({ id: "d1", waiting: false, outcome: "learner_cancelled", closed_at: "2026-11-15T09:00:00.000Z" }),
+      summary({ id: "d2", waiting: false, outcome: "cancelled", closed_at: "2026-11-15T09:00:00.000Z" }),
+      summary({ id: "d3", waiting: false, outcome: "lapsed", closed_at: "2026-11-15T09:00:00.000Z" }),
+      summary({ id: "d4", waiting: false, outcome: "closed", closed_at: null }),
+    ];
+    render(<RequestsView data={{ generated_at: "2026-11-16T08:00:00.000Z", organisations: [{ id: ORG, name: "Chilled", request_routing: "school" }], waiting: [], decided }} />);
+    const list = screen.getByRole("heading", { name: "Decided this week" }).nextElementSibling as HTMLElement;
+    const statuses = Array.from(list.querySelectorAll("li > span:last-child")).map((el) => el.textContent?.trim());
+    expect(statuses).toEqual([
+      "The learner cancelled it · 15 Nov",
+      "Cancelled · 15 Nov",
+      "Lapsed: nobody decided in time · 15 Nov",
+      "Closed",
+    ]);
+    expect(list.textContent).not.toContain("learner_cancelled");
+  });
+
+  it("shows a request that is no longer waiting with its outcome and no decide buttons", () => {
+    const data = detail();
+    data.request = summary({
+      waiting: false, outcome: "booked", decision: "booked", status: "confirmed", instructor: ben,
+      decided_by: "Office", decided_at: "2026-11-16T09:00:00.000Z", closed_at: "2026-11-16T09:00:00.000Z",
+    });
+    data.candidates = [];
+    render(<RequestDesk data={data} />);
+    const notice = screen.getByRole("status", { name: "What happened to this request" });
+    expect(notice.textContent).toContain("Booked with Ben");
+    expect(notice.textContent).toContain("By Office");
+    expect(screen.queryByRole("button", { name: /Book with|Ask .* to accept|decline/ })).toBeNull();
+    expect(screen.queryByText(/Nobody at your school is free/)).toBeNull();
+    expect(screen.queryByText(/Decide before/)).toBeNull();
+  });
+
+  it("shows a lapsed request as lapsed, not as one to decide", () => {
+    const data = detail();
+    data.request = summary({ waiting: false, expired: true, outcome: "lapsed", closed_at: "2026-11-18T09:30:00.000Z" });
+    data.candidates = [];
+    render(<RequestDesk data={data} />);
+    expect(screen.getByRole("status", { name: "What happened to this request" }).textContent).toContain("Lapsed: nobody decided in time");
+    expect(screen.queryByRole("button", { name: /decline/ })).toBeNull();
+  });
+
+  it("keeps the decide buttons for a waiting request", () => {
+    render(<RequestDesk data={detail()} />);
+    expect(screen.getByRole("button", { name: "Book with Ben" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /decline/ })).toBeTruthy();
+  });
+});
+

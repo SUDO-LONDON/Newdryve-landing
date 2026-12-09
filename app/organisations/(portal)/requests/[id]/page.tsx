@@ -37,7 +37,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   }
   return (
     <>
-      <PageHeading eyebrow="Lesson request" title="Choose an instructor" />
+      <PageHeading eyebrow="Lesson request" title={data.request.waiting === false ? "Already dealt with" : "Choose an instructor"} />
       <RequestDesk data={data} />
     </>
   );

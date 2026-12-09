@@ -5,9 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
-import { decisionText, type RequestRouting, type RequestSummary, type RequestsResponse } from "@/lib/organisations/requests";
+import { decisionText, outcomeTone, requestOutcome, type RequestRouting, type RequestSummary, type RequestsResponse } from "@/lib/organisations/requests";
 
-/** Waiting requests first, soonest first; then what the school decided this week. */
+/** Green for a lesson that happened, amber for one nobody took, grey otherwise. */
+const OUTCOME_CLASS = {
+  good: "text-racing-green",
+  warn: "text-amber-900",
+  muted: "text-ink-secondary",
+} as const;
+
+/** Waiting requests first, soonest first; then what happened to the rest this week. */
 export default function RequestsView({ data }: { data: RequestsResponse }) {
   const schools = data.organisations;
   const multi = schools.length > 1;
@@ -48,10 +55,10 @@ export default function RequestsView({ data }: { data: RequestsResponse }) {
                     {day(londonDateOf(request.starts_at))} {time(request.starts_at)}
                   </span>
                 </span>
-                <span className="text-ink-secondary">
+                <span className={OUTCOME_CLASS[outcomeTone(requestOutcome(request))]}>
                   {decisionText(request)}
                   {request.decided_by ? ` · by ${request.decided_by}` : ""}
-                  {request.decided_at ? ` · ${shortDate(request.decided_at)}` : ""}
+                  {(request.decided_at ?? request.closed_at) ? ` · ${shortDate((request.decided_at ?? request.closed_at)!)}` : ""}
                 </span>
               </li>
             ))}
