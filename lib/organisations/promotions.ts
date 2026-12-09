@@ -73,8 +73,15 @@ export const PROMOTION_MAX_PRICE_PENCE = 100_000;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * The title an offer gets when the school leaves the box empty. The form shows
+ * it as a placeholder, never as a value, so typing a title replaces it rather
+ * than appending to it (SUDO-LONDON/Newdryve#812).
+ */
+export const DEFAULT_PROMOTION_TITLE = "Intro offer";
+
 export function emptyDraft(): PromotionDraft {
-  return { title: "Intro offer", description: "", hours: "", price_per_hour: "", starts_on: "", ends_on: "" };
+  return { title: "", description: "", hours: "", price_per_hour: "", starts_on: "", ends_on: "" };
 }
 
 /** "36" or "36.50": pence only when there are some. */
@@ -145,12 +152,12 @@ export type DraftCheck = { ok: true; input: PromotionInput } | { ok: false; erro
 /**
  * The form's values checked the way the API checks them (`promotionFields`:
  * title 1–80, hours 1–100, price 1p–£1,000, the end after the start), so a
- * bad value is caught before the round trip. Dates are London days: the offer
- * starts at the start of `starts_on` and stops at the end of `ends_on`.
+ * bad value is caught before the round trip. An empty title is the
+ * placeholder's "Intro offer". Dates are London days: the offer starts at the
+ * start of `starts_on` and stops at the end of `ends_on`.
  */
 export function promotionInputFromDraft(draft: PromotionDraft, today = londonToday()): DraftCheck {
-  const title = draft.title.trim();
-  if (!title) return { ok: false, error: "Give the offer a title." };
+  const title = draft.title.trim() || DEFAULT_PROMOTION_TITLE;
   if (title.length > PROMOTION_TITLE_MAX) return { ok: false, error: `Keep the title to ${PROMOTION_TITLE_MAX} characters.` };
   const description = draft.description.trim();
   if (description.length > PROMOTION_DESCRIPTION_MAX) {

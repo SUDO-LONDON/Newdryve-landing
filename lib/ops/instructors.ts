@@ -108,7 +108,11 @@ async function call<T>(
     response = await fetch(`${API_ORIGIN}${path}`, {
       ...init,
       headers: {
-        "Content-Type": "application/json",
+        // Only declare a JSON body when there is one: Fastify rejects
+        // content-type: application/json with no body ("Body cannot be empty
+        // when content-type is set to 'application/json'"), so Resend
+        // activation and Reinstate, which send none, always failed (#927).
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
         "x-ops-secret": OPS_SECRET,
         "x-ops-founder-email": founderEmail,
         ...(init.headers as Record<string, string> | undefined),

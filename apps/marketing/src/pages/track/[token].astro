@@ -1,0 +1,49 @@
+---
+/**
+ * The private student's lesson tracker: <PUBLIC_APP_URL>/track/<token> (the
+ * app repo's docs/contracts/private-students.md). Ported from the app repo's
+ * public/track.html when app.newdryve.com was retired. /links/track.js reads
+ * GET /v1/track/:token from the API in <meta name="newdryve-api">, and the
+ * policy lets the page connect only there. That API is NEWDRYVE_API_ORIGIN,
+ * so the staging site tracks staging (it replaces scripts/tracker-host.mjs's
+ * build-time stamping).
+ */
+import LinkPage from '../../components/LinkPage.astro';
+import { linkPageHeaders, trackerApiOrigin } from '../../lib/app-links';
+
+export const prerender = false;
+
+const api = trackerApiOrigin();
+for (const [name, value] of Object.entries(linkPageHeaders(api))) Astro.response.headers.set(name, value);
+---
+
+<LinkPage
+  title="Your driving lessons · Newdryve"
+  description="Your driving lessons and progress, shared by your instructor."
+  tag="Lesson tracker"
+  apiOrigin={api}
+  script="/links/track.js"
+>
+  <a slot="skip" class="skip" href="#content">Skip to your lessons</a>
+  <p id="track-status" class="visually-hidden" role="status">Loading your lessons</p>
+  <div id="track" aria-busy="true">
+    <section class="panel state state-loading">
+      <h1 id="page-title" tabindex="-1">Loading your lessons…</h1>
+    </section>
+  </div>
+  <noscript>
+    <section class="panel state">
+      <h2>Turn on JavaScript to see your lessons</h2>
+      <p>This page needs JavaScript to load your lessons. You can also get the Newdryve app below.</p>
+    </section>
+  </noscript>
+  <ul slot="promises" class="promises">
+    <li>Book and pay through the app and every payment is protected by Newdryve.</li>
+    <li>See your progress live after every lesson.</li>
+    <li>Not working out? Switch to another verified instructor in a few taps.</li>
+  </ul>
+  <p slot="foot">
+    Your instructor shares this page with you. It shows the lessons they record, and only you and anyone you send the
+    link to can open it.
+  </p>
+</LinkPage>

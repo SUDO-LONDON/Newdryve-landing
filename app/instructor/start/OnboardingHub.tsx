@@ -32,7 +32,7 @@ import { adoptLinkToken } from "@/lib/instructor/link-token";
 
 /**
  * The store listings, the same as apps/marketing/src/config/site.ts. Both
- * stores are live; app.newdryve.com is now a download page, not the web app.
+ * stores are live; app.newdryve.com was retired (December 2026).
  */
 const IOS_APP_URL = "https://apps.apple.com/gb/app/newdryve/id6795593802";
 const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.newdryve.app";
