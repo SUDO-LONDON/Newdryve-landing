@@ -5,6 +5,10 @@
  * newdryve-staging:// (the app repo's src/native/v2/appLinks.mjs LINK_SCHEMES),
  * so a page served on any host but the live site's opens that one. A phone only
  * hands a scheme to the build that registers it.
+ *
+ * The same rule as the marketing app's appVariantFor
+ * (apps/marketing/src/lib/app-links.ts), which serves the invite and claim
+ * pages; test/connect/return-page.test.tsx holds the two together.
  */
 const LIVE_HOSTS = new Set(["newdryve.com", "www.newdryve.com"]);
 

@@ -7,6 +7,7 @@ vi.mock("@/components/instructor/fonts", () => ({ themeFontVariables: "" }));
 
 import ConnectReturnPage from "@/app/connect/return/page";
 import { appSchemeFor, payoutReturnAppLink, requestHost } from "@/lib/app-link";
+import { appVariantFor } from "@/apps/marketing/src/lib/app-links";
 
 afterEach(cleanup);
 
@@ -48,6 +49,13 @@ describe("which app a link on this site opens", () => {
     }
     for (const host of ["staging.newdryve.com", "newdryve.com.evil.test", "evilnewdryve.com", "localhost:3000", "", null, undefined]) {
       expect(appSchemeFor(host), String(host)).toBe("newdryve-staging");
+    }
+  });
+
+  it("agrees with the invite and claim pages on which build a host opens", () => {
+    // Those pages are served by the marketing app and have their own copy of the rule.
+    for (const host of ["newdryve.com", "www.newdryve.com", "NEWDRYVE.com", "newdryve.com:443", "staging.newdryve.com", "localhost:3000", "newdryve.com.evil.test", "", null]) {
+      expect(appSchemeFor(host), String(host)).toBe(appVariantFor(host).scheme);
     }
   });
 
