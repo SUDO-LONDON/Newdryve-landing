@@ -292,3 +292,67 @@ export interface Invoice {
   paid_at: string | null;
   emailed_at: string | null;
 }
+
+/** GET /v1/organisations/me/test-results (backend docs/contracts/test-results.md). */
+export interface TestResultSummary {
+  tests: number;
+  passes: number;
+  /** Whole percent; null with no tests. */
+  pass_rate: number | null;
+  average_minors: number | null;
+  average_majors: number | null;
+}
+
+export interface TestResult {
+  id: string;
+  organisation_id: string | null;
+  instructor_id: string;
+  instructor_name: string;
+  learner_name: string;
+  /** A learner on Newdryve, or the instructor's own private learner. */
+  learner_kind: "newdryve" | "private";
+  /** YYYY-MM-DD */
+  test_date: string;
+  /** Null when the instructor logged a plain pass or fail without the test sheet. */
+  majors: number | null;
+  minors: number | null;
+  passed: boolean;
+  /** Null when the instructor did not give it. */
+  examiner_name: string | null;
+  created_at: string;
+}
+
+/** A public pass rate: the last 12 months, duplicates out, 10+ results. */
+export interface PassRate {
+  tests: number;
+  passes: number;
+  /** Whole percent. */
+  pass_rate: number;
+  window_months: number;
+  /** YYYY-MM-DD, the window's first day. */
+  since: string;
+}
+
+/**
+ * Whether the school shows its one combined pass rate on its listing, and the
+ * rate the listing would show (Newdryve #781 §3, #902).
+ */
+export interface PublicPassRate {
+  show_pass_rate: boolean;
+  /** What the listing would show; null under `min_results` results in the window. */
+  rate: PassRate | null;
+  /** What the listing shows now: `rate` when switched on, else null. */
+  shown: PassRate | null;
+  min_results: number;
+  window_months: number;
+}
+
+export interface TestResultsResponse {
+  generated_at: string;
+  /** `public_pass_rate` is absent before the 14 Dec API release. */
+  organisations: Array<OrgRef & { public_pass_rate?: PublicPassRate }>;
+  summary: TestResultSummary;
+  results: TestResult[];
+  /** More results exist than were sent (the newest 500 are). */
+  truncated: boolean;
+}
