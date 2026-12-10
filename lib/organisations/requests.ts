@@ -8,6 +8,21 @@
 export type RequestRouting = "instructor" | "school";
 export type DeskDecision = "book" | "send" | "decline";
 export type DeskWarning = "manual_only" | "automatic_only" | "outside_area" | "language";
+/**
+ * Where a request the school holds or held ended up (Newdryve #820/#873):
+ * still `waiting`; the school's own `booked`, `sent` or `declined`;
+ * `learner_cancelled` while the school held it; `cancelled` another way (an
+ * instructor's sick day); `lapsed` with nobody deciding; `closed` otherwise.
+ */
+export type RequestOutcome =
+  | "waiting"
+  | "booked"
+  | "sent"
+  | "declined"
+  | "learner_cancelled"
+  | "cancelled"
+  | "lapsed"
+  | "closed";
 
 export interface RequestSummary {
   id: string;
@@ -36,6 +51,10 @@ export interface RequestSummary {
   decision: "booked" | "sent" | "declined" | null;
   decided_at: string | null;
   decided_by: string | null;
+  /** Absent before the 14 Dec API release; then read from `decision`. */
+  outcome?: RequestOutcome;
+  /** When it left the desk; null while waiting. */
+  closed_at?: string | null;
 }
 
 export interface RequestsResponse {
@@ -128,14 +147,38 @@ export function londonMinutes(value: string): number {
   return hour * 60 + minute;
 }
 
-/** The decision, in the school's words, for the list of decided requests. */
-export function decisionText(summary: Pick<RequestSummary, "decision" | "instructor" | "status">): string {
-  if (summary.decision === "booked") return `Booked with ${summary.instructor.name}`;
-  if (summary.decision === "sent") {
-    if (summary.status === "confirmed") return `${summary.instructor.name} accepted`;
-    if (summary.status === "pending") return `Sent to ${summary.instructor.name}`;
-    return `Sent to ${summary.instructor.name}`;
+/** The request's outcome, from the API or (before #820) from the school's decision. */
+export function requestOutcome(summary: Pick<RequestSummary, "outcome" | "decision" | "waiting">): RequestOutcome {
+  if (summary.outcome) return summary.outcome;
+  if (summary.decision) return summary.decision;
+  return summary.waiting ? "waiting" : "closed";
+}
+
+/** Whether the outcome is bad news for the learner, for the list's colour. */
+export function outcomeTone(outcome: RequestOutcome): "good" | "warn" | "muted" {
+  if (outcome === "booked" || outcome === "sent") return "good";
+  if (outcome === "lapsed" || outcome === "declined") return "warn";
+  return "muted";
+}
+
+/** The outcome, in the school's words, for the list of decided requests and a request's page. */
+export function decisionText(summary: Pick<RequestSummary, "decision" | "instructor" | "status" | "waiting"> & { outcome?: RequestOutcome }): string {
+  switch (requestOutcome(summary)) {
+    case "booked":
+      return `Booked with ${summary.instructor.name}`;
+    case "sent":
+      return summary.status === "confirmed" ? `${summary.instructor.name} accepted` : `Sent to ${summary.instructor.name}`;
+    case "declined":
+      return "Declined";
+    case "learner_cancelled":
+      return "The learner cancelled it";
+    case "cancelled":
+      return "Cancelled";
+    case "lapsed":
+      return "Lapsed: nobody decided in time";
+    case "closed":
+      return "Closed";
+    case "waiting":
+      return "Waiting for you";
   }
-  if (summary.decision === "declined") return "Declined";
-  return "";
 }

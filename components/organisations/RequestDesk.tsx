@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
-import { day, gbp, londonDateOf, time } from "@/lib/organisations/format";
+import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
+  decisionText,
   milesText,
   warningText,
   type DeskCandidate,
@@ -40,7 +41,10 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
   const available = candidates.filter((c) => c.available);
   const unavailable = candidates.filter((c) => !c.available);
   const date = londonDateOf(request.starts_at);
-  const locked = Boolean(done) || request.expired;
+  // A decided, cancelled or lapsed request comes back 200 since Newdryve
+  // #821; only one still waiting can be booked, sent or declined.
+  const settled = request.waiting === false;
+  const locked = Boolean(done) || request.expired || settled;
 
   async function decide(decision: DeskDecision) {
     if (busy || locked) return;
@@ -100,101 +104,107 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
             ? `The learner asked for ${request.instructor.name}.`
             : `Newdryve matched ${request.instructor.name}; the slot is held with them until you decide.`}{" "}
           The learner&apos;s price stays the same whoever takes it.
-          {request.expired ? null : ` Decide before ${time(request.expires_at)} on ${day(londonDateOf(request.expires_at))}.`}
+          {request.expired || settled ? null : ` Decide before ${time(request.expires_at)} on ${day(londonDateOf(request.expires_at))}.`}
         </p>
         {request.passed_instructors.length ? (
           <p className="mt-1 text-xs text-ink-secondary">Already passed on it: {request.passed_instructors.map((p) => p.name).join(", ")}.</p>
         ) : null}
       </section>
 
-      {request.expired ? (
+      {settled ? (
+        <SettledNotice request={request} />
+      ) : request.expired ? (
         <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           It&apos;s now too close to the lesson to book it. The learner has been told the request lapsed.
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <section aria-labelledby="who-heading" className="space-y-3">
-          <h2 id="who-heading" className="font-display text-xl text-ink">Who can take it</h2>
-          {available.length ? (
-            <ul className="space-y-2">
-              {available.map((c) => (
-                <li key={c.instructor_id}>
-                  <CandidateRow candidate={c} selected={selectedId === c.instructor_id} disabled={locked} onSelect={() => setSelectedId(c.instructor_id)} bookedPrice={request.price_pence} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-2xl border border-border bg-white p-5 text-sm text-ink-secondary">
-              Nobody at your school is free then. You can decline it, and the learner can ask for another time.
-            </p>
-          )}
-          {unavailable.length ? (
-            <div>
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="focus-ring min-h-11 rounded-lg text-sm font-semibold text-racing-green underline" aria-expanded={showAll}>
-                {`${showAll ? "Hide" : "Show"} ${unavailable.length} who can't`}
-              </button>
-              {showAll ? (
-                <ul className="mt-2 space-y-1 text-sm text-ink-secondary">
-                  {unavailable.map((c) => (
-                    <li key={c.instructor_id} className="rounded-xl bg-canvas px-3 py-2">
-                      <span className="font-semibold text-ink">{c.name}</span> ·{" "}
-                      {c.unavailable_reason === "no_lesson_type" ? "doesn't teach this lesson" : "busy then"}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-
-          {done ? (
-            <div role="status" className="space-y-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-              <p>{done}</p>
-              <Link href="/organisations/requests" className="focus-ring inline-flex min-h-11 items-center rounded-full bg-racing-green px-5 text-sm font-bold text-white">
-                Next request
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-2 rounded-2xl border border-border bg-white p-4">
-              <button
-                type="button"
-                onClick={() => decide("book")}
-                disabled={!selected || Boolean(busy) || locked}
-                className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full bg-racing-green px-5 text-sm font-bold text-white disabled:opacity-60"
-              >
-                {busy === "book" ? "Booking…" : selected ? `Book with ${selected.name}` : "Choose an instructor"}
-              </button>
-              <button
-                type="button"
-                onClick={() => decide("send")}
-                disabled={!selected || Boolean(busy) || locked}
-                className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full border border-racing-green bg-white px-5 text-sm font-bold text-racing-green disabled:opacity-60"
-              >
-                {busy === "send" ? "Sending…" : selected ? `Ask ${selected.name} to accept` : "Ask them to accept"}
-              </button>
-              <p className="text-xs text-ink-secondary">
-                Booking confirms it now and tells both of them. Asking sends it to them to accept; if they don&apos;t, it comes back here.
+      <div className={settled ? "space-y-3" : "grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"}>
+        {settled ? null : (
+          <section aria-labelledby="who-heading" className="space-y-3">
+            <h2 id="who-heading" className="font-display text-xl text-ink">Who can take it</h2>
+            {available.length ? (
+              <ul className="space-y-2">
+                {available.map((c) => (
+                  <li key={c.instructor_id}>
+                    <CandidateRow candidate={c} selected={selectedId === c.instructor_id} disabled={locked} onSelect={() => setSelectedId(c.instructor_id)} bookedPrice={request.price_pence} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-2xl border border-border bg-white p-5 text-sm text-ink-secondary">
+                Nobody at your school is free then. You can decline it, and the learner can ask for another time.
               </p>
-              <button
-                type="button"
-                onClick={() => decide("decline")}
-                disabled={Boolean(busy) || Boolean(done)}
-                className="focus-ring min-h-11 w-full rounded-lg text-sm font-semibold text-rose-800 underline disabled:opacity-60"
-              >
-                {busy === "decline" ? "Declining…" : "Nobody can take it: decline"}
-              </button>
-              {error ? (
-                <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                  {error}
+            )}
+            {unavailable.length ? (
+              <div>
+                <button type="button" onClick={() => setShowAll((v) => !v)} className="focus-ring min-h-11 rounded-lg text-sm font-semibold text-racing-green underline" aria-expanded={showAll}>
+                  {`${showAll ? "Hide" : "Show"} ${unavailable.length} who can't`}
+                </button>
+                {showAll ? (
+                  <ul className="mt-2 space-y-1 text-sm text-ink-secondary">
+                    {unavailable.map((c) => (
+                      <li key={c.instructor_id} className="rounded-xl bg-canvas px-3 py-2">
+                        <span className="font-semibold text-ink">{c.name}</span> ·{" "}
+                        {c.unavailable_reason === "no_lesson_type" ? "doesn't teach this lesson" : "busy then"}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {done ? (
+              <div role="status" className="space-y-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <p>{done}</p>
+                <Link href="/organisations/requests" className="focus-ring inline-flex min-h-11 items-center rounded-full bg-racing-green px-5 text-sm font-bold text-white">
+                  Next request
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-2xl border border-border bg-white p-4">
+                <button
+                  type="button"
+                  onClick={() => decide("book")}
+                  disabled={!selected || Boolean(busy) || locked}
+                  className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full bg-racing-green px-5 text-sm font-bold text-white disabled:opacity-60"
+                >
+                  {busy === "book" ? "Booking…" : selected ? `Book with ${selected.name}` : "Choose an instructor"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => decide("send")}
+                  disabled={!selected || Boolean(busy) || locked}
+                  className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full border border-racing-green bg-white px-5 text-sm font-bold text-racing-green disabled:opacity-60"
+                >
+                  {busy === "send" ? "Sending…" : selected ? `Ask ${selected.name} to accept` : "Ask them to accept"}
+                </button>
+                <p className="text-xs text-ink-secondary">
+                  Booking confirms it now and tells both of them. Asking sends it to them to accept; if they don&apos;t, it comes back here.
                 </p>
-              ) : null}
-            </div>
-          )}
-        </section>
+                <button
+                  type="button"
+                  onClick={() => decide("decline")}
+                  disabled={Boolean(busy) || Boolean(done)}
+                  className="focus-ring min-h-11 w-full rounded-lg text-sm font-semibold text-rose-800 underline disabled:opacity-60"
+                >
+                  {busy === "decline" ? "Declining…" : "Nobody can take it: decline"}
+                </button>
+                {error ? (
+                  <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </section>
+        )}
 
         <section aria-labelledby="day-heading" className="min-w-0 space-y-3">
           <h2 id="day-heading" className="font-display text-xl text-ink">Everyone&apos;s day, {day(date)}</h2>
-          <p className="text-sm text-ink-secondary">The requested time is the pink band. Tap a free instructor to choose them.</p>
+          <p className="text-sm text-ink-secondary">
+            {settled ? "The requested time is the pink band." : "The requested time is the pink band. Tap a free instructor to choose them."}
+          </p>
           <SchoolDayBoard
             day={data.day}
             highlight={{ starts_at: request.starts_at, ends_at: request.ends_at }}
@@ -205,6 +215,26 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** What happened to a request that is no longer waiting, in place of the decision buttons. */
+function SettledNotice({ request }: { request: RequestDetailResponse["request"] }) {
+  const when = request.decided_at ?? request.closed_at ?? null;
+  return (
+    <section role="status" aria-label="What happened to this request" className="rounded-2xl border border-border bg-white p-4 sm:p-5">
+      <p className="text-sm font-bold text-ink">{decisionText(request)}</p>
+      {request.decided_by || when ? (
+        <p className="mt-1 text-sm text-ink-secondary">
+          {request.decided_by ? `By ${request.decided_by}` : ""}
+          {request.decided_by && when ? " · " : ""}
+          {when ? `${shortDate(when)}, ${time(when)}` : ""}
+        </p>
+      ) : null}
+      <Link href="/organisations/requests" className="focus-ring mt-3 inline-flex min-h-11 items-center rounded-full bg-racing-green px-5 text-sm font-bold text-white">
+        Back to requests
+      </Link>
+    </section>
   );
 }
 
