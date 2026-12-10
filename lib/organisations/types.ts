@@ -127,12 +127,37 @@ export interface LearnerRow {
   last_nudged_at: string | null;
 }
 
+/** One of two lessons a learner holds at the same time (Newdryve #787). */
+export interface OverlappingLesson {
+  booking_id: string;
+  instructor_id: string;
+  instructor_name: string;
+  organisation_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+}
+
+export interface LessonOverlap {
+  student_id: string;
+  learner_name: string;
+  /** The earlier lesson first. */
+  lessons: [OverlappingLesson, OverlappingLesson];
+  overlap_starts_at: string;
+  overlap_ends_at: string;
+  overlap_minutes: number;
+  /** Both lessons are completed: nothing to move, only to check. */
+  past: boolean;
+}
+
 export interface LearnersResponse {
   generated_at: string;
   weeks: number;
   organisations: OrgRef[];
   instructors: Array<{ instructor_id: string; organisation_id: string; name: string }>;
   learners: LearnerRow[];
+  /** Pairs of one learner's lessons that overlap. Missing from an older API. */
+  lesson_overlaps?: LessonOverlap[];
 }
 
 export type { FeeMode, InvoiceHoldReason } from "@/lib/organisations/fees";

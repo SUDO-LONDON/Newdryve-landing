@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LearnerSheet from "@/components/organisations/LearnerSheet";
+import LessonOverlapsNotice from "@/components/organisations/LessonOverlapsNotice";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import { orgRead } from "@/lib/organisations/portal";
 import type { LearnersResponse } from "@/lib/organisations/types";
@@ -16,6 +17,7 @@ export default async function LearnersPage() {
         more who then had no lesson for two weeks and nothing booked, and learners whose instructor keeps cancelling or
         declining them.
       </PageHeading>
+      <LessonOverlapsNotice overlaps={data.lesson_overlaps} />
       <LearnerSheet data={data} />
     </>
   );
