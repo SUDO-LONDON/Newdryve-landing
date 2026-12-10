@@ -43,14 +43,24 @@ describe("Lessons to reassign page", () => {
 });
 
 describe("Request page", () => {
-  it("shows a request the API returns as no longer waiting as already dealt with, with nothing to book", async () => {
+  it("shows a request the API returns as no longer waiting as already dealt with, with what happened and nothing to book", async () => {
     orgRead.mockResolvedValueOnce({
-      request: { id: REQ, waiting: false, status: "confirmed", decision: "booked" },
+      request: {
+        id: REQ, organisation: { id: ORG, name: "Acme" }, learner: { name: "Priya S." },
+        lesson: { code: "1h", label: "1 hour", duration_minutes: 60 },
+        starts_at: "2026-12-09T10:00:00.000Z", ends_at: "2026-12-09T11:00:00.000Z", pickup_label: "Unthank Road, NR2",
+        price_pence: 4000, status: "confirmed", waiting: false, expires_at: "2026-12-09T09:30:00.000Z", expired: false,
+        requested_at: "2026-12-07T07:30:00.000Z", held_at: "2026-12-07T07:30:00.000Z", learner_chose: false,
+        instructor: { id: "a", name: "Anna" }, passed_instructors: [],
+        preferences: { transmission: "manual", language: null, gender_preference: null, test_centre: null },
+        decision: "booked", outcome: "booked", decided_at: "2026-12-08T09:00:00.000Z", decided_by: "Sam", closed_at: "2026-12-08T09:00:00.000Z",
+      },
       candidates: [],
       day: { date: "2026-12-09", organisation: { id: ORG, name: "Acme" }, instructors: [] },
     });
     render(await RequestPage({ params: Promise.resolve({ id: REQ }) }));
     expect(screen.getByText("Already dealt with")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "What happened to this request" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Book with/ })).toBeNull();
   });
 });
