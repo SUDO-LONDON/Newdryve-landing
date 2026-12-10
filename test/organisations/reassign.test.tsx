@@ -5,7 +5,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 import ReassignLessons from "@/components/organisations/ReassignLessons";
-import { assignedText, lessonLength, packageText, type LessonToReassign, type ReassignMember } from "@/lib/organisations/reassign";
+import { assignedText, lessonLength, packageText, reasonText, type LessonToReassign, type ReassignMember } from "@/lib/organisations/reassign";
 
 const ORG = "11111111-2222-4333-8444-555555555555";
 const LESSON = "bbbbbbbb-2222-4333-8444-555555555555";
@@ -134,3 +134,37 @@ describe("ReassignLessons", () => {
     expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose…", "Ben Hart", "Cara Lee"]);
   });
 });
+
+describe("why a lesson needs a new instructor (#875)", () => {
+  it("words instructor_left and seat_paused, and treats a missing reason as a leaver's", () => {
+    expect(reasonText({ reason: "instructor_left", former_instructor_first_name: "Anna" })).toEqual({ tag: "Left the school", detail: "Anna has left your school." });
+    expect(reasonText({ reason: "seat_paused", former_instructor_first_name: "Anna" })).toEqual({
+      tag: "Seat paused",
+      detail: "Anna's seat is paused. Leave it and it stays with Anna once the pause ends.",
+    });
+    expect(reasonText({ former_instructor_first_name: null }).tag).toBe("Left the school");
+    expect(reasonText({ reason: "seat_paused", former_instructor_first_name: null }).detail).toMatch(/^Their instructor's seat is paused/);
+  });
+
+  it("tells a paused seat's lesson apart from a leaver's on the list", () => {
+    const { container } = render(
+      <ReassignLessons
+        organisationId={ORG}
+        items={[
+          lesson({ reason: "instructor_left" }),
+          lesson({ booking_id: OTHER, learner_first_name: "Noah", former_instructor_first_name: "Ben", reason: "seat_paused" }),
+        ]}
+        members={members}
+      />
+    );
+    const [left, paused] = screen.getAllByRole("listitem");
+    expect(within(left!).getByText("Left the school")).toBeTruthy();
+    expect(within(left!).getByText("Booked · was with Anna")).toBeTruthy();
+    expect(within(left!).getByText("Anna has left your school.")).toBeTruthy();
+    expect(within(paused!).getByText("Seat paused")).toBeTruthy();
+    expect(within(paused!).getByText("Booked · with Ben")).toBeTruthy();
+    expect(within(paused!).getByText(/Ben's seat is paused/)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/instructor_left|seat_paused/);
+  });
+});
+

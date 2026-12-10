@@ -1,8 +1,9 @@
 /**
  * Lessons to reassign (Newdryve ADR-091, `docs/contracts/school-packages.md`):
  * lessons still to come, paid with the school's hours, whose instructor has
- * left the school. The school gives each to another of its instructors, or
- * leaves it. Client-safe types and helpers.
+ * left the school, or whose instructor's seat is paused when the lesson starts
+ * (ADR-109, Newdryve #807/#875). The school gives each to another of its
+ * instructors, or leaves it. Client-safe types and helpers.
  *
  *   GET  /v1/organisations/me/lessons-to-reassign               soonest first, up to 500
  *   POST /v1/organisations/me/lessons-to-reassign/:id/assign    { instructor_id, organisation_id? }
@@ -12,8 +13,12 @@
  * confirmed, a pending one goes to the new instructor to accept.
  */
 
+/** Why a lesson is on the list. Absent before the 14 Dec API release, when every one was a leaver's. */
+export type ReassignReason = "instructor_left" | "seat_paused";
+
 export interface LessonToReassign {
   booking_id: string;
+  reason?: ReassignReason | (string & {});
   status: "pending" | "confirmed" | string;
   starts_at: string;
   ends_at: string;
@@ -79,3 +84,25 @@ export function assignedText(lesson: LessonToReassign, to: ReassignMember): stri
     ? `Sent to ${to.name} to accept. ${learner} has been told it is now with them.`
     : `Given to ${to.name}. ${learner} and ${to.name} have been told.`;
 }
+
+/**
+ * Why the lesson needs a new instructor, and what happens if the school
+ * leaves it: a leaver's lesson stays without one, a paused seat's lesson goes
+ * back to its instructor once the pause ends.
+ */
+export function reasonText(lesson: Pick<LessonToReassign, "reason" | "former_instructor_first_name">): { tag: string; detail: string } {
+  const who = lesson.former_instructor_first_name;
+  if (lesson.reason === "seat_paused") {
+    return {
+      tag: "Seat paused",
+      detail: who
+        ? `${who}'s seat is paused. Leave it and it stays with ${who} once the pause ends.`
+        : "Their instructor's seat is paused. Leave it and it stays with them once the pause ends.",
+    };
+  }
+  return {
+    tag: "Left the school",
+    detail: who ? `${who} has left your school.` : "Their instructor has left your school.",
+  };
+}
+

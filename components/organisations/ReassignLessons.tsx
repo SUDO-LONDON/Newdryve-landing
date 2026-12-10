@@ -10,6 +10,7 @@ import {
   assignedText,
   lessonLength,
   packageText,
+  reasonText,
   statusText,
   type LessonToReassign,
   type ReassignMember,
@@ -27,7 +28,8 @@ export interface ReassignLessonsProps {
 type Note = { ok: boolean; text: string };
 
 /**
- * The leavers' lessons paid with the school's hours (ADR-091), soonest first.
+ * Lessons paid with the school's hours whose instructor left (ADR-091) or
+ * whose seat is paused (ADR-109), soonest first, each saying which.
  * Each can be given to one current instructor; the API checks they teach it,
  * in the hours' car, and are free then, and says why not.
  */
@@ -88,11 +90,22 @@ export default function ReassignLessons({ organisationId, items, members }: Reas
             const note = notes[lesson.booking_id];
             const pkg = packageText(lesson.package);
             const learner = lesson.learner_first_name ?? "Learner";
+            const why = reasonText(lesson);
+            const paused = lesson.reason === "seat_paused";
             return (
               <li key={lesson.booking_id} className="rounded-2xl border border-border bg-white p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-ink">{learner}</p>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
+                      {learner}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          paused ? "bg-amber-50 text-amber-900 ring-1 ring-amber-300" : "bg-canvas text-ink-secondary"
+                        }`}
+                      >
+                        {why.tag}
+                      </span>
+                    </p>
                     <p className="mt-0.5 font-display text-2xl text-ink">
                       {day(londonDateOf(lesson.starts_at))}, {time(lesson.starts_at)}–{time(lesson.ends_at)}
                     </p>
@@ -103,8 +116,9 @@ export default function ReassignLessons({ organisationId, items, members }: Reas
                     </p>
                     <p className="mt-1 text-xs text-ink-secondary">
                       {statusText(lesson.status)}
-                      {lesson.former_instructor_first_name ? ` · was with ${lesson.former_instructor_first_name}` : ""}
+                      {lesson.former_instructor_first_name ? ` · ${paused ? "with" : "was with"} ${lesson.former_instructor_first_name}` : ""}
                     </p>
+                    <p className="mt-1 text-xs text-ink-secondary">{why.detail}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -145,8 +159,8 @@ export default function ReassignLessons({ organisationId, items, members }: Reas
         </ul>
       ) : (
         <p className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-ink-secondary">
-          Nothing to reassign. When an instructor leaves your school, any lessons still to come that were paid with your
-          hours appear here.
+          Nothing to reassign. When an instructor leaves your school, or their seat is paused, any lessons still to come
+          that were paid with your hours appear here.
         </p>
       )}
       {rows.length && !members.length ? (
