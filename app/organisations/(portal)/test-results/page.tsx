@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PassRateSettings from "@/components/organisations/PassRateSettings";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import TestResultsView from "@/components/organisations/TestResultsView";
 import { orgRead } from "@/lib/organisations/portal";
@@ -15,6 +16,7 @@ export default async function TestResultsPage() {
         Practical tests your instructors recorded, from WhatsApp or the app: the learner, the result and, when they
         gave them, the majors, minors and examiner. With faults, a pass is no majors and 15 minors or fewer.
       </PageHeading>
+      <PassRateSettings organisations={data.organisations} />
       <TestResultsView data={data} />
     </>
   );

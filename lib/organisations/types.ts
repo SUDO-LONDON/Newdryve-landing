@@ -300,9 +300,35 @@ export interface TestResult {
   created_at: string;
 }
 
+/** A public pass rate: the last 12 months, duplicates out, 10+ results. */
+export interface PassRate {
+  tests: number;
+  passes: number;
+  /** Whole percent. */
+  pass_rate: number;
+  window_months: number;
+  /** YYYY-MM-DD, the window's first day. */
+  since: string;
+}
+
+/**
+ * Whether the school shows its one combined pass rate on its listing, and the
+ * rate the listing would show (Newdryve #781 §3, #902).
+ */
+export interface PublicPassRate {
+  show_pass_rate: boolean;
+  /** What the listing would show; null under `min_results` results in the window. */
+  rate: PassRate | null;
+  /** What the listing shows now: `rate` when switched on, else null. */
+  shown: PassRate | null;
+  min_results: number;
+  window_months: number;
+}
+
 export interface TestResultsResponse {
   generated_at: string;
-  organisations: OrgRef[];
+  /** `public_pass_rate` is absent before the 14 Dec API release. */
+  organisations: Array<OrgRef & { public_pass_rate?: PublicPassRate }>;
   summary: TestResultSummary;
   results: TestResult[];
   /** More results exist than were sent (the newest 500 are). */
