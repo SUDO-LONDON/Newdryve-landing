@@ -63,6 +63,12 @@ describe("LiveBoard requests and WhatsApp (ADR-071)", () => {
     expect(container.textContent).toMatch(/2 requests waiting/);
   });
 
+  it("links the requests waiting to the Requests page (#806)", () => {
+    board({ pending_requests: { count: 1, oldest_at: "2026-10-20T09:20:00.000Z" } });
+    const link = screen.getByRole("link", { name: /1 request waiting/ });
+    expect(link.getAttribute("href")).toBe("/organisations/requests");
+  });
+
   it("an instructor without WhatsApp and nothing waiting shows neither", () => {
     const { container } = board({ pending_requests: { count: 0, oldest_at: null }, assistant: { linked: false, diary_confirmed_at: null } });
     expect(container.textContent).not.toMatch(/WhatsApp|waiting|Diary/);

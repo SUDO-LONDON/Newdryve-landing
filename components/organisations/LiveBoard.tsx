@@ -9,6 +9,7 @@
  * it last updated rather than implying it is live to the second.
  */
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LiveInstructor, LiveResponse, LiveStatusCode } from "@/lib/organisations/types";
 import { time } from "@/lib/organisations/format";
@@ -152,7 +153,11 @@ function InstructorCard({ instructor, now }: { instructor: LiveInstructor; now: 
 
       {waiting || instructor.assistant?.linked ? (
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          {waiting ? <span className="font-semibold text-amber-800">{waiting}</span> : null}
+          {waiting ? (
+            <Link href="/organisations/requests" className="focus-ring font-semibold text-amber-800 underline">
+              {waiting}
+            </Link>
+          ) : null}
           {instructor.assistant?.linked ? (
             <span className="inline-flex items-center gap-2 text-ink-secondary">
               <span
