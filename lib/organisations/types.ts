@@ -189,8 +189,9 @@ export interface InvoiceLineItem {
 /**
  * What a notification is about. Joins and leaves come from the membership
  * trigger; sick days, instructor cancellations and no-shows from the API after
- * the instructor's action (QA L16). Open text: an unknown kind still shows its
- * title and body.
+ * the instructor's action (QA L16); the learner's side of a lesson, blocks and
+ * card disputes since #819/#879; a paused seat since #807. Open text: an
+ * unknown kind still shows its title and body.
  */
 export type OrganisationNotificationKind =
   | "instructor_joined"
@@ -198,6 +199,13 @@ export type OrganisationNotificationKind =
   | "instructor_sick_day"
   | "lesson_cancelled_by_instructor"
   | "lesson_no_show"
+  | "lesson_cancelled_by_learner"
+  | "lesson_completed"
+  | "learner_blocked"
+  | "card_payment_disputed"
+  | "card_payment_dispute_closed"
+  | "seat_paused"
+  | "sick_cover_plan"
   | (string & {});
 
 /** The short tag the bell shows above a notification, or null for a kind it does not know. */
@@ -213,6 +221,20 @@ export function notificationKindLabel(kind: OrganisationNotificationKind): strin
       return "Lesson cancelled";
     case "lesson_no_show":
       return "No-show";
+    case "lesson_cancelled_by_learner":
+      return "Learner cancelled";
+    case "lesson_completed":
+      return "Lesson completed";
+    case "learner_blocked":
+      return "Learner blocked";
+    case "card_payment_disputed":
+      return "Card dispute";
+    case "card_payment_dispute_closed":
+      return "Dispute closed";
+    case "seat_paused":
+      return "Seat paused";
+    case "sick_cover_plan":
+      return "Cover plan";
     default:
       return null;
   }

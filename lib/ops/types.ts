@@ -263,6 +263,8 @@ export interface OrganisationLearnerProgress {
   last_lesson_at: string | null;
 }
 
+export type PayoutsEmptyReason = "no_instructors" | "no_payout_accounts" | "none_recent";
+
 export interface OpsOrganisationWithMembers extends OpsOrganisation {
   members: OpsOrganisationMember[];
   live_lessons?: OrganisationLiveLesson[];
@@ -270,6 +272,13 @@ export interface OpsOrganisationWithMembers extends OpsOrganisation {
   activity?: OrganisationActivity;
   payouts?: OrganisationPayout[];
   payouts_total_pence?: number;
+  /**
+   * Why `payouts` is empty, null when it is not (#825/#876): no members, no
+   * member with a Stripe payout account, or none paid in the window.
+   */
+  payouts_empty_reason?: PayoutsEmptyReason | null;
+  /** The window `payouts` covers, in days (60). */
+  payouts_window_days?: number;
   learner_progress?: OrganisationLearnerProgress[];
   /**
    * Active admin logins. Zero means nobody at the school can sign in — the

@@ -46,4 +46,36 @@ describe("NotificationBell (QA L16)", () => {
       expect(container.innerHTML).not.toContain(raw);
     }
   });
+
+  it("labels the learner-side, block, dispute and seat kinds (#879), with a tone for each", async () => {
+    expect(notificationKindLabel("lesson_cancelled_by_learner")).toBe("Learner cancelled");
+    expect(notificationKindLabel("lesson_completed")).toBe("Lesson completed");
+    expect(notificationKindLabel("learner_blocked")).toBe("Learner blocked");
+    expect(notificationKindLabel("card_payment_disputed")).toBe("Card dispute");
+    expect(notificationKindLabel("card_payment_dispute_closed")).toBe("Dispute closed");
+    expect(notificationKindLabel("seat_paused")).toBe("Seat paused");
+
+    const fresh = [
+      note("a1", "lesson_cancelled_by_learner", "A learner cancelled a lesson at short notice", "The learner pays the late fee."),
+      note("a2", "lesson_completed", "Sam Carter completed a lesson", "Thu 29 Oct at 10:00."),
+      note("a3", "learner_blocked", "A learner blocked Sam Carter", "1 lesson was cancelled and the learner was told."),
+      note("a4", "card_payment_disputed", "A learner disputed a card payment", "Evidence is due by 12 Nov."),
+      note("a5", "card_payment_dispute_closed", "A card dispute was closed", "It was won."),
+      note("a6", "seat_paused", "Sam Carter's seat is paused", "Until 9 Jan."),
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: fresh, unread_count: 6, next_offset: null }), {
+      status: 200, headers: { "content-type": "application/json" },
+    })));
+    const { container } = render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications, 6 unread" }));
+    const panel = screen.getByRole("dialog", { name: "Notifications" });
+    const tags = within(panel).getAllByRole("listitem").map((row) => row.querySelector("span.uppercase"));
+    expect(tags.map((tag) => tag?.textContent ?? null))
+      .toEqual(["Learner cancelled", "Lesson completed", "Learner blocked", "Card dispute", "Dispute closed", "Seat paused"]);
+    expect(tags.map((tag) => tag?.className.match(/text-(deep-rose|amber-700|racing-green|ink-muted)/)?.[0]))
+      .toEqual(["text-amber-700", "text-racing-green", "text-amber-700", "text-deep-rose", "text-ink-muted", "text-amber-700"]);
+    for (const raw of ["lesson_cancelled_by_learner", "lesson_completed", "learner_blocked", "card_payment_disputed", "seat_paused"]) {
+      expect(container.innerHTML).not.toContain(raw);
+    }
+  });
 });
