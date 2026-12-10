@@ -46,3 +46,59 @@ describe("portal overview", () => {
     expect(document.body.textContent).toMatch(/Completed lessons/);
   });
 });
+
+describe("payouts empty state (#876)", () => {
+  const cases = [
+    ["no_instructors", "No instructors yet"],
+    ["no_payout_accounts", "No payout accounts connected"],
+    ["none_recent", "No payouts in the last 60 days"],
+  ] as const;
+
+  for (const [reason, title] of cases) {
+    it(`says why there are no payouts: ${reason}`, () => {
+      render(<OrganisationPortalClient organisations={[opsOrganisation({ payouts: [], payouts_empty_reason: reason, payouts_window_days: 60 })]} />);
+      const section = screen.getByRole("region", { name: "Payouts" });
+      expect(section.textContent).toContain(title);
+      expect(document.body.textContent).not.toContain(reason);
+    });
+  }
+
+  it("keeps the section hidden when the API does not say why (before the release)", () => {
+    render(<OrganisationPortalClient organisations={[opsOrganisation({ payouts: [] })]} />);
+    expect(screen.queryByRole("heading", { name: "Payouts" })).toBeNull();
+  });
+
+  it("lists payouts, not an empty state, when there are some", () => {
+    render(
+      <OrganisationPortalClient
+        organisations={[
+          opsOrganisation({
+            payouts: [{ amount_pence: 4500, status: "paid", arrival_date: "2026-12-01", created_at: "2026-11-30T10:00:00.000Z" }],
+            payouts_empty_reason: null,
+          }),
+        ]}
+      />
+    );
+    expect(screen.getByRole("heading", { name: "Payouts" })).toBeTruthy();
+    expect(screen.queryByText(/No payout accounts connected|No instructors yet/)).toBeNull();
+  });
+});
+
+describe("payoutsEmptyReason across schools", () => {
+  it("takes the furthest-along school's reason, and null once any school has payouts", async () => {
+    const { payoutsEmptyReason } = await import("@/lib/organisations/payouts");
+    expect(payoutsEmptyReason([
+      opsOrganisation({ payouts: [], payouts_empty_reason: "no_instructors" }),
+      opsOrganisation({ payouts: [], payouts_empty_reason: "no_payout_accounts" }),
+    ])).toBe("no_payout_accounts");
+    expect(payoutsEmptyReason([
+      opsOrganisation({ payouts: [], payouts_empty_reason: "none_recent" }),
+      opsOrganisation({ payouts: [], payouts_empty_reason: "no_instructors" }),
+    ])).toBe("none_recent");
+    expect(payoutsEmptyReason([opsOrganisation({ payouts: [], payouts_empty_reason: null })])).toBeNull();
+    expect(payoutsEmptyReason([
+      opsOrganisation({ payouts: [], payouts_empty_reason: "no_payout_accounts" }),
+      opsOrganisation({ payouts: [{ amount_pence: 1, status: "paid", arrival_date: null, created_at: "2026-12-01T00:00:00Z" }], payouts_empty_reason: null }),
+    ])).toBeNull();
+  });
+});

@@ -4,6 +4,7 @@ import RemoveMemberButton from "@/components/organisations/RemoveMemberButton";
 import SeatPauseButton from "@/components/organisations/SeatPauseButton";
 import { diaryUpdatedLabel, formatPence, memberRecord90d, organisationTotals, seatLabel, type OpsOrganisationWithMembers } from "@/lib/ops/types";
 import { shortDate, time } from "@/lib/organisations/format";
+import { payoutsEmptyCopy, payoutsEmptyReason } from "@/lib/organisations/payouts";
 import { unavailableNotice, type UnavailableOrganisation } from "@/lib/organisations/unavailable";
 
 export default function OrganisationPortalClient({
@@ -71,6 +72,10 @@ export default function OrganisationPortalClient({
   const payouts = organisations
     .flatMap((org) => org.payouts ?? [])
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const payoutsEmpty = payouts.length ? null : payoutsEmptyReason(organisations);
+  const payoutsEmptyText = payoutsEmpty
+    ? payoutsEmptyCopy(payoutsEmpty, organisations[0]?.payouts_window_days ?? 60)
+    : null;
   const learners = organisations
     .flatMap((org) => org.learner_progress ?? [])
     .sort((a, b) => b.readiness_percent - a.readiness_percent);
@@ -212,6 +217,14 @@ export default function OrganisationPortalClient({
                 </li>
               ))}
             </ul>
+          </section>
+        ) : payoutsEmptyText ? (
+          // Why there is nothing to list (#876), not a section that silently
+          // disappears and leaves the school wondering.
+          <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="payouts-empty-heading">
+            <h3 id="payouts-empty-heading" className="font-display text-lg text-ink">Payouts</h3>
+            <p className="mt-3 text-sm font-semibold text-ink">{payoutsEmptyText.title}</p>
+            <p className="mt-1 text-sm text-ink-secondary">{payoutsEmptyText.body}</p>
           </section>
         ) : null}
 

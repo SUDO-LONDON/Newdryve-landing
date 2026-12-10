@@ -7,8 +7,12 @@ import NotificationBell from "@/components/organisations/NotificationBell";
 const NAV = [
   { href: "/organisations", label: "Overview" },
   { href: "/organisations/live", label: "Live" },
+  { href: "/organisations/requests", label: "Requests" },
+  { href: "/organisations/diary", label: "Diary" },
+  { href: "/organisations/reassign", label: "Reassign" },
   { href: "/organisations/timesheets", label: "Timesheets" },
   { href: "/organisations/learners", label: "Learners" },
+  { href: "/organisations/packages", label: "Packages" },
   { href: "/organisations/test-results", label: "Test results" },
   { href: "/organisations/invoices", label: "Invoices" },
   { href: "/organisations/settings", label: "Settings" },

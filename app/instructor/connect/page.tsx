@@ -18,7 +18,8 @@ export default async function InstructorConnectPage({
   const raw = params.token;
   const token = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
 
-  if (token) redirect(`/instructor/start?token=${encodeURIComponent(token)}`);
+  // Into the fragment (#657): the hub reads it in the browser.
+  if (token) redirect(`/instructor/start#token=${encodeURIComponent(token)}`);
 
   return (
     <Shell eyebrow="Instructor setup" title="use your private setup link">

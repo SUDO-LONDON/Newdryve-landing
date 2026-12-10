@@ -50,6 +50,27 @@ afterEach(() => {
 });
 
 describe("PromotionsForm (school portal)", () => {
+  it("shows the default title as a placeholder, so typing replaces it, and saves nothing until Start (#812)", async () => {
+    const calls = stubFetch(() => ({ status: 201, body: { promotion: promo({ title: "QA welcome offer" }) } }));
+    render(<PromotionsForm schools={[{ id: ORG, name: "Acme", promotions: [] }]} />);
+
+    const title = field("Title");
+    expect(title.value).toBe("");
+    expect(title.placeholder).toBe("Intro offer");
+
+    fireEvent.change(title, { target: { value: "QA welcome offer" } });
+    fireEvent.change(field("Hours covered"), { target: { value: "6" } });
+    fireEvent.change(field("Price per hour (£)"), { target: { value: "36" } });
+    expect(title.value).toBe("QA welcome offer");
+    // Typing writes nothing: the offer goes live only when the school presses Start.
+    expect(calls).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start intro offer" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("The offer is live."));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toMatchObject({ title: "QA welcome offer" });
+  });
+
   it("starts an offer, naming the school, and shows it as current", async () => {
     const calls = stubFetch(() => ({ status: 201, body: { promotion: promo() } }));
     render(<PromotionsForm schools={[{ id: ORG, name: "Acme", promotions: [] }]} />);

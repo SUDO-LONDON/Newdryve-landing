@@ -2,7 +2,7 @@
  * GET /app: the QR code target. Sends a phone straight to its store:
  *   iPhone / iPad -> App Store
  *   Android       -> Google Play
- *   anything else -> app.newdryve.com, the download page with both buttons
+ *   anything else -> the home page's get-the-app band (both buttons and the QR)
  *
  * Runs on the server (not prerendered) because it reads the User-Agent.
  * The QR artwork at /qr-app.svg encodes https://newdryve.com/app.

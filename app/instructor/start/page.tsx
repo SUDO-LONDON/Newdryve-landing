@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Shell } from "@/components/instructor/Shell";
 import { forwardedIp, loadOnboarding } from "@/lib/instructor/backend";
 import OnboardingHub from "./OnboardingHub";
+import FragmentHub from "./FragmentHub";
 
 export const metadata: Metadata = {
   title: "Your Newdryve setup",
@@ -30,19 +30,10 @@ export default async function InstructorStartPage({
   const raw = params.token;
   const token = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
 
-  if (!token) {
-    return (
-      <Shell title="this link is incomplete." align="left">
-        <p className="nd-body mt-4">
-          Open the setup link from your Newdryve email, or contact{" "}
-          <a className="nd-link" href="mailto:support@newdryve.com">
-            support@newdryve.com
-          </a>{" "}
-          and we will send you a fresh one.
-        </p>
-      </Shell>
-    );
-  }
+  // No `?token=`: the link carries it in the fragment (#657), which only the
+  // browser can read. The hub loads in the client; an incomplete link is
+  // reported there too.
+  if (!token) return <FragmentHub />;
 
   // Forwarded so the API's per-IP rate limit is keyed on the instructor rather
   // than on this service's single egress address.

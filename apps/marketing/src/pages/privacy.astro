@@ -26,7 +26,7 @@ const linkClass = 'font-semibold underline';
 <BaseLayout title={title} description={description} path="/privacy" jsonLd={jsonLd} footerEdge="paper">
   <!-- Mint hero, carrying on from the header band. -->
   <PageHero hand="the small print" title="Privacy Policy" car="long-hair">
-        <p class="mt-4 text-base font-semibold">Last updated 22 October 2026</p>
+        <p class="mt-4 text-base font-semibold">Last updated 6 December 2026</p>
 
         <p class="nd-card nd-shadow mt-8 max-w-[44em] px-6 py-5 text-base leading-relaxed">
           <strong>Data controller:</strong> NEWDRYVE LTD, trading as Newdryve, company
@@ -84,7 +84,10 @@ const linkClass = 'font-semibold underline';
           <li>
             <strong>Location information:</strong> a pickup address and, if you choose
             to use the feature, your precise device location. An instructor may also actively share a live
-            vehicle position during a lesson. We do not request background location access.
+            vehicle position during a lesson, and on the way to its pickup once they tap &ldquo;On my way&rdquo;
+            (from 45 minutes before the start until pickup, until they tap Stop, or until 30 minutes after the
+            start). Only that lesson&rsquo;s learner and instructor can see it, and only the latest position is
+            kept. We do not request background location access.
           </li>
           <li>
             <strong>Payment and payout information:</strong> payment references, transaction
@@ -97,6 +100,11 @@ const linkClass = 'font-semibold underline';
             <strong>Optional uploads and content:</strong> receipt images, expense details,
             messages, lesson notes and other content you choose to provide. Receipt images may be processed
             to extract information when you request scanning.
+          </li>
+          <li>
+            <strong>WhatsApp diary assistant:</strong> if an instructor links WhatsApp to
+            Newdryve&rsquo;s diary assistant, their WhatsApp number and the messages they exchange with it,
+            and the details a learner sends through it when their instructor asks them to.
           </li>
           <li>
             <strong>Device and technical information:</strong> push-notification token,
@@ -193,6 +201,12 @@ const linkClass = 'font-semibold underline';
           </li>
           <li>Expo, for push-notification delivery.</li>
           <li>Twilio, for communications where SMS is enabled.</li>
+          <li>Meta, for WhatsApp, for instructors who link it to the diary assistant.</li>
+          <li>
+            Anthropic, to understand typed messages and diary photos an instructor sends the WhatsApp diary
+            assistant. In typed messages learners are named only by first name and last initial, and photos
+            are read once and not kept.
+          </li>
           <li>OpenAI, when you request receipt extraction or an AI-generated summary.</li>
           <li>Resend, for website waitlist and service emails.</li>
         </ul>
@@ -235,7 +249,8 @@ const linkClass = 'font-semibold underline';
         </p>
         <p>
           We keep waitlist information only for as long as needed to manage early access and launch
-          communications, or until you ask us to stop. Security logs and failed synchronisation
+          communications, or until you ask us to stop. Messages with the WhatsApp diary assistant are
+          kept for 90 days; diary photos are not kept once read. Security logs and failed synchronisation
           records are retained only for as long as reasonably needed for security, reliability and
           dispute handling.
         </p>
