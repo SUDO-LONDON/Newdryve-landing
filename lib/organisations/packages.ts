@@ -71,6 +71,11 @@ export interface LearnerHours {
   minutes_left: number;
   hours_total_label: string;
   hours_left_label: string;
+  /**
+   * The hours as sold, before any correction (Newdryve #823/#877). Absent
+   * before the 14 Dec API release.
+   */
+  minutes_bought?: number;
   /** The school's correction in minutes: below zero for hours used before the learner was added. */
   minutes_adjusted: number;
   adjust_note: string | null;
@@ -117,6 +122,21 @@ export function emptyPackageDraft(): PackageDraft {
 /** "10", "4.5", "1.25": hours as a school types them. */
 export function hoursText(minutes: number): string {
   return String(Math.round((minutes / 60) * 100) / 100);
+}
+
+/**
+ * The small print under a learner's hours: the total, what is booked, and
+ * with a correction what was sold beside it ("10h bought, corrected by -4h"),
+ * so the office sees both without working one out from the other.
+ */
+export function hoursDetail(row: Pick<LearnerHours, "hours_total_label" | "minutes_booked" | "minutes_adjusted" | "minutes_bought">): string {
+  const parts = [`of ${row.hours_total_label}`];
+  if (row.minutes_booked > 0) parts.push(`${hoursText(row.minutes_booked)}h booked`);
+  if (row.minutes_adjusted) {
+    const correction = `corrected by ${row.minutes_adjusted > 0 ? "+" : ""}${hoursText(row.minutes_adjusted)}h`;
+    parts.push(row.minutes_bought != null ? `${hoursText(row.minutes_bought)}h bought, ${correction}` : correction);
+  }
+  return parts.join(" · ");
 }
 
 /** "10", "4.5" or "4½" to minutes; null for anything that is not a whole number of minutes. */
