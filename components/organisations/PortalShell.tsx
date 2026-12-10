@@ -12,6 +12,7 @@ const NAV = [
   { href: "/organisations/reassign", label: "Reassign" },
   { href: "/organisations/timesheets", label: "Timesheets" },
   { href: "/organisations/learners", label: "Learners" },
+  { href: "/organisations/packages", label: "Packages" },
   { href: "/organisations/invoices", label: "Invoices" },
   { href: "/organisations/settings", label: "Settings" },
 ];
