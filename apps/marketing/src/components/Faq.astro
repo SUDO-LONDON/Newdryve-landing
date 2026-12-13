@@ -18,7 +18,7 @@ const { items, openFirst = true, class: className = '' } = Astro.props;
 <div class={`flex flex-col border-t-2 border-forest ${className}`}>
   {
     items.map((item, index) => (
-      <details class="group border-b-2 border-forest" open={openFirst && index === 0}>
+      <details id={item.id} data-faq-item class="group border-b-2 border-forest" open={openFirst && index === 0}>
         <summary class="flex min-h-11 items-center justify-between gap-4 py-5 text-left text-xl font-semibold">
           {item.q}
           <span

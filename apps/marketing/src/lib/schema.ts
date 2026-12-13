@@ -1,6 +1,7 @@
 import { SITE_URL, BRAND, PRICING, APP } from '../config/site';
 
-export type FaqItem = { q: string; a: string };
+/** A question and its plain-text answer. `id` makes the question linkable (`/faq#<id>`). */
+export type FaqItem = { q: string; a: string; id?: string };
 
 export const organizationSchema = {
   '@context': 'https://schema.org',

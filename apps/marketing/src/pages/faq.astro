@@ -1,0 +1,249 @@
+---
+/**
+ * The full FAQ: every question about Newdryve, grouped by who is asking
+ * (learners, independent instructors, instructors at a driving school,
+ * driving schools) and then by topic. The questions live in
+ * src/content/faq.ts; this page only lays them out.
+ *
+ * Built from colour bands like the other pages: the mint hero, then the
+ * audiences alternating paper and chip, then the pink "still stuck" band.
+ * The search box is an upgrade: it stays hidden without JavaScript, and every
+ * question is in the page as a native <details> either way.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Faq from '../components/Faq.astro';
+import Scallop from '../components/Scallop.astro';
+import GetAppButton from '../components/GetAppButton.astro';
+import { BRAND } from '../config/site';
+import { FAQ_AUDIENCES, ALL_FAQ_ITEMS, FAQ_COUNT } from '../content/faq';
+import { organizationSchema, websiteSchema, breadcrumbSchema, faqSchema } from '../lib/schema';
+
+const title = 'Newdryve FAQ: Learners, Instructors and Driving Schools | Newdryve';
+const description =
+  'Answers about Newdryve for learner drivers, independent driving instructors, instructors at a driving school and the schools themselves: booking, payments, cancellations, payouts, progress and your account.';
+
+const jsonLd = [
+  organizationSchema,
+  websiteSchema,
+  faqSchema(ALL_FAQ_ITEMS),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'FAQ', path: '/faq' },
+  ]),
+];
+
+/* Bands below the hero alternate paper and chip. Each band opens with a
+   scallop in the colour of the band above it. */
+const BANDS = ['paper', 'chip'] as const;
+const bandFor = (index: number) => BANDS[index % BANDS.length];
+const bandAbove = (index: number) => (index === 0 ? 'mint' : bandFor(index - 1));
+const lastBand = bandFor(FAQ_AUDIENCES.length - 1);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path="/faq"
+  jsonLd={jsonLd}
+  audience="learner"
+  footerEdge="pink"
+>
+  <!-- HERO: mint, continuing the header band -->
+  <section class="bg-mint">
+    <div class="nd-container pt-12 pb-14 md:pt-[72px] md:pb-20">
+      <p class="nd-hand ml-1.5">{FAQ_COUNT} questions, answered</p>
+      <h1 class="nd-h1 mt-4 max-w-[15em]">
+        everything you wanted to ask <span class="nd-highlight">newdryve</span>
+      </h1>
+      <p class="nd-lede mt-7 max-w-[36em]">
+        Whether you are learning to drive, teaching on your own or teaching for a driving school,
+        start with your section below. Every answer describes how the app works today.
+      </p>
+
+      <div data-faq-search hidden class="mt-9 max-w-[36em]">
+        <label for="faq-search" class="nd-label">Search the questions</label>
+        <input
+          id="faq-search"
+          type="search"
+          class="nd-input nd-shadow mt-2"
+          placeholder="Try “cancel”, “payout” or “school”"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="faq-search-status"
+        />
+        <p id="faq-search-status" data-faq-status class="mt-3 min-h-[1.5em] text-base font-semibold" aria-live="polite">
+        </p>
+      </div>
+
+      <nav aria-label="Sections of this page" class="mt-9">
+        <ul class="flex flex-wrap gap-2.5">
+          {
+            FAQ_AUDIENCES.map((audience) => (
+              <li>
+                <a
+                  href={`#${audience.id}`}
+                  class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
+                >
+                  {audience.nav}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  {
+    FAQ_AUDIENCES.map((audience, index) => (
+      <section
+        id={audience.id}
+        data-faq-audience
+        aria-labelledby={`${audience.id}-title`}
+        class:list={[bandFor(index) === 'chip' ? 'bg-chip' : 'bg-paper']}
+      >
+        <Scallop color={bandAbove(index)} />
+        <div class="nd-container grid items-start gap-x-[72px] gap-y-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <div class="flex flex-col items-start gap-5 lg:sticky lg:top-8">
+            <h2 id={`${audience.id}-title`} class="nd-h2">
+              {audience.title}
+            </h2>
+            <p class="max-w-[24em] text-lg">{audience.intro}</p>
+            <nav aria-label={`${audience.nav}: topics`} data-faq-topics>
+              <ul class="flex flex-wrap gap-2">
+                {audience.groups.map((group) => (
+                  <li data-faq-topic={`${audience.id}-${group.id}`}>
+                    <a
+                      href={`#${audience.id}-${group.id}`}
+                      class="inline-flex min-h-11 items-center rounded-full border-2 border-forest px-3.5 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
+                    >
+                      {group.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-12">
+            {audience.groups.map((group) => (
+              <div id={`${audience.id}-${group.id}`} data-faq-group>
+                <h3 class="nd-h4 mb-4">{group.title}</h3>
+                <Faq items={group.items} openFirst={false} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    ))
+  }
+
+  <div data-faq-empty hidden class:list={[lastBand === 'chip' ? 'bg-chip' : 'bg-paper']}>
+    <p class="nd-container py-16 text-center text-xl font-semibold">
+      Nothing matches that yet. Email <a href={`mailto:${BRAND.supportEmail}`} class="underline"
+        >{BRAND.supportEmail}</a
+      > and we will answer it.
+    </p>
+  </div>
+
+  <!-- STILL STUCK: pink band -->
+  <section class="bg-pink" aria-labelledby="still-stuck-title">
+    <Scallop color={lastBand} />
+    <div class="nd-container nd-section flex flex-col items-center text-center">
+      <h2 id="still-stuck-title" class="nd-h2 max-w-[14em]">still got a question?</h2>
+      <p class="nd-lede mt-6 max-w-[30em]">
+        Email <a href={`mailto:${BRAND.supportEmail}`} class="font-semibold underline">{BRAND.supportEmail}</a>
+        and a real person will get back to you. Running a driving school? Write to
+        <a href={`mailto:${BRAND.email}?subject=Newdryve%20for%20driving%20schools`} class="font-semibold underline"
+          >{BRAND.email}</a
+        >.
+      </p>
+      <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+        <a href={`mailto:${BRAND.supportEmail}`} class="nd-btn nd-btn-lg">Email support</a>
+        <GetAppButton class="nd-btn-secondary nd-btn-lg">Get the app</GetAppButton>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Search: shows the questions whose text contains every word typed, opens
+  // them, and hides topics and sections with nothing left. Clearing the box
+  // puts the page back as it was.
+  const box = document.querySelector<HTMLElement>('[data-faq-search]');
+  const input = document.querySelector<HTMLInputElement>('#faq-search');
+  const status = document.querySelector<HTMLElement>('[data-faq-status]');
+  const empty = document.querySelector<HTMLElement>('[data-faq-empty]');
+  const items = Array.from(document.querySelectorAll<HTMLDetailsElement>('[data-faq-item]'));
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-faq-group]'));
+  const audiences = Array.from(document.querySelectorAll<HTMLElement>('[data-faq-audience]'));
+
+  const normalise = (text: string) =>
+    text
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[’‘]/g, "'");
+
+  const haystacks = new Map(items.map((item) => [item, normalise(item.textContent || '')]));
+
+  function apply(query: string) {
+    const words = normalise(query).split(/\s+/).filter(Boolean);
+    let matches = 0;
+
+    for (const item of items) {
+      const hit = words.every((word) => haystacks.get(item)!.includes(word));
+      item.hidden = words.length > 0 && !hit;
+      if (words.length > 0) item.open = hit;
+      if (hit) matches += 1;
+    }
+
+    for (const group of groups) {
+      const visible = group.querySelector('[data-faq-item]:not([hidden])');
+      group.hidden = !visible;
+      const topic = document.querySelector<HTMLElement>(`[data-faq-topic="${group.id}"]`);
+      if (topic) topic.hidden = !visible;
+    }
+
+    for (const audience of audiences) {
+      audience.hidden = !audience.querySelector('[data-faq-group]:not([hidden])');
+    }
+
+    if (empty) empty.hidden = words.length === 0 || matches > 0;
+    if (status) {
+      status.textContent =
+        words.length === 0
+          ? ''
+          : matches === 1
+            ? '1 question matches.'
+            : matches > 1
+              ? `${matches} questions match.`
+              : 'No questions match.';
+    }
+
+    if (words.length === 0) {
+      for (const item of items) item.open = false;
+    }
+  }
+
+  if (box && input) {
+    box.hidden = false;
+    input.addEventListener('input', () => apply(input.value));
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && input.value) {
+        input.value = '';
+        apply('');
+      }
+    });
+  }
+
+  // A link straight to one question (/faq#<id>) opens it.
+  function openFromHash() {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  }
+
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+</script>

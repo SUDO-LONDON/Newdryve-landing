@@ -1,0 +1,1180 @@
+/**
+ * Every question on /faq, grouped by who is asking and then by topic.
+ *
+ * Rule for this file, as for config/site.ts: an answer says only what the app
+ * does today. Each one was checked against the app repo (src/native/v2, the
+ * backend modules and docs/contracts) in December 2026. Where something is
+ * switched on per school or per account by Newdryve (school listings, the
+ * WhatsApp diary), the answer says so rather than promising it to everyone.
+ *
+ * When the app changes, change the answer here; the page, the search and the
+ * FAQPage structured data all read from this list.
+ */
+
+import type { FaqItem } from '../lib/schema';
+import { BRAND, PRICING } from '../config/site';
+
+type Question = { q: string; a: string };
+
+export type FaqGroup = {
+  id: string;
+  title: string;
+  items: readonly FaqItem[];
+};
+
+export type FaqAudience = {
+  /** Anchor on /faq, e.g. /faq#learners. */
+  id: string;
+  /** Section heading, lowercase like every heading on the site. */
+  title: string;
+  /** Label for the jump links in the hero. */
+  nav: string;
+  intro: string;
+  groups: readonly FaqGroup[];
+};
+
+type Draft = Omit<FaqAudience, 'groups'> & {
+  groups: readonly { id: string; title: string; items: readonly Question[] }[];
+};
+
+const SUPPORT = BRAND.supportEmail;
+const HELLO = BRAND.email;
+
+const LEARNERS: Draft = {
+  id: 'learners',
+  title: 'for learners',
+  nav: 'Learners',
+  intro:
+    'Finding an instructor, booking and paying for lessons, cancelling, and following your progress to your test.',
+  groups: [
+    {
+      id: 'getting-started',
+      title: 'Getting started',
+      items: [
+        {
+          q: 'Is Newdryve free for learners?',
+          a: 'Yes. There is no booking fee and no subscription. You pay your instructor the lesson price you see before you book, and nothing to Newdryve.',
+        },
+        {
+          q: 'Where is Newdryve available?',
+          a: 'We are starting in Norwich and the wider NR postcode area, and adding areas as instructors join. Check your postcode on the newdryve.com home page. If we are not in your area yet, join the waitlist and we will tell you when we are.',
+        },
+        {
+          q: 'How old do I need to be?',
+          a: 'At least 17, the age you can start driving on UK roads. If you are under 18, you confirm that a parent or guardian has agreed to you using Newdryve.',
+        },
+        {
+          q: 'Do I need a provisional licence?',
+          a: 'Yes, you need a valid provisional or full licence to drive in your lessons. Newdryve does not ask for your licence number: your instructor checks your profile photo against your provisional licence at your first lesson.',
+        },
+        {
+          q: 'How do I sign up?',
+          a: 'Download Newdryve from the App Store or Google Play and create an account with your name, email, date of birth and a password. You confirm your email with a code, accept the Terms, and can then browse instructors straight away.',
+        },
+        {
+          q: 'What does the app ask me when I set up my profile?',
+          a: 'Eight short steps that take about a minute: your driving experience, your date of birth and UK mobile, the languages you speak, whether you want manual or automatic and a male or female instructor, your goal, how confident you feel and when you are usually free, the test centres near you, and a profile photo. You can skip it and finish later, but it has to be done before your first booking.',
+        },
+        {
+          q: 'Why do you need a photo of me?',
+          a: 'So your instructor knows who they are picking up. They check it against your provisional licence at your first lesson. Only instructors you request a lesson from can see it, and Newdryve does not use facial recognition.',
+        },
+        {
+          q: 'Why do you need my mobile number?',
+          a: 'We text you about your lessons: confirmations, reminders and changes. It has to be a UK mobile, because lesson texts only go to UK numbers.',
+        },
+        {
+          q: 'My instructor already teaches me. Can I use Newdryve with them?',
+          a: 'Yes, if they are on Newdryve: find them by name in Discover and book with them. If they use Newdryve but you have not joined yet, they can keep you as a private learner and send you a link to a page with your lessons, hours and progress.',
+        },
+      ],
+    },
+    {
+      id: 'finding',
+      title: 'Finding an instructor',
+      items: [
+        {
+          q: 'Are Newdryve instructors qualified?',
+          a: 'Every instructor is a DVSA-approved driving instructor (ADI). Before a profile goes live we check, with the instructor’s permission, that their ADI registration is current, through the GOV.UK directory or with DVSA directly. DVSA carries out the criminal-record checks that ADI registration needs.',
+        },
+        {
+          q: 'How do I find an instructor?',
+          a: 'Discover lists the instructors who cover your area, with their hourly price, gearbox, languages, car, specialisms and the test centres they use. You can filter by manual or automatic, mock tests and top rated, search by name, car or speciality, and narrow it down by instructor gender and what they are good at, such as nervous learners, complete beginners or getting test-ready.',
+        },
+        {
+          q: 'Can I find an instructor who speaks my language?',
+          a: 'Yes. You tell us the languages you speak when you set up, and we match you with instructors who speak them. Instructors list every language they teach in, and British Sign Language is one of the options.',
+        },
+        {
+          q: 'Can I choose a female or male instructor?',
+          a: 'Yes. Set a preference when you set up your profile, or filter by instructor gender in Discover.',
+        },
+        {
+          q: 'What does “top rated” mean?',
+          a: 'Instructors with an average rating of 4.9 or more from learners’ reviews.',
+        },
+        {
+          q: 'Do instructors show their pass rate?',
+          a: 'Only if they choose to, and only once they have at least 10 test results in the last 12 months, so the number means something.',
+        },
+        {
+          q: 'Can I book a driving school rather than one instructor?',
+          a: 'Where a driving school is listed on Newdryve, it appears as one listing marked Driving school, with its price range, rating and cancellation policy. You can pick a named instructor or let the school match you with a free one. You pay the price of the instructor you are matched with, within the range shown.',
+        },
+        {
+          q: 'What if there are no instructors near me?',
+          a: 'Register your interest in the app, or join the waitlist on newdryve.com. We add areas as instructors join and will tell you when we reach you.',
+        },
+        {
+          q: 'I have an invite link from an instructor. What do I do?',
+          a: 'Open it on your phone. If Newdryve is installed, it opens the app with that instructor already picked. On Android this still works if you install the app first. On iPhone, install Newdryve, then open the link again or enter the code under Discover, Have an invite code? Invite links last 30 days.',
+        },
+      ],
+    },
+    {
+      id: 'booking',
+      title: 'Booking lessons',
+      items: [
+        {
+          q: 'How do I book a lesson?',
+          a: 'Choose an instructor, pick the lesson length, set your pick-up point, then choose a day and a time from their real availability. Your booking goes to the instructor as a request, and the app shows that you are waiting for them to confirm.',
+        },
+        {
+          q: 'Is my lesson confirmed straight away?',
+          a: 'Not until your instructor accepts it. You can withdraw a request free at any time before then. If they do not answer in time, the request closes 30 minutes before the lesson and you are not charged.',
+        },
+        {
+          q: 'What lesson lengths can I book?',
+          a: 'Lessons are 1 hour, 90 minutes or 2 hours, and some instructors also offer mock test lessons. Each instructor chooses which they offer, and you see the exact price of each before you book.',
+        },
+        {
+          q: 'Do I need to add a card to book?',
+          a: 'Yes. A saved card is needed before you can request a lesson, unless the lesson is paid with hours you bought from a driving school. Nothing is charged when you book.',
+        },
+        {
+          q: 'How far ahead can I book, and how late?',
+          a: 'Up to 90 days ahead, and up to 30 minutes before the start, so your instructor has time to reach you.',
+        },
+        {
+          q: 'Can I request lots of lessons at once?',
+          a: 'Each request is for one lesson. You can have up to 3 requests waiting with one instructor and 10 in total, and you can never hold two lessons that overlap.',
+        },
+        {
+          q: 'Where will my instructor pick me up?',
+          a: 'Wherever you choose: search for an address, use a saved place (Home or Work) or use your current location. The pin snaps to the nearest road. The pick-up has to be inside the instructor’s area, and the times you see already allow for their travel to you.',
+        },
+        {
+          q: 'My instructor suggested a different pick-up. Do I have to accept?',
+          a: 'No. You can accept the new pick-up or keep yours. If you keep yours on a request, it stays with your instructor to confirm or decline. On a confirmed lesson nothing is cancelled and you are collected from your original spot. There is no charge either way.',
+        },
+        {
+          q: 'Can I move a lesson to another time?',
+          a: 'Yes. Ask to reschedule up to 1 hour before the lesson; your instructor has until 30 minutes before the original time to accept. When you ask, you choose what happens if they cannot: keep the original lesson, or cancel it at what cancelling would have cost when you asked. A moved lesson keeps its price and length.',
+        },
+        {
+          q: 'Can my instructor turn down a reschedule?',
+          a: 'Yes, but they have to give a reason and offer you another time. You can also withdraw your own request free.',
+        },
+      ],
+    },
+    {
+      id: 'paying',
+      title: 'Paying for lessons',
+      items: [
+        {
+          q: 'When am I charged?',
+          a: 'After the lesson, never when you book. At the end your instructor either charges your saved card or records that you paid by cash or bank transfer. They can also mark a lesson as no charge, for example if you were unwell or the car had a problem.',
+        },
+        {
+          q: 'How can I pay?',
+          a: 'With the card saved in the app, in cash or by bank transfer. Your instructor records which at the end of each lesson, so agree with them how you would like to pay.',
+        },
+        {
+          q: 'Is my card safe?',
+          a: 'Card details are collected and held by Stripe. Newdryve only keeps Stripe’s reference to your card, never the full number. Your bank may ask you to approve a payment with 3D Secure.',
+        },
+        {
+          q: 'Can I use Apple Pay or Google Pay?',
+          a: 'Not at the moment. Save a debit or credit card in the app instead.',
+        },
+        {
+          q: 'What if my lesson finishes early or runs over?',
+          a: 'Finishing early still costs the booked price. If a lesson runs over, the first 5 minutes are free, then each minute is charged at the lesson’s rate: a £40 hour that runs to 1 hour 15 minutes costs £46.67. You both get a notification if a lesson is still going 30 minutes past its booked end.',
+        },
+        {
+          q: 'What happens if my card payment fails?',
+          a: 'We try the card again automatically, up to three times, and sooner if you add a new card. Until the lesson is paid you cannot book or reschedule other lessons. Pay with Pay now in the app, or settle it with your instructor.',
+        },
+        {
+          q: 'Why can’t I book new lessons?',
+          a: 'Usually because a lesson you have had has not been paid. Booking and adding cards pause until it is settled, and the pause also covers any other account with the same full name and date of birth, or the same card. Pay it with Pay now or sort it out with your instructor.',
+        },
+        {
+          q: 'How do I know what I paid?',
+          a: 'Each lesson shows how it was paid, for example “Paid £40 by card” or “Paid in cash”, and you get a notification when a card charge goes through.',
+        },
+        {
+          q: 'Does Newdryve take a cut of what I pay?',
+          a: 'No. Card payments go straight to your instructor’s own Stripe account, and Newdryve takes 0% of lesson payments and cancellation fees.',
+        },
+        {
+          q: 'Can I pay for a block of lessons?',
+          a: 'Some driving schools sell packages of hours, which you pay the school for directly. Lessons paid with those hours need no card and count down your balance, and they can only be used with that school’s instructors. If you buy a block straight from your own instructor, they can record it in Newdryve so your lessons count down against it.',
+        },
+      ],
+    },
+    {
+      id: 'cancelling',
+      title: 'Cancelling and no-shows',
+      items: [
+        {
+          q: 'What happens if I cancel a lesson?',
+          a: 'It depends on your instructor’s cancellation policy, which is shown before you book and stays fixed for that lesson even if they change it later. Each instructor or driving school chooses how much notice they need, from 2 to 72 hours, and whether cancelling after that costs nothing, half or the full price. Inside the last 30 minutes, cancelling always costs the full price. The default is free up to 24 hours before, then half the lesson price.',
+        },
+        {
+          q: 'How do I know what cancelling will cost me?',
+          a: 'The app shows the exact amount before you confirm. If there is a fee you tick to agree to it, and it is charged to your saved card. You are never asked for a reason.',
+        },
+        {
+          q: 'Who gets my cancellation fee?',
+          a: 'Your instructor. Newdryve takes none of it.',
+        },
+        {
+          q: 'Can I withdraw a request my instructor has not accepted?',
+          a: 'Yes, and it is always free.',
+        },
+        {
+          q: 'What if my instructor cancels?',
+          a: 'You are never charged when your instructor cancels, including when they are off sick or block out the time.',
+        },
+        {
+          q: 'What happens if I miss a lesson?',
+          a: 'If you do not turn up, your instructor can record a no-show. You are told straight away, and the full lesson price is charged 72 hours later unless your instructor forgives it. If the lesson was paid with a school’s hours, the hours are used instead.',
+        },
+        {
+          q: 'I was marked as a no-show but I was there. What can I do?',
+          a: `Message your instructor, or email ${SUPPORT} to dispute it. A dispute does not pause the charge, so get in touch as soon as you can.`,
+        },
+        {
+          q: 'Can my instructor waive a fee?',
+          a: 'Yes. Instructors can forgive a late-cancellation or no-show fee, even before it is due, and refund a cancellation fee they have already charged.',
+        },
+        {
+          q: 'Can I cancel once the lesson time has passed?',
+          a: 'No. A lesson that has started cannot be cancelled, and once its time has passed without it starting, your instructor records what happened.',
+        },
+      ],
+    },
+    {
+      id: 'lessons',
+      title: 'During and after your lesson',
+      items: [
+        {
+          q: 'Can I see where my instructor is?',
+          a: 'When your instructor taps On my way, from 45 minutes before the lesson, you can follow their car on a map until they pick you up. Only you and your instructor can see it, and sharing stops at pick-up, when they stop it, or 30 minutes after the start.',
+        },
+        {
+          q: 'What is the code at the start of a lesson for?',
+          a: 'It confirms you were there. Scan the QR code on your instructor’s phone, or type the 6-digit code it shows. It works without signal.',
+        },
+        {
+          q: 'Why am I being asked whether I was in my lesson?',
+          a: 'We ask when a lesson was started without your phone confirming it and was then charged to your card. If you say you were not there, Newdryve support emails you about it. Your instructor is not told, and nothing changes until support has looked into it.',
+        },
+        {
+          q: 'What is in my lesson recap?',
+          a: 'Your instructor’s note, up to two skills to practise next, the skills they updated, any mock test result, any Road Board diagrams they drew, and how the lesson was paid.',
+        },
+        {
+          q: 'How do I track my progress?',
+          a: 'Your progress follows the 27 skills the DVSA practical test covers. Each one moves through the DVSA’s five levels, from Introduced to Reflection, and counts as signed off once you can do it independently. The app shows how many you have signed off and what to focus on next.',
+        },
+        {
+          q: 'How do I know when I am ready for my test?',
+          a: 'You see Test ready when every skill is signed off, or when your instructor marks you test ready. Your instructor’s call counts for more than the skill count.',
+        },
+        {
+          q: 'Will I see my mock test results?',
+          a: 'Yes, with your faults by section, worst first. As on the real test, a pass means 15 or fewer driving faults and no serious or dangerous faults.',
+        },
+        {
+          q: 'What is Road Board?',
+          a: 'A drawing tool your instructor can use to explain a roundabout, junction, dual carriageway or parking manoeuvre, moving cars, buses, lorries and cyclists through the layout. Diagrams from your lesson appear in your recap once the lesson is complete.',
+        },
+        {
+          q: 'What is the AI progress summary?',
+          a: 'After your first completed lesson you can get a short AI-written summary of your lessons: the same handover your instructors see. AI summaries can be inaccurate, so check anything important with your instructor.',
+        },
+        {
+          q: 'Can I leave a review?',
+          a: 'Yes, after a completed lesson: 1 to 5 stars and an optional comment of up to 1,000 characters, one review per lesson. Reviews show your first name and the initial of your surname.',
+        },
+      ],
+    },
+    {
+      id: 'tests',
+      title: 'Your driving test',
+      items: [
+        {
+          q: 'Do I record my test in Newdryve?',
+          a: 'Your instructor records your test and its result. You see when they mark you test ready, and when you pass.',
+        },
+        {
+          q: 'Will the app tell me if I failed?',
+          a: 'No. Your instructor records every result, but the app only tells you about a pass, so a fail never arrives as a notification. Talk to your instructor about what to work on next.',
+        },
+        {
+          q: 'Can I change my test centre?',
+          a: 'Yes, under Test location. Changing it does not cancel any lessons, and your progress carries over. The nearest centres are worked out on your phone, so your location is not sent to us.',
+        },
+      ],
+    },
+    {
+      id: 'messages',
+      title: 'Messages and safety',
+      items: [
+        {
+          q: 'Can I message an instructor before I book?',
+          a: 'Yes. You can start conversations with up to 10 new instructors in any 24 hours. There is no such limit with instructors you have booked.',
+        },
+        {
+          q: 'How do I block someone?',
+          a: 'Use the shield menu in your conversation with them. Blocking is private: they are not told, they just see that messaging is not available. Upcoming lessons between you are cancelled and are not restored if you unblock. Undo a block in Account, Blocked accounts.',
+        },
+        {
+          q: 'Does blocking my instructor cost anything?',
+          a: 'Lessons inside the notice period cost what cancelling them would, unless you report a safety concern when you block. Lessons further away are cancelled free.',
+        },
+        {
+          q: 'How do I report a safety concern?',
+          a: 'Use the shield menu in the conversation, choose harassment, safety concern, scam or other, and add details. Reports go straight to the Newdryve team. Newdryve is not an emergency service: if you are in danger, call 999.',
+        },
+        {
+          q: 'What notifications will I get?',
+          a: 'Reminders 24 hours and 1 hour before each lesson, updates on your requests and reschedules, when your instructor is on their way, charges and new messages. Lesson changes and charges are always texted to you. You can turn other texts and push notifications on or off in Account, Notification settings.',
+        },
+      ],
+    },
+  ],
+};
+
+const SOLO_INSTRUCTORS: Draft = {
+  id: 'instructors',
+  title: 'for independent instructors',
+  nav: 'Independent instructors',
+  intro:
+    'Joining, membership, your listing and diary, cancellations, getting paid and the teaching tools, for instructors who work for themselves.',
+  groups: [
+    {
+      id: 'joining',
+      title: 'Joining',
+      items: [
+        {
+          q: 'Who can join Newdryve as an instructor?',
+          a: 'Qualified driving instructors (ADIs) with a current registration. Newdryve is starting in Norwich and Norfolk; if you teach elsewhere in Great Britain you can still apply and we will tell you when we reach you.',
+        },
+        {
+          q: 'Can trainee instructors (PDIs) join?',
+          a: 'Not at the moment. The application needs a current ADI number and badge, so it is open to fully qualified ADIs.',
+        },
+        {
+          q: 'How do I apply?',
+          a: 'On newdryve.com/instructors/apply; there is no instructor sign-up inside the app. The form has five steps: about you, sign-in, the DVSA check, your teaching (price, gearbox, languages, specialisms, test centres and lesson lengths) and your availability. You confirm your email with a 6-digit code and choose your own password. Every application is reviewed by a person.',
+        },
+        {
+          q: 'What do you check before I go live?',
+          a: 'With your permission, we check your name and ADI number against the GOV.UK instructor directory or with DVSA to confirm your registration is current, and that your badge has not expired. A photo of your badge is optional supporting evidence and is deleted once we have decided.',
+        },
+        {
+          q: 'Do I need to send a DBS certificate?',
+          a: 'No. DVSA already carries out the criminal-record checks ADI registration needs. We only confirm your registration is current.',
+        },
+        {
+          q: 'Can I sign in while my application is being reviewed?',
+          a: 'No. Your account is created when you apply, but you can sign in once we have approved you and your membership is set up. We email you as soon as you are in.',
+        },
+        {
+          q: 'I signed up as a learner by mistake. What now?',
+          a: 'While you are still setting up, tap Sign up as an instructor instead: it deletes the learner account and opens the instructor application, where you can use the same email. If you have finished setting up, delete the learner account in Account, Delete account, then apply. Deleting an account cannot be undone.',
+        },
+        {
+          q: 'What happens after I am approved?',
+          a: 'We email you a link to set up your membership with Stripe. Once Stripe confirms it, you can sign in and the app walks you through the rest: connecting payouts, setting the area you cover and reviewing your profile before it goes live.',
+        },
+      ],
+    },
+    {
+      id: 'membership',
+      title: 'Membership and cost',
+      items: [
+        {
+          q: 'What does Newdryve cost an instructor?',
+          a: `${PRICING.monthlyWithPeriod} membership, with ${PRICING.commission} Newdryve commission on your lessons and cancellation fees. Stripe’s standard processing fee applies only when a learner pays by card. Your activation email and Stripe’s checkout show the exact amount before you confirm.`,
+        },
+        {
+          q: 'Is there a free trial?',
+          a: 'If we offer you one, your activation email says how long it is. Stripe still takes your card details to set up the membership, but you are not charged until the trial ends. A trial only applies to your first membership.',
+        },
+        {
+          q: 'Do you take commission on my lessons?',
+          a: `No. Newdryve takes ${PRICING.commission} of lesson payments, cancellation fees and no-show fees. Card payments are made on your own Stripe account, and only Stripe’s actual fee comes off them. Cash and bank transfers cost you nothing.`,
+        },
+        {
+          q: 'How do I cancel my membership?',
+          a: `Email ${SUPPORT}. Your membership stays active until the end of the billing period you have paid for, which is not refunded.`,
+        },
+        {
+          q: 'What happens if a membership payment fails?',
+          a: `Stripe retries it and you stay listed while it does. If the membership ends unpaid, your profile comes out of search until it is sorted. Email ${SUPPORT} and we will help.`,
+        },
+        {
+          q: 'Can I pause my membership?',
+          a: 'Not as an independent instructor. Pausing for a month is a feature of school seats; on your own you can cancel instead.',
+        },
+      ],
+    },
+    {
+      id: 'listing',
+      title: 'Your profile and getting found',
+      items: [
+        {
+          q: 'When will learners be able to find me?',
+          a: 'Once your account is active, your ADI registration is confirmed, your membership is set up, Stripe payouts are connected, your area is set and we have approved your profile. The setup checklist in the app shows what is done and what is left.',
+        },
+        {
+          q: 'What do learners see on my profile?',
+          a: 'Your name, hourly price, about you, gearbox, languages, car, town, specialisms, the test centres you use and the area you cover, plus your rating. You can preview your profile exactly as learners see it.',
+        },
+        {
+          q: 'How do I set the area I cover?',
+          a: 'Choose a radius of 5 to 30 miles, or a drive time of 15 to 60 minutes. You can add up to 60 extra postcode districts to reach further; learners do not see that list.',
+        },
+        {
+          q: 'Can I avoid long drives to far pick-ups?',
+          a: 'Yes, with two optional travel rules, both off until you turn them on. Head home: towards the end of your day, pick-ups have to be closer to home, within 15 miles in your last 3 hours, 8 miles in your last 2 and 3 miles in your last hour. Far pick-ups: a pick-up up to 3 miles outside your area, or more than 10 miles from your lesson before or after, has to be booked as one of your longer lessons. Your home postcode is never shown.',
+        },
+        {
+          q: 'Can I take myself out of search?',
+          a: 'Yes, you can unlist yourself at any time. Learners with lessons already booked can still see you. To come back, confirm your listing again.',
+        },
+        {
+          q: 'How do I bring my existing pupils onto Newdryve?',
+          a: 'Ask them to download Newdryve and find you by name in Discover; then they book with you like any learner. Until they do, keep them in your diary as private learners.',
+        },
+      ],
+    },
+    {
+      id: 'pricing',
+      title: 'Prices and lessons',
+      items: [
+        {
+          q: 'Who sets my prices?',
+          a: 'You do. Set an hourly price between £5 and £1,000 and adjust the price of each lesson length. Newdryve never sets your prices or takes a percentage of them.',
+        },
+        {
+          q: 'What lesson types can I offer?',
+          a: 'Newdryve sets up your lesson types when we approve you, from 1 hour, 90 minutes and 2 hours. Get in touch if you want one added or one is missing.',
+        },
+        {
+          q: 'Can I offer new learners a discount?',
+          a: 'Yes, with an intro offer: the first 1 to 100 hours at a lower hourly price, once per learner. Newdryve takes nothing from it.',
+        },
+        {
+          q: 'Can I sell blocks of lessons?',
+          a: 'You can record a block of hours you have sold yourself, from 30 minutes to 1,000 hours. Lessons, including private ones, count down against it, and the hours never expire. You collect the money for the block yourself; Newdryve never charges it.',
+        },
+      ],
+    },
+    {
+      id: 'diary',
+      title: 'Diary and availability',
+      items: [
+        {
+          q: 'Do learners book me directly?',
+          a: 'They send a request for one of your free slots, and nothing is booked until you accept. You can accept up to 30 minutes before the start; after that the request lapses. Learners can book up to 90 days ahead.',
+        },
+        {
+          q: 'How do I set my working hours?',
+          a: 'Set hours for each day of the week in 15-minute steps. Learners only see slots inside your hours that are actually free.',
+        },
+        {
+          q: 'Can I add regular breaks?',
+          a: 'Yes, with routines: weekly repeating breaks such as lunch or the school run, up to 10 of them. Adding one does not move lessons already booked.',
+        },
+        {
+          q: 'Can I block out time?',
+          a: 'Yes, up to two years ahead. If the time you block covers booked lessons, the app asks before cancelling them, and learners are not charged.',
+        },
+        {
+          q: 'How does travel time between lessons work?',
+          a: 'Set a buffer between lessons, from 0 to 180 minutes, with different times for pick-ups in the same area or across areas. Learners only see slots that leave you time to get there.',
+        },
+        {
+          q: 'What if I am ill?',
+          a: 'Call in sick for today or any of the next 6 days. That day’s lessons are cancelled, learners are told and never charged. If you feel better, tap I’m better to reopen the day.',
+        },
+        {
+          q: 'Can I see my lessons in Google, Apple or Outlook Calendar?',
+          a: 'Yes. Calendar sync gives you a private link to add to your calendar app. It shows your lessons from 30 days ago to a year ahead and refreshes about every 15 minutes. It is one-way, so changes are made in Newdryve. Keep the link private; you can make a new one at any time, which stops the old one working.',
+        },
+        {
+          q: 'Can I keep pupils who are not on Newdryve in my diary?',
+          a: 'Yes, as private learners. Their lessons block your diary so nothing is double-booked, and you can record notes, skills and how they paid for your own records. Newdryve takes no payment for them. You can send each one a private link to a page with their lessons, hours left and progress.',
+        },
+        {
+          q: 'How do reschedule requests work?',
+          a: 'A learner can ask to move a lesson up to 1 hour before it starts. Accept it up to 30 minutes before the original time, or decline with a reason and offer another time.',
+        },
+      ],
+    },
+    {
+      id: 'cancellations',
+      title: 'Cancellations and no-shows',
+      items: [
+        {
+          q: 'Can I choose my cancellation policy?',
+          a: 'Yes. Choose how much notice learners must give, 2, 6, 12, 24, 48 or 72 hours, and whether cancelling after that costs nothing, half or the full price. The default is 24 hours and half. Inside the last 30 minutes a learner always pays the full price. A change applies to new bookings; lessons already booked keep their policy.',
+        },
+        {
+          q: 'Do cancellation fees come to me?',
+          a: `Yes. The fee is charged to the learner’s saved card and paid into your Stripe account. Newdryve takes ${PRICING.commission}.`,
+        },
+        {
+          q: 'What happens when I cancel a lesson?',
+          a: 'It is always free for the learner, and you can add a reason. Cancelling inside the last 30 minutes is still allowed but is recorded as a late cancellation. You cannot cancel once the lesson has started.',
+        },
+        {
+          q: 'What if a learner does not turn up?',
+          a: 'Record a no-show. Ten minutes after the booked end of a lesson you have not started, the app asks whether the learner turned up. The learner is told straight away and charged the full lesson price 72 hours later, unless you forgive it.',
+        },
+        {
+          q: 'Can I let a learner off a fee?',
+          a: 'Yes. Forgive a late-cancellation or no-show fee, even in advance, with an optional note. You can also refund a cancellation fee you have already charged.',
+        },
+        {
+          q: 'What is attendance proof, and do I have to use it?',
+          a: 'At the start of a lesson the learner scans the QR code on your phone, or types the 6-digit code it shows, which changes every 5 minutes. It works offline and gives you a signed record that the lesson happened. It never stops you teaching: if the learner’s phone is not available you can start without it, and the lesson is marked unverified.',
+        },
+      ],
+    },
+    {
+      id: 'payments',
+      title: 'Getting paid',
+      items: [
+        {
+          q: 'How do learners pay me?',
+          a: 'At the end of each lesson, choose: charge the learner’s saved card, paid in cash, paid by bank transfer, or no charge with a reason. Card charges go through within about 15 minutes; cash and bank transfers are recorded, not charged.',
+        },
+        {
+          q: 'How do payouts work?',
+          a: 'Card payments go into your own Stripe account, which you connect in the app, and Stripe pays them out to your bank. You can see your balance and payouts, ask for a payout, and open your Stripe dashboard from the app. Payouts unlock once your membership is set up.',
+        },
+        {
+          q: 'How do I take bank transfers?',
+          a: 'Add your account name, sort code, account number and a reference in Settings, then choose paid by bank transfer at the end of the lesson.',
+        },
+        {
+          q: 'What if a learner’s card is declined?',
+          a: 'We try it up to three times. After that the app suggests taking cash or a bank transfer instead, and you can mark it settled. Until a lesson is paid, the learner cannot book new lessons.',
+        },
+        {
+          q: 'Can I charge a card with no signal?',
+          a: 'No, a card payment needs signal. Find signal, or take cash or a bank transfer; those are saved on your phone and sent when you are back online.',
+        },
+        {
+          q: 'What if a lesson runs over or ends early?',
+          a: 'The booked price is charged even if you finish early. If you run over, the first 5 minutes are free, then each minute is charged at the lesson’s rate. Anything more than 30 minutes over needs you to confirm it.',
+        },
+        {
+          q: 'Who deals with card disputes?',
+          a: 'You do, because payments are taken on your own Stripe account, so a chargeback is raised against it. The app tells you when a charge is disputed, and your statements show any Stripe dispute fees. You are responsible for your lesson payments, including card chargebacks.',
+        },
+      ],
+    },
+    {
+      id: 'money',
+      title: 'Earnings, expenses and tax',
+      items: [
+        {
+          q: 'Can I see what I have earned?',
+          a: 'Yes. Earnings show each month’s lesson takings, cancellation fees, Stripe’s actual fees, any disputes, your expenses and what you kept.',
+        },
+        {
+          q: 'Do I get statements?',
+          a: 'Yes, weekly, fortnightly or monthly (monthly unless you change it). Save or share them as PDF or CSV.',
+        },
+        {
+          q: 'Can I send my figures to my accountant?',
+          a: 'Yes. Export your statements as PDF or CSV, and your bookings as a CSV file, to send to your accountant.',
+        },
+        {
+          q: 'How does receipt scanning work?',
+          a: 'Take a photo of a receipt and Newdryve reads the amount, the shop, the date and the category (fuel, maintenance, insurance, training or other), and flags anything it is unsure of for you to check. It never makes up a total, and it does not decide what is tax-deductible.',
+        },
+        {
+          q: 'Does Newdryve do my tax return?',
+          a: 'No. It keeps your earnings and expenses together so your tax return, or your accountant, has what it needs.',
+        },
+      ],
+    },
+    {
+      id: 'teaching',
+      title: 'Teaching tools',
+      items: [
+        {
+          q: 'How does progress tracking work?',
+          a: 'Rate each skill the DVSA practical test covers on the DVSA’s five levels: introduced, helped, prompted, independent and reflection. A skill counts as signed off at independent. Your learner sees the same progress you do, and it stays with them if they change instructor.',
+        },
+        {
+          q: 'Can I run mock tests?',
+          a: 'Yes, on a DL25-style mock test sheet with driving, serious and dangerous faults. It marks a pass the same way the real test does: 15 or fewer driving faults and no serious or dangerous faults.',
+        },
+        {
+          q: 'What is Road Board?',
+          a: 'A drawing board for explaining road layouts. Start from a template (roundabouts, junctions, crossroads, dual carriageways, slip roads, parallel and bay parking, or a blank board), place cars, buses, lorries and cyclists, draw on it and play the movements back. Your learner sees the diagrams in their recap once the lesson is complete.',
+        },
+        {
+          q: 'What if I lose signal during a lesson?',
+          a: 'Notes, skills and lesson events are saved on your phone first and sent when you are back online, so nothing is lost. The app tells you when something is saved on the phone but not sent yet.',
+        },
+        {
+          q: 'What are AI lesson summaries?',
+          a: 'When a lesson is completed, Newdryve writes a short handover summary of the learner’s lessons, which you and the learner can read. It is useful when a learner changes instructor. AI summaries can be wrong, so treat them as a starting point.',
+        },
+        {
+          q: 'How do I record a driving test result?',
+          a: `Mark a learner test ready, then record their test date and whether they passed, with their faults and the examiner’s name if you have them. Learners are told when you mark them test ready and when they pass; a fail is never sent to them. Results cannot be deleted. To change a pass or fail, email admin@newdryve.com with a photo of the result.`,
+        },
+        {
+          q: 'Can I let a learner know I am on my way or running late?',
+          a: 'Yes. Tap On my way from 45 minutes before the lesson and the learner can follow your car on a map until pick-up. You can also send a running-late message with your new arrival time from 3 hours before the start.',
+        },
+      ],
+    },
+    {
+      id: 'learners',
+      title: 'Your learners',
+      items: [
+        {
+          q: 'What can I see about a learner?',
+          a: 'When a learner requests a lesson with you, you see their photo, first name, age, about me and their set-up answers, such as experience, confidence and gearbox. You never see their date of birth, email or saved places.',
+        },
+        {
+          q: 'Who owns a learner’s progress?',
+          a: 'The learner. Their progress is recorded against them, you see it as their instructor, and it goes with them if they change instructor.',
+        },
+        {
+          q: 'Can I message learners?',
+          a: 'Yes, any learner who has booked with you. Conversations stay in the app rather than in your texts.',
+        },
+        {
+          q: 'Can I block a learner?',
+          a: 'Yes. Upcoming lessons between you are cancelled free for the learner and you both get a cancellation notice; nothing either of you sees says blocked. Unblocking lifts the messaging block only.',
+        },
+        {
+          q: 'Can I suggest a different pick-up point?',
+          a: 'Yes, before or after you accept, within half a mile of where the learner asked. They can accept it or keep their original spot.',
+        },
+        {
+          q: 'Who can review me?',
+          a: 'Learners, after a completed lesson: 1 to 5 stars and an optional comment, once per lesson. Your average rating shows on your profile.',
+        },
+      ],
+    },
+    {
+      id: 'whatsapp',
+      title: 'Your diary on WhatsApp',
+      items: [
+        {
+          q: 'What is Diary on WhatsApp?',
+          a: 'An assistant that runs your diary from WhatsApp: accept or decline lesson requests with one tap, get a morning list of the day’s lessons, block out time, call in sick, cancel a lesson, add a private lesson, say you are running late and record a test result. It can read times from a photo of a paper diary, and it always asks yes or no before it changes anything. It appears in Settings when it is switched on for your account.',
+        },
+        {
+          q: 'How do I link WhatsApp?',
+          a: 'In Settings, Diary on WhatsApp, get a one-time code and send LINK and the code from your own WhatsApp within 15 minutes. Reply STOP at any time to unlink; requests then come back as texts and app notifications.',
+        },
+        {
+          q: 'What does the WhatsApp assistant share?',
+          a: 'Its messages include learners’ first names and pickup areas. Meta, which runs WhatsApp, and Anthropic, which runs the assistant, process the messages, and we keep them for 90 days.',
+        },
+      ],
+    },
+  ],
+};
+
+const SCHOOL_INSTRUCTORS: Draft = {
+  id: 'school-instructors',
+  title: 'for instructors at a driving school',
+  nav: 'Instructors at a school',
+  intro:
+    'How Newdryve works when you teach for a driving school: what the school sets, what stays yours, how you are paid and what the school can see.',
+  groups: [
+    {
+      id: 'joining',
+      title: 'Joining your school',
+      items: [
+        {
+          q: 'How do I join my driving school on Newdryve?',
+          a: 'Ask the school for its 8-digit join code, then enter it in the app under Settings, Organisation. You are linked straight away. You still need your own approved Newdryve instructor account first.',
+        },
+        {
+          q: 'Can I belong to more than one school?',
+          a: 'No, one at a time. Entering another school’s code moves you to that school; the app asks first, and your old school is told. Your account and existing lessons stay.',
+        },
+        {
+          q: 'How do I leave my school?',
+          a: 'In Settings, Organisation. Leaving ends the school’s access to your bookings, availability, earnings, expenses and receipts straight away. Your Newdryve account and existing lessons stay.',
+        },
+        {
+          q: 'What if my school removes me?',
+          a: 'You stay on Newdryve with your account and lessons, but you cannot rejoin that school with its code until the school invites you back.',
+        },
+        {
+          q: 'What happens to my lessons when I leave?',
+          a: 'Your existing lessons stay booked with you. Lessons paid with the school’s prepaid hours go on the school’s list to reassign to another instructor.',
+        },
+      ],
+    },
+    {
+      id: 'school-sets',
+      title: 'What your school sets',
+      items: [
+        {
+          q: 'Who sets my cancellation policy?',
+          a: 'Your school, for all its instructors, from the same options an independent instructor has. The app shows it as set by your school; ask them if you want it changed. Lessons already booked keep the policy they were booked with.',
+        },
+        {
+          q: 'Who sets my prices and working hours?',
+          a: 'You do. Your prices, lesson types, working hours, time off and settings stay yours, and the school cannot change them.',
+        },
+        {
+          q: 'Can my school run an intro offer on my lessons?',
+          a: 'Yes. A school can offer new learners their first hours at a lower price. The discount comes off the lesson price you are paid and never raises it, and lessons booked from your own listing are not discounted. While you are in a school, you cannot run your own intro offer.',
+        },
+        {
+          q: 'Who decides on lesson requests, me or the school?',
+          a: 'The school chooses. Either requests come to you to accept, which is the default, or the school decides first: it can book a request with any free instructor, send it to one instructor to accept, or decline it. In that case you only see a request once the school has passed it to you.',
+        },
+        {
+          q: 'Will learners see my name?',
+          a: 'That is your choice. Where the school is listed, learners see the school; turn on Show me by name on the school’s listing if you also want to appear by name. It is off when you join, and you still get matched bookings either way.',
+        },
+        {
+          q: 'Can I record blocks of hours I sell?',
+          a: 'No, that is for independent instructors. In a school, blocks of hours are the school’s packages.',
+        },
+      ],
+    },
+    {
+      id: 'money',
+      title: 'Money',
+      items: [
+        {
+          q: 'Who pays me for my lessons?',
+          a: `Learners pay you, into your own Stripe account, exactly as for an independent instructor. Lesson money does not pass through the school or Newdryve, and Newdryve takes ${PRICING.commission}.`,
+        },
+        {
+          q: 'Who pays my Newdryve membership?',
+          a: `You do, at ${PRICING.monthlyWithPeriod}, unless your school pays for seats; the app then says your school pays for your membership while your seat is active.`,
+        },
+        {
+          q: 'Does my school charge me a fee?',
+          a: 'If it does, the terms are agreed between the school and Newdryve, for example a share of lessons from learners the school introduced or a weekly amount. Every Monday Newdryve works out what you owe for the week before and emails you an invoice with the school’s bank details. You pay the school by bank transfer; Newdryve never handles that money.',
+        },
+        {
+          q: 'Are my private lessons included in school invoices?',
+          a: 'No. Lessons with private learners who are not on Newdryve are never invoiced.',
+        },
+        {
+          q: 'What about lessons paid with the school’s hours?',
+          a: 'The learner bought those hours from the school. You collect nothing at the end of the lesson, and the learner’s hours count down.',
+        },
+        {
+          q: 'Can I take a month off?',
+          a: 'You or the school can pause your seat for one calendar month, and the school charges you nothing for that time. It ends by itself. If you have lessons booked in that month, the app asks you to confirm first.',
+        },
+      ],
+    },
+    {
+      id: 'privacy',
+      title: 'What your school can see',
+      items: [
+        {
+          q: 'What can my school see?',
+          a: 'While you are a member: your bookings, including learner names and pick-up addresses, your working hours and blocked time, your expenses and receipts, your recent Stripe payouts and total takings, your timesheets, and your late cancellations and sick days over the last 90 days.',
+        },
+        {
+          q: 'What can my school not see?',
+          a: 'Your lesson notes, your WhatsApp conversations with the diary assistant, and your private learners’ names (their lessons show as Private lesson). Your earnings, statements and exports screens are yours alone.',
+        },
+        {
+          q: 'Can my school see my live location?',
+          a: 'No. Your car’s position during a lesson is shared only with that lesson’s learner.',
+        },
+        {
+          q: 'Does the school still see my data after I leave?',
+          a: 'No. Its access ends the moment your membership does. Driving test results you filed while you were with the school stay with the school.',
+        },
+      ],
+    },
+    {
+      id: 'day-to-day',
+      title: 'Day to day',
+      items: [
+        {
+          q: 'What happens when I call in sick?',
+          a: 'You or your school can record a sick day. That day’s lessons are cancelled free for learners, and the school gets a list of colleagues who are free to cover. Nothing is booked for you.',
+        },
+        {
+          q: 'Can I send learners a link to book me?',
+          a: 'Where your school is listed, yes: share your invite link from Settings. It opens your school with you already picked, and lasts 30 days.',
+        },
+        {
+          q: 'How do phone bookings reach me?',
+          a: 'If your school takes bookings by phone, its staff hold a time in a free instructor’s diary and text the learner a link. The learner confirms it in the app, and it appears in your diary like any lesson.',
+        },
+        {
+          q: 'Does the school show my pass rate?',
+          a: 'No. A school can choose to show one combined pass rate for all its instructors, once it has at least 10 results in the last 12 months. Instructors in a school never have a public rate of their own.',
+        },
+      ],
+    },
+  ],
+};
+
+const SCHOOLS: Draft = {
+  id: 'schools',
+  title: 'for driving schools',
+  nav: 'Driving schools',
+  intro:
+    'For school owners and office staff: getting set up, the school portal, fees and invoices, and what you can and cannot see.',
+  groups: [
+    {
+      id: 'setup',
+      title: 'Getting set up',
+      items: [
+        {
+          q: 'How does a driving school join Newdryve?',
+          a: `Email ${HELLO}. We set each school up by hand, agree its terms and create its portal logins.`,
+        },
+        {
+          q: 'How do our instructors join?',
+          a: 'Each instructor needs their own approved Newdryve account. They then enter your school’s 8-digit join code in the app and are linked straight away. We can give you a new code if yours gets out.',
+        },
+        {
+          q: 'Where do we manage the school?',
+          a: 'In the school portal at newdryve.com/organisations, in a web browser. Sign in with the admin email and password Newdryve gave you. If you look after more than one school, you choose which one after signing in.',
+        },
+        {
+          q: 'Can our office staff use the app?',
+          a: 'Admin logins are for the portal only; the app tells admins to use the portal. Where WhatsApp is switched on for your school, office staff can take phone bookings from WhatsApp.',
+        },
+        {
+          q: 'How do we change our logo, colours or description?',
+          a: `Send them to ${HELLO} and we will update your listing.`,
+        },
+      ],
+    },
+    {
+      id: 'portal',
+      title: 'Running your school',
+      items: [
+        {
+          q: 'What can we do in the school portal?',
+          a: 'See what each instructor is doing and when they are next free, every instructor’s day on one timeline, lesson requests, timesheets, learners, the packages you sell, test results and weekly invoices, and set your cancellation policy, intro offer and bank details.',
+        },
+        {
+          q: 'Can we set one cancellation policy for everyone?',
+          a: 'Yes. Choose a notice period of 2 to 72 hours and a late fee of nothing, half or the full price. It applies to all your instructors’ new bookings; their existing lessons keep their policy. Inside the last 30 minutes a learner always pays the full price.',
+        },
+        {
+          q: 'Can we handle lesson requests ourselves?',
+          a: 'Yes. Choose whether requests go straight to your instructors or to you first. If they come to you, book each one with any free instructor, send it to one instructor to accept, or decline it; the learner is told if you decline.',
+        },
+        {
+          q: 'Can we run an intro offer?',
+          a: 'Yes, one at a time: the first 1 to 100 hours at a lower hourly price for new learners. The discount comes off what your instructor is paid for those lessons, never from Newdryve.',
+        },
+        {
+          q: 'Can we sell packages of lessons?',
+          a: 'Yes. You sell packages of hours and take the payment yourself; Newdryve records them and never charges for a lesson paid with those hours. They can only be used with your instructors. You can correct a learner’s hours, and lessons whose instructor has left go on a list for you to reassign.',
+        },
+        {
+          q: 'What happens when one of our instructors is off sick?',
+          a: 'You or the instructor can record a sick day. Their lessons that day are cancelled free for learners, and you get a list of colleagues free to cover each one. Nothing is rebooked automatically.',
+        },
+        {
+          q: 'Can we take bookings over the phone?',
+          a: 'Where WhatsApp is switched on for your school, office staff can find the earliest free time among your instructors from WhatsApp, hold it and text the caller a link. The caller confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson.',
+        },
+        {
+          q: 'Can we show our pass rate?',
+          a: 'Yes, if you turn it on: one combined rate for the school, shown once you have at least 10 results in the last 12 months.',
+        },
+        {
+          q: 'How do we remove an instructor or pause their seat?',
+          a: 'From the portal. Removing an instructor ends your access to their data straight away, and they cannot rejoin with your code until you invite them back. Pausing a seat lasts one calendar month and ends by itself.',
+        },
+      ],
+    },
+    {
+      id: 'money',
+      title: 'Fees and invoices',
+      items: [
+        {
+          q: 'Do lesson payments come to the school?',
+          a: 'No. Learners pay each instructor directly, into the instructor’s own Stripe account. Newdryve takes nothing from lessons.',
+        },
+        {
+          q: 'How do our instructors pay us?',
+          a: 'We agree your fee terms with you, for example a share of lessons from learners you introduced, a fixed amount per lesson or a weekly amount per instructor. Every Monday Newdryve works out what each instructor owes you for the week before and emails them an invoice with your bank details. They pay you by bank transfer and you mark it paid in the portal.',
+        },
+        {
+          q: 'Can we change our fee terms?',
+          a: `They are set by Newdryve, so the portal shows them read-only. Email ${HELLO} to change them.`,
+        },
+        {
+          q: 'When are invoices not sent?',
+          a: 'Until your bank details are saved, for weeks before your fee terms were set, for a week when an instructor’s seat was paused, and never for lessons with private learners. Once raised, an invoice’s figures do not change. You can raise any of the last 8 finished weeks, and print or save each invoice as a PDF.',
+        },
+        {
+          q: 'Who pays for each instructor’s Newdryve membership?',
+          a: `Each instructor pays their own ${PRICING.monthlyWithPeriod} unless we agree that your school pays for seats, in which case you cover your instructors’ memberships.`,
+        },
+      ],
+    },
+    {
+      id: 'visibility',
+      title: 'Learners and what you can see',
+      items: [
+        {
+          q: 'How do learners find our school?',
+          a: 'When your school is listed, it appears to learners as one listing marked Driving school, with your name, logo, price range, combined rating and cancellation policy. Learners can pick a named instructor or let you match them with a free one.',
+        },
+        {
+          q: 'What can we see of our instructors’ work?',
+          a: 'Their bookings, with learner names and pick-up addresses, their hours and blocked time, expenses and receipts, recent payouts and total takings, timesheets you can download as CSV, and late cancellations and sick days over the last 90 days.',
+        },
+        {
+          q: 'Can we read instructors’ lesson notes?',
+          a: 'No. Notes stay between the instructor and the learner. You also never see their WhatsApp conversations or the names of their private learners.',
+        },
+        {
+          q: 'Can we see where our instructors are?',
+          a: 'Not on a map. Live location is shared only between an instructor and that lesson’s learner. The portal shows what each instructor is doing and when they are next free.',
+        },
+      ],
+    },
+  ],
+};
+
+const ACCOUNT: Draft = {
+  id: 'account',
+  title: 'your account, privacy and the app',
+  nav: 'Account and privacy',
+  intro: 'Signing in, deleting your account, your data, notifications and getting help, for everyone.',
+  groups: [
+    {
+      id: 'app',
+      title: 'The app',
+      items: [
+        {
+          q: 'Is Newdryve on iPhone and Android?',
+          a: 'Yes. Newdryve is free on the App Store and Google Play.',
+        },
+        {
+          q: 'Can I use Newdryve in a web browser?',
+          a: 'Learners and instructors use the app. In a browser you can apply as an instructor, reset your password, open invite and tracker links, and driving schools use the school portal.',
+        },
+        {
+          q: 'Does Newdryve work without signal?',
+          a: 'Instructors’ lesson notes, skills, attendance proof and no-shows are saved on the phone and sent when it is back online. Booking, card payments and messages need a connection.',
+        },
+        {
+          q: 'Does the app have a dark mode?',
+          a: 'Yes. Choose System, Light or Dark.',
+        },
+        {
+          q: 'What permissions does the app ask for, and why?',
+          a: 'Location while you use the app, to find test centres near you, set pick-ups and share an instructor’s car position during a lesson; it is never tracked in the background. The camera, for your profile photo, receipts and attendance codes. Notifications, for lesson updates. On Android, instructors who use calendar sync are asked for calendar access, which only adds lessons to a Newdryve calendar.',
+        },
+        {
+          q: 'I said no to a permission. How do I turn it back on?',
+          a: 'In your phone’s settings, under Newdryve. The app tells you where to look, for example Settings, Newdryve, Location, While using the app on iPhone.',
+        },
+        {
+          q: 'Is the app accessible?',
+          a: 'We aim for WCAG 2.2 AA, with support for VoiceOver, TalkBack, large text and reduced motion, and status shown in words as well as colour. If something does not work for you, tell us.',
+        },
+        {
+          q: 'What language is the app in?',
+          a: 'English. Learners can still be matched with an instructor who speaks their language: learners choose from 38 languages, including Welsh, and instructors from 66, including British Sign Language.',
+        },
+      ],
+    },
+    {
+      id: 'account',
+      title: 'Your account',
+      items: [
+        {
+          q: 'How can I sign in?',
+          a: 'With your email and password. Depending on your phone, you can also use Sign in with Apple or Continue with Google. Instructors sign in once Newdryve has approved them.',
+        },
+        {
+          q: 'I forgot my password. What do I do?',
+          a: 'Tap Forgot your password? in the app. We email you a link that opens newdryve.com to choose a new password of at least 8 characters; then sign in again in the app.',
+        },
+        {
+          q: 'Can I change my name, mobile or email?',
+          a: `Change your name and mobile in Account, Personal details. To change your email, contact ${SUPPORT}.`,
+        },
+        {
+          q: 'Can I be a learner and an instructor on one account?',
+          a: 'No. Each account is one or the other. A learner who wants to teach has to delete their learner account, then apply as an instructor, with the same email if they like.',
+        },
+        {
+          q: 'How do I delete my account?',
+          a: `In the app: learners under Account, Delete account, and instructors in the Instructor account screen. If you cannot use the app, follow the steps at newdryve.com/delete-account or email ${SUPPORT}; we action email requests within 30 days.`,
+        },
+        {
+          q: 'Does deleting my account cost anything?',
+          a: 'Your upcoming lessons are cancelled as if you had cancelled them yourself, so any late-cancellation fees are taken from your saved card first. If you owe a fee, or a no-show fee is still pending, you need to settle it before you can delete. An instructor’s membership is cancelled with the account.',
+        },
+        {
+          q: 'Does deleting the app delete my account?',
+          a: 'No. Removing the app from your phone leaves your account as it is. Delete the account in the app first.',
+        },
+      ],
+    },
+    {
+      id: 'privacy',
+      title: 'Privacy and your data',
+      items: [
+        {
+          q: 'Who can see my learner profile?',
+          a: 'Only instructors you request a lesson from. They see your photo, first name, age (never your date of birth), about me and your set-up answers. They never see your email, phone number or saved places, and the public never sees your photo.',
+        },
+        {
+          q: 'Who can see my location?',
+          a: 'Only the learner and instructor of a lesson see the instructor’s car during that lesson. We keep only the latest position, never a route history, and delete it once the lesson is over. Driving schools and Newdryve staff do not see it on a map.',
+        },
+        {
+          q: 'Do you sell my data or show ads?',
+          a: 'No. Newdryve does not sell personal data, show third-party ads or track you across other apps.',
+        },
+        {
+          q: 'Who processes my data for Newdryve?',
+          a: 'Supabase (database, sign-in and storage), Railway (hosting), Stripe (payments and memberships), Expo (push notifications), Twilio (texts), Resend (emails), Meta (WhatsApp), Anthropic (the WhatsApp assistant) and OpenAI (receipt scanning and AI summaries). The Privacy Policy has the details.',
+        },
+        {
+          q: 'How long do you keep my data?',
+          a: 'While your account is open. After that, accounting records are kept for up to 7 years, logs for up to a year and WhatsApp assistant messages for 90 days. Instructors’ ADI badge photos are deleted once their application is decided.',
+        },
+        {
+          q: 'How do I get a copy of my data?',
+          a: `Email ${SUPPORT}. You can ask to see, correct, delete or move your data, or object to how we use it, and you can complain to the Information Commissioner’s Office (ICO).`,
+        },
+        {
+          q: 'Who is responsible for my data?',
+          a: 'NEWDRYVE LTD, the company that runs Newdryve, is the data controller. The Privacy Policy at newdryve.com/privacy explains what we collect and why.',
+        },
+      ],
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      items: [
+        {
+          q: 'How do I control notifications?',
+          a: 'In Account, Notification settings, turn push notifications and text messages on or off. New messages come as push notifications, never as texts.',
+        },
+        {
+          q: 'Why do I still get texts with texts turned off?',
+          a: 'Lesson changes and charges are always texted: cancellations, sick days, no-show and late-cancellation charges, refunds and failed payments. Texts only go to UK mobiles, and never more than 20 in any 24 hours.',
+        },
+        {
+          q: 'Do you send emails?',
+          a: 'For your account: sign-in codes and password resets. Instructors also get membership emails, and instructors at a school get weekly invoices. Lesson updates come by push notification or text.',
+        },
+        {
+          q: 'Do message notifications show what was said?',
+          a: 'No. They say who wrote to you, never what they wrote; open the app to read it.',
+        },
+      ],
+    },
+    {
+      id: 'help',
+      title: 'Help and the company',
+      items: [
+        {
+          q: 'How do I contact Newdryve?',
+          a: `Email ${SUPPORT}, or use Account, Help & support in the app. For anything else, including driving schools and partnerships, email ${HELLO}.`,
+        },
+        {
+          q: 'The app showed me a code with an error. What is it?',
+          a: `A support code for the lesson it is about. If the problem keeps happening, email ${SUPPORT} and quote it, so we can find the lesson quickly.`,
+        },
+        {
+          q: 'How do I make a complaint?',
+          a: `Email ${SUPPORT} with your account email, the booking it is about and what happened. We may ask for evidence, such as lesson records, before deciding.`,
+        },
+        {
+          q: 'Is Newdryve a driving school?',
+          a: 'No. Newdryve is a platform: lessons are given by independent driving instructors and driving schools, who are responsible for their teaching, car, licence and insurance.',
+        },
+        {
+          q: 'Who runs Newdryve?',
+          a: 'NEWDRYVE LTD, registered in England and Wales (company number 17234490), based in Norwich.',
+        },
+        {
+          q: 'Is Newdryve an emergency service?',
+          a: 'No. Live tracking and messages are not a safety or emergency service. If you are in danger, call 999.',
+        },
+      ],
+    },
+  ],
+};
+
+/* ------------------------------------------------------------------------ */
+
+function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[’'“”]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .split('-')
+    .slice(0, 9)
+    .join('-');
+}
+
+/** Gives every question a stable, linkable id (/faq#<audience>-<question>), and refuses duplicates. */
+function build(drafts: readonly Draft[]): FaqAudience[] {
+  const seen = new Set<string>();
+  return drafts.map((audience) => ({
+    ...audience,
+    groups: audience.groups.map((group) => ({
+      ...group,
+      items: group.items.map((item) => {
+        const id = `${audience.id}-${slugify(item.q)}`;
+        if (seen.has(id)) throw new Error(`Duplicate FAQ id: ${id}`);
+        seen.add(id);
+        return { ...item, id };
+      }),
+    })),
+  }));
+}
+
+export const FAQ_AUDIENCES: readonly FaqAudience[] = build([
+  LEARNERS,
+  SOLO_INSTRUCTORS,
+  SCHOOL_INSTRUCTORS,
+  SCHOOLS,
+  ACCOUNT,
+]);
+
+export const ALL_FAQ_ITEMS: readonly FaqItem[] = FAQ_AUDIENCES.flatMap((audience) =>
+  audience.groups.flatMap((group) => group.items),
+);
+
+export const FAQ_COUNT = ALL_FAQ_ITEMS.length;

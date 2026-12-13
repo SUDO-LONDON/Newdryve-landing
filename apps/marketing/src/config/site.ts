@@ -110,6 +110,7 @@ export const NAV_LINKS = [
   { href: '/test-centres', label: 'Test centres' },
   { href: '/guides/driving-lesson-cost', label: 'Costs' },
   { href: '/instructors', label: 'For instructors' },
+  { href: '/faq', label: 'FAQ' },
 ] as const;
 
 export const INSTRUCTOR_NAV_LINKS = [
@@ -179,6 +180,7 @@ export const FOOTER_COLUMNS = [
     title: 'Newdryve',
     links: [
       { href: '/instructors', label: 'For instructors' },
+      { href: '/faq', label: 'FAQ' },
       { href: 'https://instagram.com/newdryve', label: 'Instagram', external: true },
       { href: '/privacy', label: 'Privacy' },
       { href: '/terms', label: 'Terms' },
