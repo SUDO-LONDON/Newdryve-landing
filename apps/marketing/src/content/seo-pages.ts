@@ -1,4 +1,6 @@
 import { APP, BRAND } from '../config/site';
+import { GUIDE_SOURCES } from './guide-sources';
+import { LEARNER_GUIDES, NORWICH_TEST_CENTRES } from './learner-guides';
 
 export type SeoPage = {
   slug: string;
@@ -10,7 +12,8 @@ export type SeoPage = {
   lastReviewed: string;
   updatedNote?: string;
   schemaKind: 'Article' | 'Service';
-  quickFacts: readonly { label: string; value: string }[];
+  /** A fact with a figure names its source; the template shows it under the value. */
+  quickFacts: readonly { label: string; value: string; source?: { label: string; href: string } }[];
   sections: readonly {
     heading: string;
     body: readonly string[];
@@ -110,7 +113,7 @@ const sources = {
   },
 };
 
-export const seoPages: readonly SeoPage[] = [
+const basePages: readonly SeoPage[] = [
   {
     slug: 'driving-lessons/norwich',
     title: 'Driving Lessons in Norwich | Local Learner Guide | Newdryve',
@@ -128,7 +131,7 @@ export const seoPages: readonly SeoPage[] = [
         value:
           'Thorpe St Andrew, Sprowston, Hellesdon, Costessey, Cringleford, Eaton, Taverham, Drayton and Old Catton',
       },
-      { label: 'Local test centres', value: 'Peachman Way (car tests) and Jupiter Road (lorries and buses)' },
+      { label: 'Local test centre', value: 'Peachman Way (Jupiter Road closed in October 2026)' },
       { label: 'Learner fee', value: 'Newdryve is free for learners' },
       { label: 'Booking action', value: 'Get the app on iPhone or Android, or join the Norwich waitlist' },
     ],
@@ -147,12 +150,12 @@ export const seoPages: readonly SeoPage[] = [
           },
           {
             title: 'Jupiter Road',
-            body: 'A north Norwich centre that primarily handles lorry and bus (commercial vehicle) practical tests. Standard car tests in Norwich are generally directed to Peachman Way.',
+            body: 'The north Norwich centre in Hellesdon closed on 31 October 2026. Its lorry and bus tests moved to Peachman Way, so every Norwich test is now taken there.',
             href: '/test-centres/norwich-jupiter-road',
           },
           {
             title: 'Norfolk alternatives',
-            body: 'King\'s Lynn, Lowestoft, and Bury St Edmunds can matter for some edge-of-county learners, but do not switch centres just to chase a date without asking your instructor.',
+            body: 'King\'s Lynn, Lowestoft and Bury St Edmunds are the 3 centres a Norwich test can be moved to. Do not switch just to chase a date without asking your instructor.',
             href: '/test-centres',
           },
         ],
@@ -220,7 +223,7 @@ export const seoPages: readonly SeoPage[] = [
       },
       {
         q: 'Which Norwich driving test centre should I choose?',
-        a: 'Standard car tests in Norwich are generally taken at Peachman Way. Jupiter Road mainly handles lorry and bus practical tests, so confirm the car-test option with your instructor before booking.',
+        a: 'Norwich car tests are taken at Peachman Way, on Broadland Business Park. The other Norwich centre, Jupiter Road, closed in October 2026.',
       },
       {
         q: 'Does Newdryve charge learner booking fees?',
@@ -234,7 +237,7 @@ export const seoPages: readonly SeoPage[] = [
       'driving-lessons/diss',
       'test-centres',
       'test-centres/norwich-peachman-way',
-      'test-centres/norwich-jupiter-road',
+      'guides/norwich-driving-test-pass-rate',
       'guides/driving-lesson-cost',
       'guides/how-to-find-a-driving-instructor',
     ],
@@ -265,7 +268,7 @@ export const seoPages: readonly SeoPage[] = [
       {
         heading: 'Wymondham and the Norwich test centres',
         body: [
-          'Wymondham normally points toward Norwich for practical test planning. Standard car tests in Norwich are generally taken at Peachman Way, on the eastern side of the city; Jupiter Road, north of Norwich, primarily handles lorry and bus (commercial vehicle) practical tests. Wymondham is about 10 road miles from Norwich, so Norwich is usually more practical than King\'s Lynn, Lowestoft or Bury St Edmunds.',
+          'Wymondham normally points toward Norwich for practical test planning. Norwich car tests are taken at Peachman Way, on the eastern side of the city; the Jupiter Road centre north of Norwich closed in October 2026. Wymondham is about 10 road miles from Norwich, so Norwich is usually more practical than King\'s Lynn, Lowestoft or Bury St Edmunds.',
           'From Wymondham you can approach Norwich via the A11 and the south or west ring, then travel across to Peachman Way. The exact journey depends on route and traffic, so confirm the car-test plan with your instructor rather than assuming one centre is always easiest.',
         ],
         items: [
@@ -276,7 +279,7 @@ export const seoPages: readonly SeoPage[] = [
           },
           {
             title: 'Jupiter Road',
-            body: 'Mostly used for lorry and bus practical tests. Standard car test candidates are generally directed to Peachman Way instead.',
+            body: 'Closed in October 2026. Every Norwich test is now taken at Peachman Way.',
             href: '/test-centres/norwich-jupiter-road',
           },
           {
@@ -322,7 +325,7 @@ export const seoPages: readonly SeoPage[] = [
       },
       {
         q: 'Which test centre should Wymondham learners use?',
-        a: 'Norwich is normally the nearest practical-test area. Standard car tests are generally taken at Peachman Way, while Jupiter Road mainly handles lorry and bus tests. Confirm the plan with your instructor.',
+        a: 'Norwich is normally the nearest practical-test area, and Norwich car tests are taken at Peachman Way. Confirm the plan with your instructor.',
       },
       {
         q: 'Can nearby villages join the Wymondham waitlist?',
@@ -332,7 +335,7 @@ export const seoPages: readonly SeoPage[] = [
     related: [
       'driving-lessons/norwich',
       'test-centres',
-      'test-centres/norwich-jupiter-road',
+      'guides/norwich-driving-test-pass-rate',
       'test-centres/norwich-peachman-way',
       'guides/how-to-find-a-driving-instructor',
     ],
@@ -363,7 +366,7 @@ export const seoPages: readonly SeoPage[] = [
       {
         heading: 'Dereham test-centre logic',
         body: [
-          'Dereham normally feeds toward Norwich for practical test planning. Rome2Rio lists Dereham to Norwich at about 17.5 road miles, with a typical drive of about 29 minutes to the city. Standard car tests in Norwich are generally taken at Peachman Way, so that is normally the centre to plan around; Jupiter Road mainly handles lorry and bus practical tests.',
+          'Dereham normally feeds toward Norwich for practical test planning. Rome2Rio lists Dereham to Norwich at about 17.5 road miles, with a typical drive of about 29 minutes to the city. Norwich car tests are taken at Peachman Way, so that is normally the centre to plan around.',
           'King\'s Lynn is the main alternative to compare, especially as you move west. Scarning and Dereham itself normally point toward Norwich, while Wendling and Fransham start to approach the divide. Necton and Swaffham increasingly make King\'s Lynn worth checking.',
         ],
         items: [
@@ -430,7 +433,7 @@ export const seoPages: readonly SeoPage[] = [
     related: [
       'driving-lessons/norwich',
       'test-centres',
-      'test-centres/norwich-jupiter-road',
+      'guides/norwich-driving-test-pass-rate',
       'guides/how-to-book-driving-test',
       'guides/driving-test-waiting-times',
     ],
@@ -461,7 +464,7 @@ export const seoPages: readonly SeoPage[] = [
       {
         heading: 'Attleborough and the Norwich test centres',
         body: [
-          'Attleborough normally points toward Norwich for practical test planning. Rome2Rio lists Attleborough to Norwich at about 16 road miles, with a typical drive of about 23 minutes to the city. The actual test-centre journey is longer because Peachman Way, the usual Norwich car-test centre, sits beyond the eastern approach; Jupiter Road primarily handles lorry and bus practical tests.',
+          'Attleborough normally points toward Norwich for practical test planning. Rome2Rio lists Attleborough to Norwich at about 16 road miles, with a typical drive of about 23 minutes to the city. The actual test-centre journey is longer because Peachman Way, the Norwich test centre, sits beyond the eastern approach.',
           'Bury St Edmunds becomes more relevant as you travel south-west toward Thetford, but Norwich remains the natural comparison from Attleborough itself. Traffic can change how the Peachman Way journey feels, so confirm the car-test plan with your instructor.',
         ],
         items: [
@@ -477,7 +480,7 @@ export const seoPages: readonly SeoPage[] = [
           },
           {
             title: 'Jupiter Road',
-            body: 'Mostly used for lorry and bus practical tests rather than standard car tests.',
+            body: 'Closed in October 2026. Norwich tests are now all taken at Peachman Way.',
             href: '/test-centres/norwich-jupiter-road',
           },
         ],
@@ -638,202 +641,6 @@ export const seoPages: readonly SeoPage[] = [
     ],
   },
   {
-    slug: 'test-centres/norwich-peachman-way',
-    title: 'Norwich Peachman Way Test Centre | Newdryve Guide',
-    description:
-      'Guide to Norwich Peachman Way driving test centre for learners around Thorpe St Andrew, Sprowston, Heartsease, Dussindale, Rackheath, Brundall and nearby areas.',
-    h1: 'Norwich Peachman Way driving test centre',
-    kicker: 'Test centre guide',
-    summary:
-      'Peachman Way is one of the Norwich practical driving test-centre options. Use this guide to understand the address, local preparation themes, and how it fits into Norwich lesson planning.',
-    lastReviewed: '11 August 2026',
-    updatedNote:
-      'Always check your DVSA booking confirmation for the final address, date, time, and arrival instructions.',
-    schemaKind: 'Article',
-    quickFacts: [
-      { label: 'Address', value: 'Peachman Way, Broadland Business Park, Norwich NR7 0WE' },
-      { label: 'Use case', value: 'Practical car driving tests booked through GOV.UK' },
-      {
-        label: 'Nearby areas',
-        value:
-          'Thorpe St Andrew, Sprowston, Heartsease, Dussindale, Rackheath, Postwick, Brundall, Blofield, Acle and Wroxham',
-      },
-      { label: 'Do not rely on', value: 'Unofficial route predictions or pass-rate claims' },
-    ],
-    sections: [
-      {
-        heading: 'Where it is and who it may suit',
-        body: [
-          'The Peachman Way centre is in Broadland Business Park on the eastern side of Norwich. It may be a practical option for learners whose lessons often start around Thorpe St Andrew, Sprowston, Heartsease, Dussindale, Rackheath, Postwick, Brundall, Blofield, Acle, Wroxham, Salhouse and other east or north-east approaches.',
-          'There is no public, fixed catchment rule that forces a learner to use this centre. The sensible choice is the one your instructor can prepare you for properly, with realistic lesson routes from your pickup area.',
-        ],
-        items: [
-          {
-            title: 'East Norwich suburbs',
-            body: 'Thorpe St Andrew, Heartsease, Dussindale and Sprowston learners may find east-side Norwich preparation practical if their instructor covers those pickups.',
-          },
-          {
-            title: 'Broadland villages',
-            body: 'Rackheath, Postwick, Brundall, Blofield, Acle, Salhouse and Wroxham can come into the conversation depending on instructor coverage and travel time.',
-          },
-          {
-            title: 'Boundary checks',
-            body: 'If you are further out, compare Peachman Way with another regional car-test centre before committing lessons to one plan.',
-            href: '/test-centres',
-          },
-        ],
-      },
-      {
-        heading: 'Local driving character to prepare for',
-        body: [
-          'Expect preparation to include business-park roads, varying speed limits, multi-lane roundabouts, residential judgement, busy commuter periods, and independent driving. Your instructor should build these skills across lessons rather than drilling memorised routes.',
-          'A good test-centre plan includes safe arrival, a car that meets test requirements, documents ready, and enough recent practice that the first few minutes of the test do not feel unfamiliar.',
-        ],
-        items: [
-          {
-            title: 'Route familiarity without route chasing',
-            body: 'Learn the road types and decision-making patterns around east Norwich rather than relying on claimed test routes.',
-          },
-          {
-            title: 'Timing matters',
-            body: 'Traffic can feel different around school times, commuting peaks, and business-park changeover periods. Practise varied times where possible.',
-          },
-          {
-            title: 'Instructor fit',
-            body: 'Ask your instructor how often they prepare learners for Peachman Way and whether your normal pickup point works for that plan.',
-          },
-        ],
-      },
-      {
-        heading: 'How to book Peachman Way',
-        body: [
-          'Book only through the official GOV.UK practical test service or through your instructor if they are helping you with the booking process. You will need your UK driving licence number, a valid theory test pass, and payment details.',
-          'If Peachman Way has no suitable dates, compare nearby regional car-test centres with your instructor. A sooner date is not automatically better if it leaves you underprepared.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Is Peachman Way the same as Norwich driving test centre?',
-        a: 'It is the usual Norwich centre for standard car practical tests. Jupiter Road is a separate Norwich site that primarily handles lorry and bus (commercial vehicle) tests.',
-      },
-      {
-        q: 'Can I choose Peachman Way if I live outside Norwich?',
-        a: 'Usually yes, if a slot is available and you can attend with a suitable car. Ask your instructor whether it is a sensible preparation choice from your pickup area.',
-      },
-      {
-        q: 'Does Newdryve show instructors who cover Peachman Way?',
-        a: 'Newdryve instructor profiles can show pickup areas and availability. Where instructors cover Peachman Way preparation, learners can use that information before booking.',
-      },
-    ],
-    related: [
-      'driving-lessons/norwich',
-      'test-centres',
-      'test-centres/norwich-jupiter-road',
-      'guides/how-to-book-driving-test',
-      'guides/driving-test-waiting-times',
-    ],
-    sources: [sources.govBookTest, sources.govFees, sources.govTestCentres],
-  },
-  {
-    slug: 'test-centres/norwich-jupiter-road',
-    title: 'Norwich Jupiter Road Test Centre (Lorries & Buses) | Newdryve Guide',
-    description:
-      'Guide to Norwich Jupiter Road for lorry and bus (commercial vehicle) driving tests, and what car-test learners need to know before choosing a Norwich test centre.',
-    h1: 'Norwich Jupiter Road driving test centre',
-    kicker: 'Test centre guide',
-    summary:
-      'Jupiter Road primarily handles lorry and bus (commercial vehicle) practical tests. Standard car tests in Norwich are generally directed to Peachman Way.',
-    lastReviewed: '11 August 2026',
-    updatedNote:
-      'DVSA locations and booking availability can change. Treat your official booking confirmation as the source of truth.',
-    schemaKind: 'Article',
-    quickFacts: [
-      { label: 'Address', value: 'Jupiter Road, Norwich NR6 6SS' },
-      { label: 'Use case', value: 'Lorry and bus (commercial vehicle) practical tests' },
-      { label: 'Car tests', value: 'Generally directed to Peachman Way' },
-      {
-        label: 'Nearby areas',
-        value:
-          'Hellesdon, Old Catton, Mile Cross, Drayton, Taverham, Horsford, Spixworth, Costessey, Aylsham and Reepham',
-      },
-    ],
-    sections: [
-      {
-        heading: 'What Jupiter Road is actually for',
-        body: [
-          'Jupiter Road is a DVSA test centre on the north side of Norwich, close to Hellesdon, Old Catton, Mile Cross and airport-side routes. It is primarily used for lorry (category C) and bus (category D) practical tests, not standard car tests.',
-          'If you are preparing for an ordinary car driving test, your booking is generally directed to Peachman Way. Treat any search result that lists Jupiter Road for a car test with care, and confirm the centre type on GOV.UK before booking.',
-        ],
-        items: [
-          {
-            title: 'Lorry tests',
-            body: 'Category C practical tests for lorry (HGV) drivers are booked through the official GOV.UK service.',
-          },
-          {
-            title: 'Bus tests',
-            body: 'Category D practical tests for bus drivers are also handled at larger-vehicle centres such as this one.',
-          },
-          {
-            title: 'Car-test learners',
-            body: 'Standard car tests in Norwich are generally taken at Peachman Way instead.',
-            href: '/test-centres/norwich-peachman-way',
-          },
-        ],
-      },
-      {
-        heading: 'North Norwich driving character',
-        body: [
-          'Approaching Jupiter Road from the Hellesdon, Old Catton, Drayton, Taverham, Horsford, Spixworth, Costessey, Aylsham or Reepham side means quick but calm decisions where local traffic, parked vehicles, and busier arterial roads meet.',
-          'Whether your test is a car or commercial vehicle practical, build transferable judgement across residential roads, larger junctions, lane choice, speed changes, and meeting traffic rather than memorising route lists.',
-        ],
-        items: [
-          {
-            title: 'Arrive settled',
-            body: 'Plan travel time to the centre and avoid making the first drive of the day the drive that starts your test.',
-          },
-          {
-            title: 'Practise varied road types',
-            body: 'A test can move quickly between quiet streets and busier junctions. Lessons should reflect that contrast.',
-          },
-          {
-            title: 'Check your vehicle and documents',
-            body: 'Bring the right licence and use a vehicle that meets DVSA test requirements. Your instructor can talk you through this before the date.',
-          },
-        ],
-      },
-      {
-        heading: 'How to book at Jupiter Road',
-        body: [
-          'Lorry and bus practical tests are booked through the official GOV.UK service, with your licence number, theory pass details, and payment method ready.',
-          'If you are booking a standard car practical test, you will generally be directed to Peachman Way. Comparing cars against lorries or buses does not make sense — these are different test types at different centres.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Can I take a standard car test at Jupiter Road?',
-        a: 'Generally no. Jupiter Road primarily handles lorry and bus (commercial vehicle) practical tests. Standard car tests in Norwich are usually directed to Peachman Way.',
-      },
-      {
-        q: 'What vehicles are tested at Jupiter Road?',
-        a: 'Lorry (category C) and bus (category D) practical tests are the main use of the centre.',
-      },
-      {
-        q: 'Should I practise exact Jupiter Road test routes?',
-        a: 'No. Practise the local road types and decision-making skills instead. Exact route lists are unreliable and can make learners too narrow in preparation.',
-      },
-    ],
-    related: [
-      'driving-lessons/norwich',
-      'test-centres',
-      'test-centres/norwich-peachman-way',
-      'guides/how-to-book-driving-test',
-      'guides/driving-test-waiting-times',
-    ],
-    sources: [sources.govBookTest, sources.govFees, sources.govTestCentres],
-  },
-  {
     slug: 'test-centres',
     title: 'Driving Test Centres near Norwich | Newdryve Guide',
     description:
@@ -842,13 +649,17 @@ export const seoPages: readonly SeoPage[] = [
     kicker: 'Norfolk test-centre hub',
     summary:
       'A practical hub for Norwich and Norfolk learners comparing test centres. Use it to choose sensibly, not to chase a date that leaves you underprepared.',
-    lastReviewed: '11 August 2026',
+    lastReviewed: '13 December 2026',
     updatedNote:
       'Waiting times change frequently. Check the official booking service before making a decision.',
     schemaKind: 'Article',
     quickFacts: [
-      { label: 'Norwich car-test centre', value: 'Peachman Way (Jupiter Road is mainly for lorry and bus tests)' },
-      { label: 'Nearby alternatives', value: 'King\'s Lynn, Lowestoft, and Bury St Edmunds' },
+      { label: 'Norwich car-test centre', value: 'Peachman Way (Jupiter Road closed in October 2026)' },
+      {
+        label: 'Nearby alternatives',
+        value: 'Lowestoft, Bury St Edmunds and King\'s Lynn, the 3 centres a Norwich test can move to',
+        source: GUIDE_SOURCES.govTestCentreMoves,
+      },
       {
         label: 'Norfolk areas',
         value:
@@ -862,17 +673,17 @@ export const seoPages: readonly SeoPage[] = [
         heading: 'The Norwich options',
         body: [
           'For standard car tests, Norwich learners normally plan around Peachman Way, on the eastern side of the city. That includes learners searching from Thorpe St Andrew, Sprowston, Hellesdon, Costessey, Cringleford, Eaton, Taverham, Drayton, Old Catton, Bowthorpe and other Norwich edges. A car test needs broad driving skill: judgement, observations, control, safe speed choices, lane discipline, and calm independent driving.',
-          'The centre that looks closest on a map is not always the best practical choice. Consider your pickup area, lesson routes, instructor familiarity, and whether you can reach the centre calmly on test day. Jupiter Road, north of the city, primarily handles lorry and bus practical tests rather than standard car tests.',
+          'The centre that looks closest on a map is not always the best practical choice. Consider your pickup area, lesson routes, instructor familiarity, and whether you can reach the centre calmly on test day. Jupiter Road, north of the city, closed on 31 October 2026, and its lorry and bus tests moved to Peachman Way.',
         ],
         items: [
           {
             title: 'Peachman Way',
-            body: 'The main Norwich centre for standard car practical tests. Most Norwich car-test learners should plan around it.',
+            body: 'The Norwich centre for car tests, and since November 2026 for lorry and bus tests too. Its car pass rate was 61.7% from April 2025 to March 2026.',
             href: '/test-centres/norwich-peachman-way',
           },
           {
             title: 'Jupiter Road',
-            body: 'A separate Norwich site that primarily handles lorry and bus (commercial vehicle) tests. Car-test learners are generally directed to Peachman Way.',
+            body: 'Closed on 31 October 2026. Its lorry and bus tests moved to Peachman Way.',
             href: '/test-centres/norwich-jupiter-road',
           },
         ],
@@ -902,14 +713,14 @@ export const seoPages: readonly SeoPage[] = [
         heading: 'How to choose without creating extra risk',
         body: [
           'First, decide with your instructor where your normal lessons can prepare you well. Then look at availability. If a second-choice centre has an earlier date, ask how many lessons would be needed to adapt your preparation.',
-          'Use cancellation-checking carefully. A cancelled slot is useful only when your instructor and car are available, you can get there, and you are ready to drive independently under test conditions.',
+          'Choose before you book, because moving later is limited. Since 9 June 2026 a booked test can only move to one of the 3 centres nearest to where it is booked, so a Norwich test can go to Lowestoft, Bury St Edmunds or King\'s Lynn, but not to Ipswich. You can change a booking twice, and cancellation-finder apps have not been allowed since 12 May 2026.',
         ],
       },
     ],
     faqs: [
       {
         q: 'Can I book any driving test centre?',
-        a: 'In general, you can choose a centre with available slots if you can attend with a suitable car, but the practical choice should be guided by instructor coverage and preparation.',
+        a: 'When you first book, yes: any centre with a slot, if you can get there with a suitable car. After that, you can only move the test to one of the 3 centres nearest to where it is booked, or back to the centre you first booked.',
       },
       {
         q: 'Are Norwich test-centre waiting times shown here live?',
@@ -920,8 +731,8 @@ export const seoPages: readonly SeoPage[] = [
         a: 'Only if your instructor agrees that the travel, road types, and preparation plan make sense. A faster slot is not worth much if it lowers your chance of passing.',
       },
       {
-        q: 'Can I take a standard car test at Jupiter Road?',
-        a: 'Generally no. Jupiter Road is primarily used for lorry and bus (commercial vehicle) practical tests. Standard car tests in Norwich are normally taken at Peachman Way.',
+        q: 'Is Jupiter Road still open?',
+        a: 'No. Jupiter Road closed on 31 October 2026. Norwich car tests are taken at Peachman Way, and lorry and bus tests moved there from 2 November 2026.',
       },
     ],
     related: [
@@ -931,11 +742,17 @@ export const seoPages: readonly SeoPage[] = [
       'driving-lessons/attleborough',
       'driving-lessons/diss',
       'test-centres/norwich-peachman-way',
-      'test-centres/norwich-jupiter-road',
+      'guides/norwich-driving-test-pass-rate',
       'guides/how-to-book-driving-test',
       'guides/driving-test-waiting-times',
     ],
-    sources: [sources.govTestCentres, sources.govBookTest, sources.govWaitData],
+    sources: [
+      sources.govTestCentres,
+      sources.govBookTest,
+      sources.govWaitData,
+      GUIDE_SOURCES.govTestCentreMoves,
+      GUIDE_SOURCES.govBookingRules2026,
+    ],
   },
   {
     slug: 'guides/driving-lesson-cost',
@@ -1010,168 +827,12 @@ export const seoPages: readonly SeoPage[] = [
     ],
     related: [
       'guides/how-many-lessons-to-pass',
+      'guides/provisional-driving-licence',
+      'guides/theory-test',
       'guides/manual-vs-automatic',
-      'guides/how-to-find-a-driving-instructor',
       'driving-lessons/norwich',
     ],
     sources: [sources.racCost, sources.govFees],
-  },
-  {
-    slug: 'guides/how-many-lessons-to-pass',
-    title: 'How Many Driving Lessons Do You Need to Pass? | Newdryve',
-    description:
-      'Learn how many driving lessons learners commonly need, what affects progress, and how to plan lessons without relying on a single average.',
-    h1: 'How many driving lessons do you need to pass?',
-    kicker: 'Progress guide',
-    summary:
-      'There is no fixed number of lessons. DVSA campaign guidance says many learners need about 45 hours of professional lessons plus about 22 hours of private practice, but your real path depends on progress.',
-    lastReviewed: '11 August 2026',
-    schemaKind: 'Article',
-    quickFacts: [
-      { label: 'Common benchmark', value: 'About 45 hours of lessons plus 22 hours of private practice' },
-      { label: 'Main variable', value: 'Quality and frequency of practice' },
-      { label: 'Best signal', value: 'Consistent safe independent driving' },
-      { label: 'Newdryve role', value: 'Track lessons, skills, and readiness' },
-    ],
-    sections: [
-      {
-        heading: 'Use averages as a planning tool, not a promise',
-        body: [
-          'DVSA-backed learner guidance commonly points to about 45 hours of professional lessons and about 22 hours of private practice. Some learners need less, many need more.',
-          'The important question is not whether you have reached a magic number. It is whether you can drive safely, legally, and independently across the range of situations your test and real driving can involve.',
-        ],
-      },
-      {
-        heading: 'What changes the number of lessons',
-        body: [
-          'Progress is affected by lesson frequency, private practice, road confidence, theory knowledge, anxiety, instructor fit, manual or automatic transmission, and how varied your driving experience is.',
-          'Two-hour weekly lessons often build continuity better than occasional one-hour lessons, but the right pattern depends on concentration, budget, and instructor availability.',
-        ],
-        items: [
-          {
-            title: 'Private practice',
-            body: 'Can help if it is safe, legal, and reinforces good habits taught by your instructor.',
-          },
-          {
-            title: 'Instructor fit',
-            body: 'A good instructor gives clear feedback and adapts lessons to your weak spots.',
-            href: '/guides/how-to-find-a-driving-instructor',
-          },
-          {
-            title: 'Test timing',
-            body: 'Booking too early can create pressure; booking too late can drag out cost. Use your instructor\'s readiness view.',
-            href: '/guides/how-to-book-driving-test',
-          },
-        ],
-      },
-      {
-        heading: 'How to tell you are getting close',
-        body: [
-          'You should be able to handle junctions, roundabouts, mirrors, signals, speed choice, meeting traffic, parking, and independent driving without repeated instructor prompts.',
-          'Newdryve is designed to make that progress visible so the test decision is based on readiness rather than hope.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Can I pass after 20 hours?',
-        a: 'Some learners can, especially with strong private practice, but it is not a safe assumption. Let consistent independent driving decide.',
-      },
-      {
-        q: 'Do automatic learners need fewer lessons?',
-        a: 'Some do because there is less clutch and gear work, but road judgement still takes time. Automatic is not a shortcut around learning to drive safely.',
-      },
-      {
-        q: 'When should I book my practical test?',
-        a: 'Book when your instructor believes you have a realistic path to being test-ready by the date, while allowing for local waiting times.',
-      },
-    ],
-    related: [
-      'guides/driving-lesson-cost',
-      'guides/how-to-book-driving-test',
-      'guides/manual-vs-automatic',
-      'driving-lessons/norwich',
-    ],
-    sources: [sources.dvsaReady, sources.govLearning],
-  },
-  {
-    slug: 'guides/how-to-book-driving-test',
-    title: 'How to Book Your Driving Test | Newdryve Guide',
-    description:
-      'How to book a UK practical driving test, what you need, how to choose a Norwich test centre, and how to avoid unofficial booking traps.',
-    h1: 'How to book your driving test',
-    kicker: 'Practical test booking',
-    summary:
-      'Book through GOV.UK, have the right details ready, choose a centre you can prepare for, and avoid paying unnecessary third-party booking fees.',
-    lastReviewed: '11 August 2026',
-    schemaKind: 'Article',
-    quickFacts: [
-      { label: 'Book through', value: 'GOV.UK practical driving test service' },
-      { label: 'You need', value: 'Driving licence number, theory pass, and payment card' },
-      { label: 'Car practical fee', value: '\u00a362 weekday or \u00a375 evening/weekend/bank holiday' },
-      { label: 'Norwich car-test choice', value: 'Usually Peachman Way' },
-    ],
-    sections: [
-      {
-        heading: 'Before you book',
-        body: [
-          'You need to have passed the theory test before booking a car practical test. You will also need your UK driving licence number and a payment method.',
-          'Talk to your instructor before booking. They need to know the date, the centre, whether their car is available, and whether your current progress makes the date realistic.',
-        ],
-      },
-      {
-        heading: 'Choosing a test centre',
-        body: [
-          'For Norwich learners, standard car tests are generally taken at Peachman Way. Jupiter Road, north of the city, mainly handles lorry and bus practical tests. Nearby regional centres can be relevant for some Norfolk learners, but switching centre can mean a different preparation plan.',
-          'Use availability as one factor, not the whole decision. A centre with a sooner date can cost more in extra lessons or lower your pass chance if the road context is unfamiliar.',
-        ],
-        items: [
-          {
-            title: 'Compare Norwich centres',
-            body: 'Use the test-centre hub to compare local and regional options.',
-            href: '/test-centres',
-          },
-          {
-            title: 'Check waiting-time pressure',
-            body: 'Understand why slots move and how cancellations work before chasing dates.',
-            href: '/guides/driving-test-waiting-times',
-          },
-          {
-            title: 'Confirm readiness',
-            body: 'Use your lessons and instructor feedback to decide whether the date is realistic.',
-            href: '/guides/how-many-lessons-to-pass',
-          },
-        ],
-      },
-      {
-        heading: 'Avoid booking traps',
-        body: [
-          'Use the official GOV.UK booking service where possible. Third-party sites may charge extra, may not show the same information clearly, or may create avoidable confusion around cancellations.',
-          'If you need to change a test, use the official guidance and make sure your instructor can still attend. Never assume your instructor is free just because the booking system shows a test slot.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Can my instructor book my driving test for me?',
-        a: 'Some instructors help learners with the process, but you should still understand the centre, date, fee, and official confirmation.',
-      },
-      {
-        q: 'What if I lost my theory test certificate number?',
-        a: 'GOV.UK has a service to find your theory test pass certificate number.',
-      },
-      {
-        q: 'Should I book before I am ready?',
-        a: 'Only if your instructor agrees there is enough time to become test-ready by that date. Booking too early can waste money and add pressure.',
-      },
-    ],
-    related: [
-      'test-centres',
-      'guides/driving-test-waiting-times',
-      'guides/how-many-lessons-to-pass',
-      'driving-lessons/norwich',
-    ],
-    sources: [sources.govBookTest, sources.govFees, sources.govTheory],
   },
   {
     slug: 'guides/manual-vs-automatic',
@@ -1326,88 +987,10 @@ export const seoPages: readonly SeoPage[] = [
     ],
     sources: [sources.govAdi, sources.govApprovedInstructor],
   },
-  {
-    slug: 'guides/driving-test-waiting-times',
-    title: 'Driving Test Waiting Times Explained | Newdryve',
-    description:
-      'Understand UK driving test waiting times, why practical test slots can be scarce, how cancellations work, and how Norwich learners should plan.',
-    h1: 'Driving test waiting times explained',
-    kicker: 'Waiting-time guide',
-    summary:
-      'Driving test waiting times move as learners book, cancel, and rebook. This guide explains how to use waiting-time data without making bad test-centre decisions.',
-    lastReviewed: '11 August 2026',
-    updatedNote:
-      'GOV.UK publishes waiting-time datasets periodically. Live availability still comes from the official booking service.',
-    schemaKind: 'Article',
-    quickFacts: [
-      { label: 'Live slots', value: 'Check the official GOV.UK booking service' },
-      { label: 'Published data', value: 'GOV.UK waiting-time datasets are periodic, not live' },
-      { label: 'Common cause', value: 'Demand, cancellations, examiner capacity, and local backlog' },
-      { label: 'Best response', value: 'Keep preparing and book a centre you can genuinely handle' },
-    ],
-    sections: [
-      {
-        heading: 'Why there can be a wait',
-        body: [
-          'Practical driving tests depend on examiner capacity, test-centre availability, learner demand, cancellations, and local disruption. A backlog in one area can push learners to nearby centres, which then affects those centres too.',
-          'The post-COVID backlog changed learner expectations across the UK. Even when availability improves nationally, individual centres can still feel tight because local demand changes week by week.',
-        ],
-      },
-      {
-        heading: 'How to use cancellations sensibly',
-        body: [
-          'Cancellation slots can help, but they are useful only if you, your instructor, and the car are available and you are test-ready. A short-notice slot can be a gift or a bad decision.',
-          'Before taking a cancellation, check the centre, date, time, travel plan, instructor availability, and whether the route context is one you have prepared for.',
-        ],
-        items: [
-          {
-            title: 'Do not chase every centre',
-            body: 'A random earlier slot can mean unfamiliar roads and extra lessons.',
-            href: '/test-centres',
-          },
-          {
-            title: 'Keep lessons consistent',
-            body: 'Waiting time is easier to manage if your skills continue improving while you wait.',
-            href: '/guides/how-many-lessons-to-pass',
-          },
-          {
-            title: 'Book officially',
-            body: 'Use GOV.UK and avoid paying unnecessary third-party fees.',
-            href: '/guides/how-to-book-driving-test',
-          },
-        ],
-      },
-      {
-        heading: 'Norwich learner context',
-        body: [
-          'Norwich learners usually plan around Peachman Way for standard car tests, since Jupiter Road primarily handles lorry and bus practical tests. Nearby centres such as King\'s Lynn, Lowestoft, and Bury St Edmunds may appear in wider searches, but each needs a realistic preparation plan.',
-          'If you are using Newdryve, choose instructors with availability that helps you keep steady lesson momentum while you wait for the right test date.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Are driving test waiting times live?',
-        a: 'Published datasets are not live. The GOV.UK booking service is the place to check live availability.',
-      },
-      {
-        q: 'Should I use a cancellation app?',
-        a: 'Only carefully. Make sure any slot you accept works for your instructor, car, centre, and readiness level.',
-      },
-      {
-        q: 'Does a longer wait mean I should stop lessons?',
-        a: 'Usually no. You may reduce frequency, but stopping completely can make you rusty and increase total cost later.',
-      },
-    ],
-    related: [
-      'guides/how-to-book-driving-test',
-      'test-centres',
-      'driving-lessons/norwich',
-      'guides/how-many-lessons-to-pass',
-    ],
-    sources: [sources.govWaitData, sources.govBookTest],
-  },
 ];
+
+/* The Norwich test-centre pages and the learner guides live in learner-guides.ts. */
+export const seoPages: readonly SeoPage[] = [...basePages, ...NORWICH_TEST_CENTRES, ...LEARNER_GUIDES];
 
 export const seoPageMap = new Map(seoPages.map((page) => [page.slug, page]));
 

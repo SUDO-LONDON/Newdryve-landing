@@ -1,7 +1,10 @@
 import { SITE_URL, BRAND, PRICING, APP } from '../config/site';
 
-/** A question and its plain-text answer. `id` makes the question linkable (`/faq#<id>`). */
-export type FaqItem = { q: string; a: string; id?: string };
+/**
+ * A question and its plain-text answer. `id` makes the question linkable
+ * (`/faq#<id>`); `more` links to the guide that answers it in full.
+ */
+export type FaqItem = { q: string; a: string; id?: string; more?: { href: string; label: string } };
 
 export const organizationSchema = {
   '@context': 'https://schema.org',
@@ -67,7 +70,7 @@ export const instructorAppSchema = {
   url: `${SITE_URL}/instructors`,
   publisher: { '@id': `${SITE_URL}#organization` },
   description:
-    'The all-in-one app for driving instructors: diary and availability, existing pupils, progress mapped to the DVSA test, card, cash and bank-transfer payments, earnings, receipt scanning and PDF and CSV accountant exports, plus new learners from the Newdryve marketplace. A 50% cancellation fee applies automatically when a learner cancels within 24 hours, and the full lesson price within 30 minutes. Newdryve takes 0% commission.',
+    'The all-in-one app for driving instructors: diary and availability, existing pupils, progress mapped to the DVSA test, card, cash and bank-transfer payments, earnings, receipt scanning and PDF and CSV accountant exports, plus new learners from the Newdryve marketplace. Late cancellations are charged automatically under the instructor’s own policy: by default 50% within 24 hours, and always the full lesson price within 30 minutes. Newdryve takes 0% commission.',
   offers: {
     '@type': 'Offer',
     price: '29.00',

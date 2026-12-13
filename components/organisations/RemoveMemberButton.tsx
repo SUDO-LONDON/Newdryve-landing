@@ -29,7 +29,7 @@ export default function RemoveMemberButton({
     const ok = window.confirm(
       `Remove ${instructorName} from ${organisationName}?\n\n` +
         "They leave the organisation and its listing, and the organisation stops charging them a fee. " +
-        "The organisation's admins are notified. They can rejoin later with the join code."
+        "The organisation's admins are notified. They cannot use the join code again until they are invited back: email hello@newdryve.com to arrange it."
     );
     if (!ok) return;
     setBusy(true);

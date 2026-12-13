@@ -22,7 +22,7 @@ const description =
 const FAQ_ITEMS: readonly FaqItem[] = [
   {
     q: 'Can I bring my existing pupils onto Newdryve?',
-    a: 'Yes. Send your pupils your own Newdryve link. Once they sign in it takes them straight to your profile, where they book their lessons with you. Pupils you have not moved over yet can still go in your diary: block out the time by hand. Payments, cancellation protection and progress tracking work once a pupil is on Newdryve.',
+    a: 'Yes. Ask them to download Newdryve and find you by name in Discover, then they book their lessons with you. Pupils you have not moved over yet go in your diary as private learners: their lessons block your time, and you can keep notes and progress for them. Card payments and cancellation protection work once a pupil books through Newdryve.',
   },
   {
     q: 'Can Newdryve replace TotalDrive or another driving instructor app?',
@@ -30,7 +30,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     q: 'Do my pupils need the app?',
-    a: 'To use payments, cancellation protection and progress tracking, yes: they download Newdryve and sign in with your link. Until then you can keep them in your diary by blocking out their lesson times.',
+    a: 'To pay through Newdryve and be covered by your cancellation policy, yes: they download Newdryve and book you. Until then you can keep them in your diary as private learners and send each one a private link to a page with their lessons, hours left and progress.',
   },
   {
     q: 'Can I give my figures to my accountant?',
@@ -46,7 +46,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     q: 'How does the late cancellation charge actually work?',
-    a: 'Every learner must keep a valid card saved to their account before they can book. Nothing is charged when they book. If the learner cancels within 24 hours of the lesson, a 50% cancellation fee is automatically charged through Stripe and sent to you, rising to the full lesson price within 30 minutes of the start. Newdryve takes no commission; Stripe’s standard processing fee applies.',
+    a: 'You choose the policy: how much notice learners must give, from 2 to 72 hours, and whether cancelling later costs nothing, half or the full price. The default is 24 hours and half price, and inside the last 30 minutes a learner always pays the full price. Every learner keeps a valid card saved before they can book and nothing is charged at booking; a fee is charged automatically through Stripe and paid to you. Newdryve takes no commission; Stripe’s standard processing fee applies.',
   },
   {
     q: 'Do I keep my own pricing?',
@@ -76,13 +76,13 @@ const SOLUTION = [
   {
     step: '02',
     title: 'Bring your pupils, get new ones',
-    body: 'Send your existing pupils your link and they book you directly. New learners searching in your area find your profile and book too, each with a card on file.',
+    body: 'Your existing pupils find you by name in the app and book you directly. New learners searching in your area find your profile and book too, each with a card on file.',
     accent: 'green' as const,
   },
   {
     step: '03',
     title: 'Teach, track and get paid',
-    body: `Record progress against the DVSA test, take card, cash or bank transfer, and let Newdryve charge late cancellations for you: ${PRICING.lateCancellationShare} within ${PRICING.lateCancellationWindow}, the full price within ${PRICING.finalCancellationWindow}.`,
+    body: `Record progress against the DVSA test, take card, cash or bank transfer, and let Newdryve charge late cancellations under the policy you choose: by default ${PRICING.lateCancellationShare} within ${PRICING.lateCancellationWindow}, the full price within ${PRICING.finalCancellationWindow}.`,
     accent: 'pink' as const,
   },
 ];
@@ -94,7 +94,7 @@ const SWITCH_STEPS = [
   },
   {
     title: 'We help move your pupils across',
-    body: 'Send your pupils your link and they land on your profile to book. We help you onboard them, and you can block out time for anyone not moved over yet.',
+    body: 'Your pupils find you by name in the app and book you. We help you onboard them, and anyone not moved over yet stays in your diary as a private learner.',
   },
   {
     title: 'Your diary carries on',
@@ -108,7 +108,7 @@ const PRICING_POINTS = [
   'Card, cash or bank transfer; Stripe fees only on card',
   'Earnings, receipt scanning, PDF and CSV exports',
   'New learners from the Newdryve marketplace',
-  `${PRICING.lateCancellationShare} fee within ${PRICING.lateCancellationWindow}, full price within ${PRICING.finalCancellationWindow}`,
+  `Your own cancellation policy, charged automatically`,
   'Help moving your existing pupils across',
   PRICING.cancelAnytime,
 ];
@@ -275,10 +275,10 @@ const jsonLd = [
             £<span data-calc="year">{gbp.format(calcYear)}</span>
           </p>
           <p class="mt-5 max-w-[26em] text-lg">
-            <strong>lost across a 48-week teaching year.</strong> Newdryve&rsquo;s
-            {PRICING.lateCancellationShare} late cancellation fee brings £<span data-calc="back"
+            <strong>lost across a 48-week teaching year.</strong> At the default
+            {PRICING.lateCancellationShare} late cancellation fee, £<span data-calc="back"
               >{gbp.format(calcBack)}</span
-            > of it back to you.
+            > of it comes back to you.
           </p>
         </div>
 
@@ -324,7 +324,7 @@ const jsonLd = [
             </dd>
           </div>
           <div class="flex items-baseline justify-between gap-6 py-3">
-            <dt>Recovered by Newdryve at {PRICING.lateCancellationShare}</dt>
+            <dt>Recovered at the default {PRICING.lateCancellationShare}</dt>
             <dd class="text-right font-semibold whitespace-nowrap tabular-nums">
               + £<span data-calc="back">{gbp.format(calcBack)}</span>
             </dd>

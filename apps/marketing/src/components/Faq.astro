@@ -30,7 +30,14 @@ const { items, openFirst = true, class: className = '' } = Astro.props;
             </svg>
           </span>
         </summary>
-        <p class="mb-6 max-w-[34em] text-[17px]">{item.a}</p>
+        <p class:list={['max-w-[34em] text-[17px]', item.more ? 'mb-3' : 'mb-6']}>{item.a}</p>
+        {
+          item.more && (
+            <a href={item.more.href} class="mb-6 inline-flex min-h-11 items-center font-semibold underline">
+              {item.more.label}
+            </a>
+          )
+        }
       </details>
     ))
   }

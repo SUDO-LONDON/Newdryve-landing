@@ -29,7 +29,7 @@ import {
   type SeoPage,
 } from '../content/seo-pages';
 import { SITE_URL } from '../config/site';
-import { breadcrumbSchema, organizationSchema, websiteSchema } from '../lib/schema';
+import { breadcrumbSchema, faqSchema, organizationSchema, websiteSchema } from '../lib/schema';
 
 export function getStaticPaths() {
   return seoPages.map((page) => ({
@@ -56,6 +56,7 @@ const townName = isTownWaitlistPage ? page.h1.replace('Driving lessons in ', '')
 const breadcrumbTrail = [
   { name: 'Home', path: '/' },
   ...(isTestCentreChild ? [{ name: 'Test centres', path: '/test-centres' }] : []),
+  ...(page.slug.startsWith('guides/') ? [{ name: 'Guides', path: '/guides' }] : []),
   { name: page.h1, path },
 ];
 const decisionRule = page.quickFacts.find((fact) => fact.label === 'Decision rule');
@@ -70,28 +71,32 @@ const factByLabel = (label: string) => page.quickFacts.find((fact) => fact.label
 
 /*
  * The fact the card opens with. Test centres answer "can I take my car test
- * here?" first (Jupiter Road's data says car tests are generally directed to
- * Peachman Way); towns open with their honest coverage status.
+ * here?" first (a closed centre says so first); towns open with their honest
+ * coverage status.
  */
 const leadFact: Fact | undefined =
   kind === 'test-centre'
-    ? (factByLabel('Car tests') ?? factByLabel('Use case') ?? factByLabel('Norwich car-test centre'))
+    ? (factByLabel('Status') ??
+      factByLabel('Car tests') ??
+      factByLabel('Use case') ??
+      factByLabel('Norwich car-test centre'))
     : kind === 'town'
       ? factByLabel('Coverage status')
       : undefined;
 
 /*
  * Guides lead with their numbers. A figure is pulled out of the fact's own
- * value (never typed in here), and shown with the source the page already
- * cites for it plus the date the page was last checked.
+ * value (never typed in here), and shown with its source plus the date the
+ * page was last checked. A fact names its source in `source`; older pages
+ * map the fact's label to a source they already cite.
  */
-const figurePattern = /£\d+(?:\s+to\s+£\d+)?|\d+\s+hours/;
+const figurePattern =
+  /£\d+(?:\s+to\s+£\d+)?|\d+(?:\.\d+)?%|\d+\s+out\s+of\s+\d+|\d+(?:\.\d+)?(?:\s+to\s+\d+)?\s+(?:hours|minutes|weeks?|months|years|points)\b/;
 const figureSourceLabels: Record<string, string> = {
   'Common hourly range': 'RAC: Cost of learning to drive',
   'Official practical test fee': 'GOV.UK: Driving test costs',
   'Theory test fee': 'GOV.UK: Driving test costs',
   'Car practical fee': 'GOV.UK: Driving test costs',
-  'Common benchmark': 'Ready to Pass: How long it takes to learn',
 };
 
 function figureFor(fact: Fact) {
@@ -101,6 +106,7 @@ function figureFor(fact: Fact) {
 }
 
 function sourceFor(fact: Fact): { label: string; href?: string } | null {
+  if (fact.source) return fact.source;
   const wanted = figureSourceLabels[fact.label];
   const cited = wanted ? page.sources.find((source) => source.label === wanted) : undefined;
   if (cited) return cited;
@@ -130,7 +136,7 @@ const norwichCentres = [
   },
   {
     name: 'Jupiter Road',
-    sub: 'NR6 6SS · Lorries, buses & large vehicles',
+    sub: 'Closed October 2026 · Tests moved to Peachman Way',
     href: '/test-centres/norwich-jupiter-road',
   },
 ];
@@ -155,6 +161,11 @@ const sectionHeading = 'nd-h3 text-[clamp(30px,3.4vw,44px)]';
 const checkIcon =
   '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 
+/* lastReviewed is written out ("13 December 2026"); articles also carry it as
+   an ISO date, which is what search engines read. */
+const reviewed = new Date(`${page.lastReviewed} 12:00 UTC`);
+const reviewedIso = Number.isNaN(reviewed.getTime()) ? undefined : reviewed.toISOString().slice(0, 10);
+
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': page.schemaKind,
@@ -166,12 +177,16 @@ const articleSchema = {
   inLanguage: 'en-GB',
   publisher: { '@id': `${SITE_URL}#organization` },
   mainEntityOfPage: canonical,
+  ...(page.schemaKind === 'Article' && reviewedIso
+    ? { dateModified: reviewedIso, author: { '@id': `${SITE_URL}#organization` } }
+    : {}),
 };
 
 const jsonLd = [
   organizationSchema,
   websiteSchema,
   articleSchema,
+  ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
   breadcrumbSchema(breadcrumbTrail),
 ];
 ---
@@ -244,7 +259,7 @@ const jsonLd = [
                     viewBox="0 0 320 190"
                     fill="none"
                     role="img"
-                    aria-label="Illustrative map of Norwich showing Peachman Way as the car test centre and Jupiter Road for lorry and bus tests"
+                    aria-label="Illustrative map of Norwich showing Peachman Way, where Norwich driving tests are taken, and the closed Jupiter Road centre"
                     class="block h-auto w-full"
                   >
                     <rect width="320" height="190" rx="16" class="fill-paper" />
@@ -281,7 +296,7 @@ const jsonLd = [
                       font-size="8.5"
                       class="fill-forest-soft"
                     >
-                      car tests
+                      all Norwich tests
                     </text>
                     <rect x="86" y="26" width="7" height="7" rx="2" class="fill-pink-ink" />
                     <text
@@ -301,7 +316,7 @@ const jsonLd = [
                       font-size="8.5"
                       class="fill-forest-soft"
                     >
-                      lorries & buses
+                      closed Oct 2026
                     </text>
                     <path
                       d="M150 42 q-12 10 -4 18"
@@ -354,7 +369,8 @@ const jsonLd = [
               {
                 cardFacts.map((fact) => {
                   const figure = figureFor(fact);
-                  const source = figure ? sourceFor(fact) : null;
+                  // A named source is always shown; a mapped one only beside a figure.
+                  const source = fact.source ?? (figure ? sourceFor(fact) : null);
                   const areas = areasFor(fact);
                   return (
                     <div class="border-t-2 border-dashed border-forest px-6 py-4 sm:px-7">

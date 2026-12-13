@@ -1,0 +1,165 @@
+---
+/**
+ * /guides: every learner guide, grouped by stage (getting started, the tests,
+ * testing in Norwich, students and new drivers). The groups are in
+ * src/content/learner-guides.ts; any guide in no group is listed under "more
+ * guides", so a new guide is never left off this page.
+ *
+ * Built like the FAQ: the mint hero, then the groups alternating paper and
+ * chip, then the pink band.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Scallop from '../components/Scallop.astro';
+import GetAppButton from '../components/GetAppButton.astro';
+import { SITE_URL } from '../config/site';
+import { GUIDE_GROUPS } from '../content/learner-guides';
+import { pagePath, seoPageMap, seoPages, type SeoPage } from '../content/seo-pages';
+import { organizationSchema, websiteSchema, breadcrumbSchema } from '../lib/schema';
+
+const title = 'Learner Driver Guides for Norwich and the UK | Newdryve';
+const description =
+  'Guides for learner drivers: provisional licences, lessons, the theory test, booking under the 2026 rules, what happens on the driving test, and the Norwich Peachman Way test centre.';
+
+const grouped = new Set(GUIDE_GROUPS.flatMap((group) => group.slugs));
+const groups: { id: string; title: string; intro: string; pages: SeoPage[] }[] = [
+  ...GUIDE_GROUPS.map((group) => ({
+    id: group.id,
+    title: group.title,
+    intro: group.intro,
+    pages: group.slugs
+      .map((slug) => seoPageMap.get(slug))
+      .filter((page): page is SeoPage => Boolean(page)),
+  })),
+  {
+    id: 'more',
+    title: 'more guides',
+    intro: 'Everything else we have written for learners.',
+    pages: seoPages.filter((page) => page.slug.startsWith('guides/') && !grouped.has(page.slug)),
+  },
+].filter((group) => group.pages.length > 0);
+
+const guideCount = new Set(groups.flatMap((group) => group.pages.map((page) => page.slug))).size;
+
+const collectionSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${SITE_URL}/guides#collection`,
+  url: `${SITE_URL}/guides`,
+  name: 'Learner driver guides',
+  description,
+  inLanguage: 'en-GB',
+  publisher: { '@id': `${SITE_URL}#organization` },
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: groups
+      .flatMap((group) => group.pages)
+      .map((page, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: new URL(pagePath(page), SITE_URL).href,
+        name: page.h1,
+      })),
+  },
+};
+
+const jsonLd = [
+  organizationSchema,
+  websiteSchema,
+  collectionSchema,
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Guides', path: '/guides' },
+  ]),
+];
+
+const BANDS = ['paper', 'chip'] as const;
+const bandFor = (index: number) => BANDS[index % BANDS.length];
+const bandAbove = (index: number) => (index === 0 ? 'mint' : bandFor(index - 1));
+const lastBand = bandFor(groups.length - 1);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path="/guides"
+  jsonLd={jsonLd}
+  audience="learner"
+  footerEdge="pink"
+>
+  <!-- HERO: mint, continuing the header band -->
+  <section class="bg-mint">
+    <div class="nd-container pt-12 pb-14 md:pt-[72px] md:pb-20">
+      <p class="nd-hand ml-1.5">{guideCount} guides, every fact sourced</p>
+      <h1 class="nd-h1 mt-4 max-w-[15em]">guides for <span class="nd-highlight">learner drivers</span></h1>
+      <p class="nd-lede mt-7 max-w-[36em]">
+        Your licence, lessons, the theory and practical tests, and testing in Norwich. Every figure
+        comes from GOV.UK or DVSA, and each guide lists its sources and the date we last checked it.
+      </p>
+
+      <nav aria-label="Sections of this page" class="mt-9">
+        <ul class="flex flex-wrap gap-2.5">
+          {
+            groups.map((group) => (
+              <li>
+                <a
+                  href={`#${group.id}`}
+                  class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
+                >
+                  {group.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  {
+    groups.map((group, index) => (
+      <section
+        id={group.id}
+        aria-labelledby={`${group.id}-title`}
+        class:list={[bandFor(index) === 'chip' ? 'bg-chip' : 'bg-paper']}
+      >
+        <Scallop color={bandAbove(index)} />
+        <div class="nd-container py-14 md:py-20">
+          <h2 id={`${group.id}-title`} class="nd-h2">
+            {group.title}
+          </h2>
+          <p class="mt-4 max-w-[34em] text-lg">{group.intro}</p>
+          <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {group.pages.map((page) => (
+              <li>
+                <a
+                  href={pagePath(page)}
+                  class="nd-card flex h-full flex-col gap-2 p-6 no-underline transition-transform hover:shadow-[0_5px_0_var(--forest)] motion-safe:hover:-translate-y-0.5"
+                >
+                  <span class="nd-small-label text-forest-soft">{page.kicker}</span>
+                  <span class="nd-h4">{page.h1}</span>
+                  <span class="mt-auto pt-2 text-[15px] text-forest-soft">Reviewed {page.lastReviewed}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ))
+  }
+
+  <!-- Pink band -->
+  <section class="bg-pink" aria-labelledby="guides-cta-title">
+    <Scallop color={lastBand} />
+    <div class="nd-container nd-section flex flex-col items-center text-center">
+      <h2 id="guides-cta-title" class="nd-h2 max-w-[14em]">ready for your first lesson?</h2>
+      <p class="nd-lede mt-6 max-w-[30em]">
+        Find an instructor in Norwich, see their real availability and price, and book. Newdryve is
+        free for learners.
+      </p>
+      <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+        <GetAppButton class="nd-btn nd-btn-lg">Get the app</GetAppButton>
+        <a href="/faq#learning-to-drive" class="nd-btn-secondary nd-btn-lg">Learner questions</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

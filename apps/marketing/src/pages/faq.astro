@@ -18,9 +18,9 @@ import { BRAND } from '../config/site';
 import { FAQ_AUDIENCES, ALL_FAQ_ITEMS, FAQ_COUNT } from '../content/faq';
 import { organizationSchema, websiteSchema, breadcrumbSchema, faqSchema } from '../lib/schema';
 
-const title = 'Newdryve FAQ: Learners, Instructors and Driving Schools | Newdryve';
+const title = 'Newdryve FAQ: Learning to Drive, Instructors and Driving Schools | Newdryve';
 const description =
-  'Answers about Newdryve for learner drivers, independent driving instructors, instructors at a driving school and the schools themselves: booking, payments, cancellations, payouts, progress and your account.';
+  'Answers for learner drivers, independent driving instructors, instructors at a driving school and the schools themselves: booking, payments, cancellations and payouts, plus licences, the theory and driving tests, and testing in Norwich.';
 
 const jsonLd = [
   organizationSchema,
@@ -57,7 +57,8 @@ const lastBand = bandFor(FAQ_AUDIENCES.length - 1);
       </h1>
       <p class="nd-lede mt-7 max-w-[36em]">
         Whether you are learning to drive, teaching on your own or teaching for a driving school,
-        start with your section below. Every answer describes how the app works today.
+        start with your section below. Answers about Newdryve describe how the app works today, and
+        answers about licences and tests come from GOV.UK and DVSA.
       </p>
 
       <div data-faq-search hidden class="mt-9 max-w-[36em]">

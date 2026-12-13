@@ -2,10 +2,11 @@
  * What the instructor app does, as stated on /instructors and
  * /instructors/features. One list so the two pages can never disagree.
  *
- * Every line here was confirmed by the founder (October 2026). Do not add a
- * feature that is not live in the App Store and Google Play builds: calendar
- * sync and lesson blocks are NOT available yet, and the app does not file tax
- * returns.
+ * Every line here was confirmed by the founder (October 2026) and checked
+ * against app version 1.2.0 (App Store, December 2026), which added calendar
+ * sync. Do not add a feature that is not live in the App Store and Google Play
+ * builds. There is no personal invite link for an independent instructor:
+ * pupils find them by name in Discover. The app does not file tax returns.
  */
 
 import { PRICING } from '../config/site';
@@ -34,19 +35,20 @@ export const INSTRUCTOR_FEATURES: readonly InstructorFeature[] = [
       'Move or cancel lessons',
       'A full week view of every lesson',
       'Block out time for pupils you have not moved onto the app yet',
+      'Calendar sync to Google Calendar, Apple Calendar or Outlook',
     ],
   },
   {
     id: 'pupils',
     title: 'Your existing pupils',
-    summary: 'Send your pupils your link. They sign in, land on your profile and book you.',
+    summary: 'Your pupils find you by name in the app and book you. Anyone not moved over stays in your diary.',
     detail: [
-      'You do not have to start again. Send your pupils your own Newdryve link: once they sign in, it takes them straight to your profile, where they book their lessons with you.',
+      'You do not have to start again. Your pupils download Newdryve, find you by name in Discover and book their lessons with you. Until they do, keep them in your diary as private learners.',
       'Once a pupil is on Newdryve, their lessons, payments, cancellation protection and progress all live in one place.',
     ],
     points: [
-      'Your own link to share with the pupils you already teach',
-      'Pupils land on your profile and book with you directly',
+      'Pupils find you by name and book you directly',
+      'Private learners in your diary until they move across',
       'Lesson history and notes kept with each pupil',
     ],
   },
@@ -81,13 +83,13 @@ export const INSTRUCTOR_FEATURES: readonly InstructorFeature[] = [
   {
     id: 'cancellations',
     title: 'Cancellation protection',
-    summary: `A ${PRICING.lateCancellationShare} fee inside ${PRICING.lateCancellationWindow}, the full price inside ${PRICING.finalCancellationWindow}. Charged automatically.`,
+    summary: `Your own policy, charged automatically: by default ${PRICING.lateCancellationShare} inside ${PRICING.lateCancellationWindow}, the full price inside ${PRICING.finalCancellationWindow}.`,
     detail: [
-      `Learners cannot book without a valid card saved. If one cancels within ${PRICING.lateCancellationWindow} of the lesson, a ${PRICING.lateCancellationShare} cancellation fee is charged automatically and paid to you, rising to the full lesson price within ${PRICING.finalCancellationWindow} of the start. No awkward conversations and no chasing.`,
+      `Learners cannot book without a valid card saved. You choose how much notice they must give, from ${PRICING.cancellationNoticeRange}, and whether cancelling later costs nothing, half or the full price; the default is ${PRICING.lateCancellationShare} inside ${PRICING.lateCancellationWindow}. Inside the last ${PRICING.finalCancellationWindow} it is always the full price. The fee is charged automatically and paid to you. No awkward conversations and no chasing.`,
     ],
     points: [
       'A saved card on every booking',
-      `${PRICING.lateCancellationShare} fee within ${PRICING.lateCancellationWindow}, full price within ${PRICING.finalCancellationWindow}`,
+      `Your notice period, from ${PRICING.cancellationNoticeRange}, and your late fee`,
       'Paid to you; Newdryve takes nothing from it',
     ],
   },

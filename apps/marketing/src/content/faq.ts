@@ -7,6 +7,11 @@
  * switched on per school or per account by Newdryve (school listings, the
  * WhatsApp diary), the answer says so rather than promising it to everyone.
  *
+ * The "learning to drive" questions are different: they are general questions
+ * learners ask about licences, lessons and tests, answered from GOV.UK and DVSA
+ * (checked 13 December 2026). Each links to the guide that answers it in full
+ * and lists the sources; when a rule or a figure changes, change both.
+ *
  * When the app changes, change the answer here; the page, the search and the
  * FAQPage structured data all read from this list.
  */
@@ -14,7 +19,10 @@
 import type { FaqItem } from '../lib/schema';
 import { BRAND, PRICING } from '../config/site';
 
-type Question = { q: string; a: string };
+type Question = { q: string; a: string; more?: FaqItem['more'] };
+
+/** A link to the guide that answers a question in full. */
+const guide = (slug: string, label: string): FaqItem['more'] => ({ href: `/${slug}`, label });
 
 export type FaqGroup = {
   id: string;
@@ -352,6 +360,212 @@ const LEARNERS: Draft = {
         {
           q: 'What notifications will I get?',
           a: 'Reminders 24 hours and 1 hour before each lesson, updates on your requests and reschedules, when your instructor is on their way, charges and new messages. Lesson changes and charges are always texted to you. You can turn other texts and push notifications on or off in Account, Notification settings.',
+        },
+      ],
+    },
+  ],
+};
+
+const LEARNING_TO_DRIVE: Draft = {
+  id: 'learning-to-drive',
+  title: 'learning to drive',
+  nav: 'Learning to drive',
+  intro:
+    'General questions about licences, lessons, the theory and practical tests and testing in Norwich, answered from GOV.UK and DVSA. Each links to a full guide with its sources.',
+  groups: [
+    {
+      id: 'licence',
+      title: 'Your licence and practice',
+      items: [
+        {
+          q: 'How old do you have to be to learn to drive?',
+          a: 'You can apply for a provisional licence at 15 years and 9 months, and drive a car from 17. If you get the enhanced rate of the PIP mobility component, you can drive from 16.',
+          more: guide('guides/provisional-driving-licence', 'Getting your provisional licence'),
+        },
+        {
+          q: 'How much is a provisional driving licence?',
+          a: '£34 online or £43 by post. If you apply online it should arrive within a week.',
+          more: guide('guides/provisional-driving-licence', 'Getting your provisional licence'),
+        },
+        {
+          q: 'Who can supervise a learner driver?',
+          a: 'Someone aged 21 or over, qualified to drive that type of car, who has held a full licence for 3 years. They cannot be paid for it, not even fuel money, unless they are an approved driving instructor.',
+          more: guide('guides/practising-with-family-and-friends', 'Practising with family or friends'),
+        },
+        {
+          q: 'Can learner drivers drive on the motorway?',
+          a: 'Only with an approved driving instructor in a car with dual controls. Never with family or friends.',
+          more: guide('guides/practising-with-family-and-friends', 'Practising with family or friends'),
+        },
+        {
+          q: 'Can learner drivers drive at night?',
+          a: 'Yes, at any time of day or night, as long as someone who meets the supervisor rules is with you.',
+          more: guide('guides/practising-with-family-and-friends', 'Practising with family or friends'),
+        },
+        {
+          q: 'Can I drive in the UK on a licence from another country?',
+          a: 'With a licence from outside the EU and EEA, usually for 12 months after you become resident. After that you exchange it, if your country is on the designated list, or take the GB tests.',
+          more: guide('guides/driving-in-the-uk-on-a-foreign-licence', 'Driving on a foreign licence'),
+        },
+      ],
+    },
+    {
+      id: 'lessons',
+      title: 'Lessons',
+      items: [
+        {
+          q: 'How many driving lessons do I need?',
+          a: 'There is no set number. Studies cited by the Department for Transport found learners averaged 37 to 52 hours with an instructor, plus 13 to 20 hours of private practice.',
+          more: guide('guides/how-many-lessons-to-pass', 'How many lessons you need'),
+        },
+        {
+          q: 'How much do driving lessons cost?',
+          a: `Instructors set their own prices; RAC guidance puts many UK lessons between the mid-£30s and mid-£40s an hour. On ${BRAND.name} you see each instructor’s price before you book, and pay no booking fee.`,
+          more: guide('guides/driving-lesson-cost', 'What lessons cost'),
+        },
+        {
+          q: 'Should I learn in a manual or an automatic?',
+          a: 'It depends on the cars you will drive. If you pass in an automatic, you can only drive automatics; a manual pass lets you drive both.',
+          more: guide('guides/manual-vs-automatic', 'Manual or automatic'),
+        },
+        {
+          q: 'Can I start lessons before my theory test?',
+          a: 'Yes. You need a provisional licence to start lessons. You only need the theory pass to book your practical test.',
+          more: guide('guides/theory-test', 'The theory test'),
+        },
+        {
+          q: 'Can I learn to drive while I am a student in Norwich?',
+          a: 'Yes. Lessons, the theory test (on Surrey Street) and the practical test (at Peachman Way) can all be taken in Norwich.',
+          more: guide('guides/learning-to-drive-as-a-student-in-norwich', 'Learning to drive as a student'),
+        },
+      ],
+    },
+    {
+      id: 'theory',
+      title: 'The theory test',
+      items: [
+        {
+          q: 'How many questions are on the theory test?',
+          a: '50 multiple-choice questions in 57 minutes, with a pass mark of 43. Then 14 hazard perception clips, with a pass mark of 44 out of 75. You must pass both parts.',
+          more: guide('guides/theory-test', 'The theory test'),
+        },
+        {
+          q: 'How much is the theory test?',
+          a: '£23 for a car theory test, booked on GOV.UK.',
+          more: guide('guides/theory-test', 'The theory test'),
+        },
+        {
+          q: 'How long does a theory test pass last?',
+          a: '2 years. If you have not passed your practical test by then, you take the theory test again.',
+          more: guide('guides/theory-test', 'The theory test'),
+        },
+        {
+          q: 'Where is the theory test centre in Norwich?',
+          a: 'First Floor, 25–27 Surrey Street, Norwich NR1 3NX. Check the address on your booking confirmation.',
+          more: guide('guides/theory-test', 'The theory test'),
+        },
+      ],
+    },
+    {
+      id: 'practical',
+      title: 'The practical test',
+      items: [
+        {
+          q: 'How much is the driving test?',
+          a: '£62 on a weekday, or £75 on an evening (from 4:30pm), weekend or bank holiday.',
+          more: guide('guides/how-to-book-driving-test', 'Booking your test'),
+        },
+        {
+          q: 'Can my instructor book my driving test?',
+          a: 'No. Since 12 May 2026 only the learner can book or manage their own test, and it is against the law for anyone else to book it for you.',
+          more: guide('guides/how-to-book-driving-test', 'Booking your test'),
+        },
+        {
+          q: 'How many times can I change my driving test?',
+          a: 'Twice per booking, since 31 March 2026, and you need to give 10 full working days’ notice or you lose the fee.',
+          more: guide('guides/how-to-book-driving-test', 'Booking your test'),
+        },
+        {
+          q: 'Are driving test cancellation apps allowed?',
+          a: 'No. Cancellation-finder apps and bots have not been allowed since 12 May 2026. Look for earlier dates yourself on GOV.UK.',
+          more: guide('guides/driving-test-waiting-times', 'Driving test waiting times'),
+        },
+        {
+          q: 'How long is the driving test?',
+          a: 'About 35 minutes, since the changes on 24 November 2025, including 20 to 35 minutes of independent driving.',
+          more: guide('guides/what-happens-on-the-driving-test', 'What happens on the test'),
+        },
+        {
+          q: 'How many minors can you get and still pass?',
+          a: '15. A 16th driving fault, or any serious or dangerous fault, is a fail.',
+          more: guide('guides/why-people-fail-the-driving-test', 'Why people fail'),
+        },
+        {
+          q: 'What are the show me, tell me questions?',
+          a: 'Vehicle safety questions: one “tell me” before you drive and one “show me” while you drive, from a list of 21. Getting one or both wrong is 1 driving fault.',
+          more: guide('guides/show-me-tell-me-questions', 'All 21 show me, tell me questions'),
+        },
+        {
+          q: 'What do I need to take to my driving test?',
+          a: 'Your UK driving licence and a car that meets the rules. If you forget your licence, the test is cancelled and you do not get your money back.',
+          more: guide('guides/driving-test-day-checklist', 'Test day checklist'),
+        },
+        {
+          q: 'How soon can I retake my driving test after failing?',
+          a: 'The new test must be at least 10 working days after the one you failed. You can book it straight away.',
+          more: guide('guides/failed-driving-test-what-next', 'If you fail your test'),
+        },
+      ],
+    },
+    {
+      id: 'norwich',
+      title: 'Testing in Norwich',
+      items: [
+        {
+          q: 'Where is the driving test centre in Norwich?',
+          a: 'Peachman Way, Broadland Business Park, Norwich NR7 0WE. The Jupiter Road centre in Hellesdon closed on 31 October 2026.',
+          more: guide('test-centres/norwich-peachman-way', 'Norwich Peachman Way test centre'),
+        },
+        {
+          q: 'What is the pass rate at Norwich driving test centre?',
+          a: '61.7% at Peachman Way from April 2025 to March 2026, against 50.0% across Great Britain, according to DVSA.',
+          more: guide('guides/norwich-driving-test-pass-rate', 'Norwich pass rate'),
+        },
+        {
+          q: 'How long is the wait for a driving test in Norwich?',
+          a: 'The median wait at Peachman Way was 10.7 weeks from booking to test in November 2026, according to DVSA.',
+          more: guide('guides/driving-test-waiting-times', 'Driving test waiting times'),
+        },
+        {
+          q: 'Can I move my Norwich test to another centre?',
+          a: 'Only to Lowestoft, Bury St Edmunds or King’s Lynn, the 3 centres nearest Peachman Way, or back to the centre you first booked.',
+          more: guide('guides/how-to-book-driving-test', 'Booking your test'),
+        },
+        {
+          q: 'Are there official Norwich driving test routes?',
+          a: 'No. DVSA stopped publishing test routes in 2010, and route lists online are unofficial.',
+          more: guide('guides/peachman-way-test-routes', 'What to practise for Peachman Way'),
+        },
+      ],
+    },
+    {
+      id: 'after',
+      title: 'After you pass',
+      items: [
+        {
+          q: 'Can I drive straight after passing my test?',
+          a: 'Yes, before your full licence arrives, as long as you have insurance that lets you drive without supervision.',
+          more: guide('guides/new-driver-rules', 'New driver rules'),
+        },
+        {
+          q: 'What happens if a new driver gets 6 points?',
+          a: 'If you reach 6 or more points within 2 years of passing, your licence is revoked and you have to retake both tests.',
+          more: guide('guides/new-driver-rules', 'New driver rules'),
+        },
+        {
+          q: 'Do I have to use P plates?',
+          a: 'No, they are optional.',
+          more: guide('guides/new-driver-rules', 'New driver rules'),
         },
       ],
     },
@@ -727,7 +941,7 @@ const SCHOOL_INSTRUCTORS: Draft = {
         },
         {
           q: 'What if my school removes me?',
-          a: 'You stay on Newdryve with your account and lessons, but you cannot rejoin that school with its code until the school invites you back.',
+          a: 'You stay on Newdryve with your account and lessons, but you cannot use that school’s code again until you are invited back.',
         },
         {
           q: 'What happens to my lessons when I leave?',
@@ -760,8 +974,8 @@ const SCHOOL_INSTRUCTORS: Draft = {
           a: 'That is your choice. Where the school is listed, learners see the school; turn on Show me by name on the school’s listing if you also want to appear by name. It is off when you join, and you still get matched bookings either way.',
         },
         {
-          q: 'Can I record blocks of hours I sell?',
-          a: 'No, that is for independent instructors. In a school, blocks of hours are the school’s packages.',
+          q: 'Can I sell my own blocks of hours?',
+          a: 'Yes. Hours a learner bought from your school are used first, with any of its instructors. Once those run out, you can record hours you sold the learner yourself; they are for your lessons only, and the school cannot move those lessons to a colleague.',
         },
       ],
     },
@@ -913,7 +1127,7 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'How do we remove an instructor or pause their seat?',
-          a: 'From the portal. Removing an instructor ends your access to their data straight away, and they cannot rejoin with your code until you invite them back. Pausing a seat lasts one calendar month and ends by itself.',
+          a: 'From the portal. Removing an instructor ends your access to their data straight away, and they cannot use your code again until they are invited back: email hello@newdryve.com to arrange it. Pausing a seat lasts one calendar month and ends by itself.',
         },
       ],
     },
@@ -1167,6 +1381,7 @@ function build(drafts: readonly Draft[]): FaqAudience[] {
 
 export const FAQ_AUDIENCES: readonly FaqAudience[] = build([
   LEARNERS,
+  LEARNING_TO_DRIVE,
   SOLO_INSTRUCTORS,
   SCHOOL_INSTRUCTORS,
   SCHOOLS,

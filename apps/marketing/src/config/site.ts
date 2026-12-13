@@ -33,17 +33,20 @@ export const PRICING = {
   commission: '0%',
   cancelAnytime: 'Cancel anytime',
   billingCancellation:
-    'Cancel anytime. Your membership stays active until the end of the current billing period, which is non-refundable.',
-  /** Share of the lesson fee a late-cancelling learner is charged. */
-  lateCancellationShare: '50%',
+    'Cancel any time by emailing support@newdryve.com. Your membership stays active until the end of the current billing period, which is non-refundable.',
   /**
-   * Cancellation window that triggers the automatic charge. 24 hours, matching
-   * clause 11 of the Terms. Inside the final 30 minutes the full price applies
-   * (finalCancellationShare / finalCancellationWindow), as in the app since 23 Sep 2026. The previous Next site said 48 hours in its copy
-   * and FAQ structured data, which contradicted the binding terms.
+   * The DEFAULT cancellation policy. Since 18 Oct 2026 (app policy r4, Terms
+   * clause 11) each instructor or driving school chooses its own: a notice
+   * period of 2, 6, 12, 24, 48 or 72 hours, and a late fee of nothing, half or
+   * the full price. Copy that quotes these two values must say they are the
+   * default, never the rule.
    */
+  lateCancellationShare: '50%',
+  /** The default notice period; see lateCancellationShare. */
   lateCancellationWindow: '24 hours',
-  /** Share charged when a learner cancels inside the final window. Matches the app's policy r3. */
+  /** The notice periods an instructor or school can choose from. */
+  cancellationNoticeRange: '2 to 72 hours',
+  /** Share charged when a learner cancels inside the final window, under every policy. */
   finalCancellationShare: '100%',
   /** The final window: inside this, a learner cancellation costs the full lesson price. */
   finalCancellationWindow: '30 minutes',
@@ -161,7 +164,7 @@ export const FOOTER_COLUMNS = [
     title: 'Test centres',
     links: [
       { href: '/test-centres/norwich-peachman-way', label: 'Peachman Way' },
-      { href: '/test-centres/norwich-jupiter-road', label: 'Jupiter Road' },
+      { href: '/guides/norwich-driving-test-pass-rate', label: 'Norwich pass rate' },
       { href: '/test-centres', label: 'All test centres near Norwich' },
     ],
   },
@@ -171,9 +174,10 @@ export const FOOTER_COLUMNS = [
       { href: '/guides/driving-lesson-cost', label: 'What lessons cost' },
       { href: '/guides/how-to-find-a-driving-instructor', label: 'Finding a good instructor' },
       { href: '/guides/how-many-lessons-to-pass', label: 'How many lessons to pass' },
-      { href: '/guides/manual-vs-automatic', label: 'Manual or automatic' },
+      { href: '/guides/theory-test', label: 'The theory test' },
       { href: '/guides/how-to-book-driving-test', label: 'Booking your test' },
-      { href: '/guides/driving-test-waiting-times', label: 'Test waiting times' },
+      { href: '/guides/learning-to-drive-as-a-student-in-norwich', label: 'Learning as a student' },
+      { href: '/guides', label: 'All learner guides' },
     ],
   },
   {

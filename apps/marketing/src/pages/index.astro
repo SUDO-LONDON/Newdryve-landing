@@ -36,8 +36,8 @@ const SLOTS = ['Tue 4:00pm', 'Wed 9:30am', 'Fri 1:00pm', 'Sat 10:00am'];
 const SELECTED_SLOT = 'Sat 10:00am';
 
 const CANCELLATION = [
-  { when: 'More than 24 hours before', cost: 'Free' },
-  { when: 'Within 24 hours', cost: '50% of the lesson' },
+  { when: 'At least 24 hours before', cost: 'Free' },
+  { when: 'Later than that', cost: '50% of the lesson' },
   { when: 'Within 30 minutes of the start', cost: 'Full price' },
 ];
 
@@ -455,7 +455,7 @@ const licence =
           </summary>
           <p class="mb-6 max-w-[34em] text-[17px]">
             Newdryve is live in Norwich and the surrounding Norfolk area, including Thorpe St Andrew,
-            Hellesdon, Sprowston, Costessey and Wymondham. <a href="#check" class="font-semibold underline"
+            Hellesdon, Sprowston and Costessey. <a href="#check" class="font-semibold underline"
               >Check your postcode</a
             > and, if we&rsquo;re not there yet, we&rsquo;ll add you to the waitlist.
           </p>
@@ -471,6 +471,10 @@ const licence =
             </span>
           </summary>
           <div class="mb-6">
+            <p class="mb-4 max-w-[34em] text-[17px]">
+              Each instructor or driving school sets their own cancellation policy, and you see it before
+              you book. Unless theirs says otherwise, it works like this:
+            </p>
             <dl class="flex flex-col rounded-2xl bg-chip px-5 text-[17px]">
               {
                 CANCELLATION.map((row, index) => (
@@ -486,7 +490,10 @@ const licence =
                 ))
               }
             </dl>
-            <p class="mt-3 text-base">Cancellation fees go to your instructor. Newdryve takes none of it.</p>
+            <p class="mt-3 text-base">
+              The last 30 minutes cost the full price under every policy. If your instructor cancels, you
+              never pay. Cancellation fees go to your instructor, and Newdryve takes none of it.
+            </p>
           </div>
         </details>
         {
