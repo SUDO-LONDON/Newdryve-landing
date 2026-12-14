@@ -14,21 +14,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LiveInstructor, LiveResponse, LiveStatusCode } from "@/lib/organisations/types";
 import { time } from "@/lib/organisations/format";
 import { readableLive } from "@/lib/organisations/live";
+import { Card, EmptyCopy, Icon, Notice, PillLink, Stat, StatusPill, type StatusTone } from "@/components/organisations/ui";
 
 const POLL_MS = 30_000;
 
-const TONE: Record<LiveStatusCode, { pill: string; dot: string }> = {
-  in_lesson: { pill: "bg-racing-green text-white", dot: "bg-white" },
-  wrapping_up: { pill: "bg-emerald-100 text-emerald-900", dot: "bg-emerald-700" },
-  taking_payment: { pill: "bg-sky-100 text-sky-900", dot: "bg-sky-700" },
-  checking_in: { pill: "bg-emerald-100 text-emerald-900", dot: "bg-emerald-700" },
-  payment_issue: { pill: "bg-rose-100 text-rose-900", dot: "bg-rose-700" },
-  running_late: { pill: "bg-amber-100 text-amber-900", dot: "bg-amber-700" },
-  lesson_due: { pill: "bg-amber-100 text-amber-900", dot: "bg-amber-700" },
-  busy: { pill: "bg-canvas text-ink", dot: "bg-ink-secondary" },
-  free: { pill: "bg-white text-racing-green ring-1 ring-racing-green", dot: "bg-racing-green" },
-  clocked_out: { pill: "bg-ink text-white", dot: "bg-white" },
-  off: { pill: "bg-canvas text-ink-secondary", dot: "bg-ink-secondary" },
+const TONE: Record<LiveStatusCode, StatusTone> = {
+  in_lesson: "forest",
+  wrapping_up: "mint",
+  taking_payment: "mint",
+  checking_in: "mint",
+  payment_issue: "red",
+  running_late: "amber",
+  lesson_due: "amber",
+  busy: "grey",
+  free: "mint",
+  clocked_out: "grey",
+  off: "grey",
 };
 
 const GROUPS: Array<{ label: string; codes: LiveStatusCode[] }> = [
@@ -78,25 +79,26 @@ export default function LiveBoard({ initial, organisationId }: { initial: LiveRe
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         {counts.map((g) => (
-          <div key={g.label} className="rounded-xl border border-border bg-white p-3">
-            <p className="text-xs font-semibold text-ink-secondary">{g.label}</p>
-            <p className="mt-0.5 font-display text-2xl text-ink">{g.count}</p>
-          </div>
+          <Stat key={g.label} label={g.label} value={String(g.count)} />
         ))}
       </div>
 
-      <p className="mt-4 text-xs text-ink-secondary" role="status">
-        {error ? <span className="font-semibold text-rose-800">{error} Showing the last update. </span> : null}
-        Updated {time(data.generated_at)} · refreshes every 30 seconds · statuses come from each instructor&rsquo;s app and
+      {error ? (
+        <Notice tone="red" icon="alert" className="mt-4">
+          <p>{error} Showing the last update.</p>
+        </Notice>
+      ) : null}
+      <p className="mt-4 text-sm leading-5 text-fg2" role="status">
+        Updated {time(data.generated_at)}. Refreshes every 30 seconds. Statuses come from each instructor&rsquo;s app and
         update when their phone syncs.
       </p>
 
       {data.instructors.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-border bg-white p-8 text-center text-sm text-ink-secondary">
-          No instructors are linked to your organisation yet.
-        </p>
+        <Card className="mt-6">
+          <EmptyCopy icon="users" title="No instructors are linked to your organisation yet" />
+        </Card>
       ) : (
         <ul className="mt-4 grid gap-3 lg:grid-cols-2">
           {data.instructors.map((instructor) => (
@@ -110,7 +112,6 @@ export default function LiveBoard({ initial, organisationId }: { initial: LiveRe
 
 function InstructorCard({ instructor, now }: { instructor: LiveInstructor; now: number }) {
   const { status } = instructor;
-  const tone = TONE[status.code];
   const freeText = status.free_until
     ? `Free until ${time(status.free_until)}`
     : status.free_from
@@ -121,50 +122,40 @@ function InstructorCard({ instructor, now }: { instructor: LiveInstructor; now: 
   const waiting = requestsWaiting(instructor.pending_requests, now);
 
   return (
-    <li className="rounded-2xl border border-border bg-white p-4 sm:p-5">
+    <Card as="li">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-base font-bold text-ink">{instructor.name}</p>
-        </div>
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${tone.pill}`}>
-          <span aria-hidden className={`size-1.5 rounded-full ${tone.dot}`} />
-          {status.label}
-        </span>
+        <p className="min-w-0 truncate text-base font-semibold">{instructor.name}</p>
+        <StatusPill label={status.label} tone={TONE[status.code]} className="shrink-0" />
       </div>
 
-      {status.detail ? <p className="mt-3 text-sm text-ink">{status.detail}</p> : null}
-      {freeText ? <p className="mt-1 text-sm font-semibold text-racing-green">{freeText}</p> : null}
+      {status.detail ? <p className="mt-3 text-[15px] leading-[21px]">{status.detail}</p> : null}
+      {freeText ? <p className="mt-1 text-[15px] font-semibold leading-[21px]">{freeText}</p> : null}
 
       <DayTimeline instructor={instructor} now={now} />
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
-        <span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-sm leading-5 text-fg2">
           {instructor.lessons_today.length} lesson{instructor.lessons_today.length === 1 ? "" : "s"} today
-        </span>
-        {status.free_windows.length ? (
-          <span>Free: {status.free_windows.map((w) => `${time(w.from)}–${time(w.to)}`).join(", ")}</span>
-        ) : null}
+          {status.free_windows.length ? `. Free ${status.free_windows.map((w) => `${time(w.from)} to ${time(w.to)}`).join(", ")}` : ""}
+        </p>
         {instructor.phone ? (
-          <a href={`tel:${instructor.phone}`} className="focus-ring inline-flex min-h-11 items-center font-semibold text-racing-green underline">
+          <PillLink href={`tel:${instructor.phone}`} variant="secondary" small icon="phone">
             Call
-          </a>
+          </PillLink>
         ) : null}
       </div>
 
       {waiting || instructor.assistant?.linked ? (
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {waiting ? (
-            <Link href="/organisations/requests" className="focus-ring font-semibold text-amber-800 underline">
+            <Link href="/organisations/requests" className="inline-flex min-h-11 items-center font-semibold text-fg1 underline underline-offset-4">
               {waiting}
             </Link>
           ) : null}
           {instructor.assistant?.linked ? (
-            <span className="inline-flex items-center gap-2 text-ink-secondary">
-              <span
-                className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
-                title="Keeps their Newdryve diary from WhatsApp"
-              >
-                WhatsApp
+            <span className="inline-flex items-center gap-2 text-fg2">
+              <span title="Keeps their Newdryve diary from WhatsApp" className="inline-flex">
+                <StatusPill label="WhatsApp" tone="mint" />
               </span>
               {instructor.assistant.diary_confirmed_at
                 ? `Diary checked ${time(instructor.assistant.diary_confirmed_at)}`
@@ -176,23 +167,26 @@ function InstructorCard({ instructor, now }: { instructor: LiveInstructor; now: 
 
       {instructor.lessons_today.length ? (
         <details className="group mt-1">
-          <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
             Today&rsquo;s lessons
-            <span aria-hidden className="ml-1 transition-transform group-open:rotate-180">▾</span>
+            <Icon name="down" size={18} className="transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="divide-y divide-border rounded-xl border border-border">
-            {instructor.lessons_today.map((lesson) => (
-              <li key={lesson.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                <span className="text-ink">
-                  {time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.learner_name}
-                </span>
-                <span className="text-xs text-ink-secondary">{lessonStatus(lesson, now)}</span>
-              </li>
-            ))}
+          <ul className="divide-y-[1.5px] divide-line rounded-tile border-[1.5px] border-line">
+            {instructor.lessons_today.map((lesson) => {
+              const word = lessonStatus(lesson, now);
+              return (
+                <li key={lesson.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-[15px] leading-[21px]">
+                  <span>
+                    {time(lesson.starts_at)} to {time(lesson.ends_at)}, {lesson.learner_name}
+                  </span>
+                  <StatusPill label={word} tone={LESSON_TONE[word] ?? "grey"} />
+                </li>
+              );
+            })}
           </ul>
         </details>
       ) : null}
-    </li>
+    </Card>
   );
 }
 
@@ -216,6 +210,13 @@ const LESSON_STATUS: Record<string, string> = {
   no_show: "No-show",
 };
 
+const LESSON_TONE: Record<string, StatusTone> = {
+  Requested: "amber",
+  "In progress": "mint",
+  "Not started": "amber",
+  "No-show": "red",
+};
+
 /** A booked lesson whose end has passed without a start was never taught. */
 function lessonStatus(lesson: { status: string; ends_at: string }, now: number): string {
   if (lesson.status === "confirmed" && Date.parse(lesson.ends_at) <= now) return "Not started";
@@ -223,8 +224,9 @@ function lessonStatus(lesson: { status: string; ends_at: string }, now: number):
 }
 
 /**
- * The working day as a bar: working hours in white, lessons in green, blocked
- * time in grey, now as a line. Gaps of white inside working hours are free.
+ * The working day as a bar: working hours as the card colour on a grey track,
+ * lessons solid, requests dashed, blocked time outlined, now as a line. Gaps
+ * inside working hours are free.
  */
 function DayTimeline({ instructor, now }: { instructor: LiveInstructor; now: number }) {
   const { status } = instructor;
@@ -233,7 +235,7 @@ function DayTimeline({ instructor, now }: { instructor: LiveInstructor; now: num
     ...instructor.lessons_today.flatMap((l) => [Date.parse(l.starts_at), Date.parse(l.ends_at)]),
   ];
   if (!points.length) {
-    return <p className="mt-3 text-xs text-ink-secondary">No working hours or lessons today.</p>;
+    return <p className="mt-3 text-sm text-fg2">No working hours or lessons today.</p>;
   }
   const hour = 3_600_000;
   const start = Math.floor(Math.min(...points, now) / hour) * hour;
@@ -252,41 +254,41 @@ function DayTimeline({ instructor, now }: { instructor: LiveInstructor; now: num
 
   return (
     <div className="mt-4" role="img" aria-label={summary}>
-      <div className="relative h-7 overflow-hidden rounded-lg bg-canvas">
+      <div className="relative h-8 overflow-hidden rounded-inner bg-grey">
         {status.working_windows.map((w) => (
           <span
             key={w.from}
-            className="absolute inset-y-0 bg-white ring-1 ring-inset ring-border"
+            className="absolute inset-y-0 border-[1.5px] border-line bg-card"
             style={{ left: pos(Date.parse(w.from)), width: width(Date.parse(w.from), Date.parse(w.to)) }}
           />
         ))}
         {instructor.blocks_today.map((b) => (
           <span
             key={b.starts_at}
-            title={`${b.label} ${time(b.starts_at)}–${time(b.ends_at)}`}
-            className="absolute inset-y-1 rounded bg-[repeating-linear-gradient(135deg,#d6d3dc_0,#d6d3dc_4px,#ebe8ee_4px,#ebe8ee_8px)]"
+            title={`${b.label} ${time(b.starts_at)} to ${time(b.ends_at)}`}
+            className="absolute inset-y-1 rounded-[6px] border-[1.5px] border-fg3 bg-grey2"
             style={{ left: pos(Date.parse(b.starts_at)), width: width(Date.parse(b.starts_at), Date.parse(b.ends_at)) }}
           />
         ))}
         {instructor.lessons_today.map((l) => (
           <span
             key={l.id}
-            title={`${l.learner_name} ${time(l.starts_at)}–${time(l.ends_at)}`}
-            className={`absolute inset-y-1 rounded ${
+            title={`${l.learner_name} ${time(l.starts_at)} to ${time(l.ends_at)}`}
+            className={`absolute inset-y-1 rounded-[6px] ${
               l.status === "pending"
-                ? "border border-dashed border-racing-green bg-emerald-50"
+                ? "border-[1.5px] border-dashed border-fg1 bg-mint-soft"
                 : l.status === "completed" || l.status === "no_show"
-                  ? "bg-racing-green/45"
-                  : "bg-racing-green"
+                  ? "bg-fg3"
+                  : "bg-primary"
             }`}
             style={{ left: pos(Date.parse(l.starts_at)), width: width(Date.parse(l.starts_at), Date.parse(l.ends_at)) }}
           />
         ))}
         {now >= start && now <= end ? (
-          <span aria-hidden className="absolute inset-y-0 w-0.5 bg-deep-rose" style={{ left: pos(now) }} />
+          <span aria-hidden className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full bg-fg1" style={{ left: pos(now) }} />
         ) : null}
       </div>
-      <div className="relative mt-1 h-4 text-[11px] text-ink-secondary">
+      <div className="relative mt-1 h-5 text-[12.5px] leading-5 text-fg3">
         {ticks.map((t) => (
           <span key={t} className="absolute -translate-x-1/2" style={{ left: pos(t) }}>
             {time(new Date(t).toISOString())}

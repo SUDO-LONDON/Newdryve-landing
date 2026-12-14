@@ -20,7 +20,7 @@ export default async function ReassignPage() {
   }
   return (
     <>
-      <PageHeading eyebrow="Paid with your hours" title="Lessons to reassign">
+      <PageHeading title="Lessons to reassign">
         Lessons booked with your school&rsquo;s hours whose instructor has left your school. Give each to another of
         your instructors, or leave it. The lesson keeps its time, pickup and hours. A booked lesson stays booked with
         the new instructor; a request goes to them to accept.

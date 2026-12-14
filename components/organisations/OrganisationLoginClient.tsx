@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createOrganisationSupabaseBrowserClient } from "@/lib/organisations/supabase-client";
+import { Card, Field, Notice, Pill, Wordmark } from "@/components/organisations/ui";
 
 export default function OrganisationLoginClient({ next }: { next: string }) {
   const supabase = useMemo(() => createOrganisationSupabaseBrowserClient(), []);
@@ -31,60 +32,48 @@ export default function OrganisationLoginClient({ next }: { next: string }) {
   }
 
   return (
-    <main className="min-h-screen bg-canvas px-5 py-10 text-ink">
+    <main className="min-h-screen bg-paper px-5 py-10 text-fg1">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
-        <div className="rounded-3xl border border-border bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-racing-green">
-            Newdryve organisations
-          </p>
-          <h1 className="mt-3 font-display text-3xl text-ink">Sign in</h1>
-          <p className="mt-2 text-sm text-ink-secondary">
+        <p className="mb-6 text-center">
+          <Wordmark size={28} />
+        </p>
+        <Card as="div" pad="p-6">
+          <h1 className="font-heading text-[32px] leading-[36px] tracking-[-0.025em]">Sign in</h1>
+          <p className="mt-2 text-[15px] leading-[22px] text-fg2">
             Use the admin email and password Newdryve gave your organisation.
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block text-sm font-medium text-ink">
-              Email
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-white px-3 py-3 text-ink outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
-            <label className="block text-sm font-medium text-ink">
-              Password
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-white px-3 py-3 text-ink outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
+            <Field
+              label="Email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <Field
+              label="Password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
 
             {error ? (
-              <p className="rounded-xl border border-blush-border bg-blush-surface p-3 text-sm text-deep-rose">
+              <Notice tone="red" icon="alert">
                 {error}
-              </p>
+              </Notice>
             ) : null}
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-xl bg-racing-green px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-racing-green-dark disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {busy ? "Signing in..." : "Sign in"}
-            </button>
+            <Pill type="submit" full busy={busy} disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </Pill>
           </form>
 
-          <p className="mt-5 text-xs text-ink-muted">
-            This portal is for authorised organisation admins only.
-          </p>
-        </div>
+          <p className="mt-5 text-sm leading-5 text-fg3">This portal is for authorised organisation admins only.</p>
+        </Card>
       </div>
     </main>
   );

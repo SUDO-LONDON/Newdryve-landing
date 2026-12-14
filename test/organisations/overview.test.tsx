@@ -10,12 +10,12 @@ describe("portal overview", () => {
     render(<OrganisationPortalClient organisations={[]} unavailable={[{ id: "o1", name: "Acme", status: "closed" }]} />);
     expect(screen.getByRole("heading", { name: "This school has been cancelled" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("not linked");
-    expect(document.body.textContent).not.toContain("No organisation access");
+    expect(document.body.textContent).not.toContain("No school access");
   });
 
   it("keeps the plain 'not linked' copy when no school is cancelled", () => {
     render(<OrganisationPortalClient organisations={[]} />);
-    expect(screen.getByText("No organisation access yet")).toBeTruthy();
+    expect(screen.getByText("No school access yet")).toBeTruthy();
   });
 
   it("shows each member's 90-day record, today's lessons as 'Rest of today', and a cancelled second school", () => {
@@ -35,9 +35,9 @@ describe("portal overview", () => {
     expect(screen.getByRole("status").textContent).toContain("Beta School has been cancelled");
   });
 
-  it("shows a Diary updated column and a WhatsApp pill for a linked member (ADR-071)", () => {
+  it("shows when each member's diary was updated and a WhatsApp pill for a linked member (ADR-071)", () => {
     render(<OrganisationPortalClient organisations={[opsOrganisation()]} />);
-    expect(screen.getByRole("columnheader", { name: "Diary updated" })).toBeTruthy();
+    expect(screen.getAllByText("Diary updated").length).toBe(opsOrganisation().members.length);
     expect(screen.getByTitle("Keeps their Newdryve diary from WhatsApp").textContent).toBe("WhatsApp");
   });
 

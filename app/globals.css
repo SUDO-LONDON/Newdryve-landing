@@ -23,6 +23,41 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
+
+  /* The school portal (/organisations): the app's look, from theme2.js. The
+     values live in app/organisations/portal.css, light and dark; nothing
+     outside .nd-portal uses these. */
+  --font-heading: var(--font-bricolage), sans-serif;
+  --font-body: var(--font-instrument), sans-serif;
+  --color-paper: var(--nd-paper);
+  --color-card: var(--nd-card);
+  --color-fg1: var(--nd-fg1);
+  --color-fg2: var(--nd-fg2);
+  --color-fg3: var(--nd-fg3);
+  --color-placeholder: var(--nd-placeholder);
+  --color-line: var(--nd-line);
+  --color-grey: var(--nd-grey);
+  --color-grey2: var(--nd-grey2);
+  --color-mint: var(--nd-mint);
+  --color-mint-soft: var(--nd-mint-soft);
+  --color-pink-tint: var(--nd-pink-tint);
+  --color-pink-soft: var(--nd-pink-soft);
+  --color-hot: var(--nd-hot);
+  --color-amber-soft: var(--nd-amber-soft);
+  --color-amber-ink: var(--nd-amber-ink);
+  --color-red-soft: var(--nd-red-soft);
+  --color-red-ink: var(--nd-red-ink);
+  --color-primary: var(--nd-primary);
+  --color-on-primary: var(--nd-on-primary);
+  --color-on-primary-muted: var(--nd-on-primary-muted);
+  --color-on-tint: var(--nd-on-tint);
+  --color-success: var(--nd-success);
+  --color-toggle-off: var(--nd-toggle-off);
+  --color-scrim: var(--nd-scrim);
+  --radius-inner: 12px;
+  --radius-field: 16px;
+  --radius-tile: 20px;
+  --radius-card: 24px;
 }
 
 :root {

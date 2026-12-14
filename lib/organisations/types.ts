@@ -206,6 +206,8 @@ export type OrganisationNotificationKind =
   | "card_payment_dispute_closed"
   | "seat_paused"
   | "sick_cover_plan"
+  // A caller confirmed, or a time held at the Desk was let go (ADR-108).
+  | "desk_hold_update"
   | (string & {});
 
 /** The short tag the bell shows above a notification, or null for a kind it does not know. */
@@ -235,6 +237,8 @@ export function notificationKindLabel(kind: OrganisationNotificationKind): strin
       return "Seat paused";
     case "sick_cover_plan":
       return "Cover plan";
+    case "desk_hold_update":
+      return "Desk";
     default:
       return null;
   }

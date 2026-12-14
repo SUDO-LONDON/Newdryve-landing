@@ -11,7 +11,7 @@ export default async function LearnersPage() {
   const data = await orgRead<LearnersResponse>("/v1/organisations/me/learners", { returnTo: "/organisations/learners" });
   return (
     <>
-      <PageHeading eyebrow="Learner attention" title="Learners">
+      <PageHeading title="Learners">
         Every learner&rsquo;s last six months with their instructor, one square a day. Flagged: learners taught three hours or
         more who then had no lesson for two weeks and nothing booked, and learners whose instructor keeps cancelling or
         declining them.

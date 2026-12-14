@@ -72,7 +72,7 @@ describe("TestResultsView", () => {
 
   it("explains how results arrive when there are none", () => {
     render(<TestResultsView data={data([])} />);
-    expect(screen.getByText("No test results yet.")).toBeTruthy();
+    expect(screen.getByText("No test results yet")).toBeTruthy();
     expect(screen.getByText(/Record a test result/)).toBeTruthy();
   });
 });

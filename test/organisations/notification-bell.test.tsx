@@ -35,7 +35,7 @@ describe("NotificationBell (QA L16)", () => {
     fireEvent.click(bell);
     const panel = screen.getByRole("dialog", { name: "Notifications" });
     const rows = within(panel).getAllByRole("listitem");
-    expect(rows.map((row) => row.querySelector("span.uppercase")?.textContent ?? null))
+    expect(rows.map((row) => row.querySelector("[data-kind-tag]")?.textContent ?? null))
       .toEqual(["Off sick", "Lesson cancelled", "No-show", "Joined", null]);
     expect(within(panel).getByText("Sam Carter is off sick")).toBeTruthy();
     expect(within(panel).getByText(/2 lessons were cancelled and the learners have been told/)).toBeTruthy();
@@ -69,11 +69,11 @@ describe("NotificationBell (QA L16)", () => {
     const { container } = render(<NotificationBell />);
     fireEvent.click(await screen.findByRole("button", { name: "Notifications, 6 unread" }));
     const panel = screen.getByRole("dialog", { name: "Notifications" });
-    const tags = within(panel).getAllByRole("listitem").map((row) => row.querySelector("span.uppercase"));
+    const tags = within(panel).getAllByRole("listitem").map((row) => row.querySelector("[data-kind-tag]"));
     expect(tags.map((tag) => tag?.textContent ?? null))
       .toEqual(["Learner cancelled", "Lesson completed", "Learner blocked", "Card dispute", "Dispute closed", "Seat paused"]);
-    expect(tags.map((tag) => tag?.className.match(/text-(deep-rose|amber-700|racing-green|ink-muted)/)?.[0]))
-      .toEqual(["text-amber-700", "text-racing-green", "text-amber-700", "text-deep-rose", "text-ink-muted", "text-amber-700"]);
+    expect(tags.map((tag) => tag?.getAttribute("data-tone")))
+      .toEqual(["amber", "mint", "amber", "red", "grey", "amber"]);
     for (const raw of ["lesson_cancelled_by_learner", "lesson_completed", "learner_blocked", "card_payment_disputed", "seat_paused"]) {
       expect(container.innerHTML).not.toContain(raw);
     }

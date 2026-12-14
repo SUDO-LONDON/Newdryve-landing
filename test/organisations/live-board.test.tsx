@@ -59,7 +59,7 @@ describe("LiveBoard requests and WhatsApp (ADR-071)", () => {
       assistant: { linked: true, diary_confirmed_at: "2026-10-20T06:04:00.000Z" },
     });
     expect(screen.getByText("WhatsApp")).toBeTruthy();
-    expect(screen.getByText(/Diary checked 07:04/)).toBeTruthy();
+    expect(screen.getByText(/Diary checked 7:04am/)).toBeTruthy();
     expect(container.textContent).toMatch(/2 requests waiting/);
   });
 

@@ -107,7 +107,7 @@ describe("RequestDesk", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<RequestDesk data={detail()} />);
     expect(screen.getByText("Recommended")).toBeTruthy();
-    expect(screen.getByText(/0.5 miles from their 08:30 drop-off \(Earlham Road, NR2\)/)).toBeTruthy();
+    expect(screen.getByText(/0.5 miles from their 8:30am drop-off \(Earlham Road, NR2\)/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Book with Ben" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Booked with Ben"));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -148,7 +148,7 @@ describe("SchoolDayBoard", () => {
     expect(screen.getByText("Anna")).toBeTruthy();
     expect(screen.getByText("Ben")).toBeTruthy();
     expect(screen.getByText("Cara")).toBeTruthy();
-    expect(container.querySelector('[title^="Priya S."]')!.className).toContain("border-deep-rose");
+    expect(container.querySelector('[title^="Priya S."]')!.getAttribute("title")).toBe("Priya S. 10:00am to 11:00am, waiting for you");
     expect(container.querySelector('[title^="Private lesson"]')).not.toBeNull();
     expect(screen.getByText("Waiting for you")).toBeTruthy();
   });
@@ -211,7 +211,7 @@ describe("request outcomes (#873)", () => {
       summary({ id: "d4", waiting: false, outcome: "closed", closed_at: null }),
     ];
     render(<RequestsView data={{ generated_at: "2026-11-16T08:00:00.000Z", organisations: [{ id: ORG, name: "Chilled", request_routing: "school" }], waiting: [], decided }} />);
-    const list = screen.getByRole("heading", { name: "Decided this week" }).nextElementSibling as HTMLElement;
+    const list = screen.getByRole("region", { name: "Decided this week" });
     const statuses = Array.from(list.querySelectorAll("li > span:last-child")).map((el) => el.textContent?.trim());
     expect(statuses).toEqual([
       "The learner cancelled it · 15 Nov",

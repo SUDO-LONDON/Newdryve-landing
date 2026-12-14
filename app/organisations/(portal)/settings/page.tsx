@@ -50,7 +50,7 @@ export default async function SettingsPage() {
   );
   return (
     <>
-      <PageHeading eyebrow="Settings" title="Invoicing, cancellations and offers">
+      <PageHeading title="Invoicing, cancellations and offers">
         Every Monday Newdryve works out what each instructor owes you for the week before, from the lessons they completed in
         the app, and emails them an invoice with your bank details. You get a summary of each instructor&rsquo;s week at the
         same time. Below that, set how learners can cancel lessons with your instructors, and an intro offer for new

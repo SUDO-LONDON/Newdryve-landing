@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Card, CardHeader, Field, Notice, Pill, StatusPill } from "@/components/organisations/ui";
 import { HOURS_STATE_LABEL, adjustmentFromText, hoursDetail, hoursText, type LearnerHours } from "@/lib/organisations/packages";
-
-const input = "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:text-sm";
-const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
-const quiet =
-  "focus-ring inline-flex min-h-11 items-center rounded-full border border-border bg-white px-4 text-sm font-semibold text-ink hover:bg-blush-surface disabled:opacity-60";
 
 // With the year: a package lasts a year or more, so "14 Nov" alone does not say which.
 const USE_BY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" });
@@ -97,103 +93,94 @@ export default function LearnerHoursPanel({ organisationId, items }: LearnerHour
   }
 
   return (
-    <section aria-labelledby="learner-hours-heading" className="rounded-2xl border border-border bg-white p-4 sm:p-6">
-      <h2 id="learner-hours-heading" className="font-display text-xl text-ink">
-        Learners&rsquo; hours
-      </h2>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-secondary">
+    <Card aria-labelledby="learner-hours-heading" pad="p-5 sm:p-6">
+      <CardHeader id="learner-hours-heading" title="Learners’ hours" />
+      <p className="mt-1 max-w-2xl text-[15px] leading-[22px] text-fg2">
         Everyone who has bought a package from you. The hours left are worked out from their lessons: a cancelled lesson
         gives its hours back, and a no-show uses them. Each learner sees the same number in the app.
       </p>
 
       {message ? (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.ok ? "bg-emerald-50 font-semibold text-emerald-900" : "bg-rose-50 text-rose-800"}`}
-        >
-          {message.text}
-        </p>
+        <div className="mt-4">
+          {message.ok ? (
+            <Notice tone="mint" icon="check" role="status">{message.text}</Notice>
+          ) : (
+            <Notice tone="red" icon="alert">{message.text}</Notice>
+          )}
+        </div>
       ) : null}
 
       {rows.length ? (
-        <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+        <ul className="mt-4 divide-y-[1.5px] divide-line rounded-tile border-[1.5px] border-line">
           {rows.map((row) => (
             <li key={row.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">
-                    {row.learner_name ?? "Learner"}
-                    {row.has_account ? null : (
-                      <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
-                        Not confirmed in the app yet
-                      </span>
-                    )}
+                  <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                    <span>{row.learner_name ?? "Learner"}</span>
+                    {row.has_account ? null : <StatusPill label="Not confirmed in the app yet" tone="grey" />}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 text-sm text-fg2">
                     {[row.name, row.learner_phone_e164, expiryLabel(row.expires_at)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <div className="sm:text-right">
-                  <p className="text-sm font-semibold text-ink">
-                    {row.state === "active" ? `${row.hours_left_label} left` : HOURS_STATE_LABEL[row.state]}
-                  </p>
-                  <p className="mt-0.5 text-xs text-ink-muted">{hoursDetail(row)}</p>
+                <div className="flex flex-col sm:items-end sm:text-right">
+                  {row.state === "active" ? (
+                    <p className="text-[15px] font-semibold">{`${row.hours_left_label} left`}</p>
+                  ) : (
+                    <StatusPill label={HOURS_STATE_LABEL[row.state]} tone="grey" />
+                  )}
+                  <p className="mt-0.5 text-sm text-fg2">{hoursDetail(row)}</p>
                 </div>
               </div>
               {row.state === "voided" ? null : editing === row.id ? (
                 <form
                   onSubmit={(event) => saveCorrection(event, row)}
                   aria-label={`Correct ${row.learner_name ?? "the learner"}'s hours`}
-                  className="mt-3 grid gap-3 rounded-xl border border-border bg-canvas p-3 sm:grid-cols-2"
+                  className="mt-3 grid gap-4 rounded-tile bg-grey p-4 sm:grid-cols-2"
                 >
-                  <label className="flex flex-col gap-1.5">
-                    <span className={label}>Correction (hours)</span>
-                    <input className={input} inputMode="text" value={hours} placeholder="-4" onChange={(e) => setHours(e.target.value)} />
-                    <span className="text-xs text-ink-muted">
-                      A minus for hours they had already used before you added them, for example -4. A plus for hours you give back.
-                      Empty for none.
-                    </span>
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className={label}>Note (optional)</span>
-                    <input className={input} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
-                  </label>
+                  <Field
+                    label="Correction (hours)"
+                    inputMode="text"
+                    value={hours}
+                    placeholder="-4"
+                    onChange={(e) => setHours(e.target.value)}
+                    help="A minus for hours they had already used before you added them, for example -4. A plus for hours you give back. Empty for none."
+                  />
+                  <Field label="Note" optional value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
                   <div className="flex flex-wrap gap-2 sm:col-span-2">
-                    <button
-                      type="submit"
-                      disabled={busy !== null}
-                      className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full bg-racing-green px-5 text-sm font-bold text-white disabled:opacity-60"
-                    >
+                    <Pill type="submit" small disabled={busy !== null} busy={busy === row.id}>
                       {busy === row.id ? "Saving…" : "Save correction"}
-                    </button>
-                    <button type="button" onClick={() => setEditing(null)} disabled={busy !== null} className={quiet}>
+                    </Pill>
+                    <Pill variant="secondary" small onClick={() => setEditing(null)} disabled={busy !== null}>
                       Close
-                    </button>
-                    <button type="button" onClick={() => cancel(row)} disabled={busy !== null} className={`${quiet} text-rose-800`}>
+                    </Pill>
+                    <Pill variant="danger" small onClick={() => cancel(row)} disabled={busy !== null}>
                       Cancel this package
-                    </button>
+                    </Pill>
                   </div>
                 </form>
               ) : (
-                <button
-                  type="button"
+                <Pill
+                  variant="secondary"
+                  small
+                  className="mt-2"
                   onClick={() => open(row)}
                   disabled={busy !== null}
-                  className={`${quiet} mt-2`}
                   aria-label={`Correct ${row.learner_name ?? "the learner"}'s hours`}
                 >
                   Correct hours
-                </button>
+                </Pill>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-sm text-ink-secondary">
+        <p className="mt-4 text-[15px] leading-[22px] text-fg2">
           Nobody yet. A learner appears here as soon as your office books them from WhatsApp and says which package they
           paid for.
         </p>
       )}
-    </section>
+    </Card>
   );
 }

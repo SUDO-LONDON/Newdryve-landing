@@ -8,6 +8,7 @@
 import type { Invoice } from "@/lib/organisations/types";
 import { day, gbp, hours, londonDateOf, longDate, sortCode, time } from "@/lib/organisations/format";
 import { describeRateCard, percentLabel } from "@/lib/organisations/fees";
+import { Card, StatusPill, Wordmark } from "@/components/organisations/ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -42,120 +43,123 @@ export default function InvoiceDocument({ invoice }: { invoice: Invoice }) {
   const lines = invoice.line_items ?? [];
 
   return (
-    <article className="mx-auto w-full max-w-[820px] overflow-hidden rounded-2xl border border-border bg-white p-6 text-ink sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0">
-      <header className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-6">
+    <Card
+      as="article"
+      pad="p-6 sm:p-10"
+      className="mx-auto w-full max-w-[820px] overflow-hidden print:max-w-none print:rounded-none print:border-0 print:p-0"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-6 border-b-[1.5px] border-line pb-6">
         <div>
-          <p className="text-2xl font-extrabold leading-none" translate="no">
-            <span className="text-racing-green">newdr</span>
-            <span className="text-deep-rose">y</span>
-            <span className="text-racing-green">ve</span>
+          <p className="leading-none">
+            <Wordmark size={24} />
           </p>
-          <p className="mt-4 text-sm font-bold text-ink">{t.from_name}</p>
-          {t.from_address ? <p className="whitespace-pre-line text-sm text-ink-secondary">{t.from_address}</p> : null}
+          <p className="mt-4 text-[15px] font-bold">{t.from_name}</p>
+          {t.from_address ? <p className="whitespace-pre-line text-[15px] leading-[21px] text-fg2">{t.from_address}</p> : null}
         </div>
         <div className="sm:text-right">
-          <p className="font-display text-3xl">Invoice</p>
-          <p className="mt-1 text-sm font-semibold text-ink">{invoice.number}</p>
+          <p className="font-heading text-[32px] leading-[36px] tracking-[-0.025em]">Invoice</p>
+          <p className="mt-1 text-[15px] font-semibold">{invoice.number}</p>
           {invoice.status !== "issued" ? (
-            <p
-              className={`mt-3 inline-block rotate-[-6deg] rounded-lg border-[3px] px-3 py-0.5 text-xl font-black uppercase tracking-widest ${
-                invoice.status === "paid" ? "border-racing-green text-racing-green" : "border-ink-secondary text-ink-secondary"
-              }`}
-            >
-              {invoice.status === "paid" ? "Paid" : "Void"}
-            </p>
+            <StatusPill
+              label={invoice.status === "paid" ? "Paid" : "Void"}
+              tone={invoice.status === "paid" ? "mint" : "grey"}
+              icon={invoice.status === "paid" ? "check" : undefined}
+              className="mt-3"
+            />
           ) : null}
         </div>
       </header>
 
-      <dl className="grid gap-4 py-6 text-sm sm:grid-cols-4">
+      <dl className="grid gap-4 py-6 text-[15px] leading-[21px] sm:grid-cols-4">
         <div className="sm:col-span-2">
-          <dt className="text-[11px] font-bold uppercase tracking-[1px] text-ink-secondary">Billed to</dt>
+          <dt className="text-sm font-semibold text-fg2">Billed to</dt>
           <dd className="mt-1 font-semibold">{t.instructor_name}</dd>
-          <dd className="text-ink-secondary">Instructor, {t.organisation_name}</dd>
+          <dd className="text-fg2">Instructor, {t.organisation_name}</dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-[1px] text-ink-secondary">Issued</dt>
+          <dt className="text-sm font-semibold text-fg2">Issued</dt>
           <dd className="mt-1">{longDate(invoice.issued_at)}</dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-[1px] text-ink-secondary">Due</dt>
+          <dt className="text-sm font-semibold text-fg2">Due</dt>
           <dd className="mt-1 font-semibold">{longDate(invoice.due_on)}</dd>
         </div>
       </dl>
 
-      <table className="w-full text-left text-sm">
-        <thead className="border-y border-border text-[11px] uppercase tracking-[1px] text-ink-secondary">
-          <tr>
-            <th scope="col" className="py-2.5 pr-3">Description</th>
-            {/* The description already says "3h 30m at £5.00 per hour"; on a
-                phone the separate columns only squeeze it. */}
-            <th scope="col" className="hidden py-2.5 pr-3 text-right sm:table-cell">Quantity</th>
-            <th scope="col" className="hidden py-2.5 pr-3 text-right sm:table-cell">Rate</th>
-            <th scope="col" className="py-2.5 text-right">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="border-b border-border align-top">
-            <td className="py-3 pr-3">
-              <p className="font-semibold">{t.description}</p>
-              <p className="text-xs text-ink-secondary">
-                {day(invoice.period_start)} – {day(invoice.period_end)} ·{" "}
-                {/* For a lead fee these count only the billed lessons, with
-                    learners the school introduced. */}
-                {lead ? `${plural(invoice.lessons, "lesson")} with learners introduced by ${t.organisation_name}` : plural(invoice.lessons, "lesson")},{" "}
-                {hours(invoice.lesson_minutes)} taught
-              </p>
-            </td>
-            <td className="hidden py-3 pr-3 text-right sm:table-cell">{qty}</td>
-            <td className="hidden py-3 pr-3 text-right sm:table-cell">{rate}</td>
-            <td className="py-3 text-right font-semibold">{gbp(invoice.amount_pence)}</td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={2} className="hidden sm:table-cell" />
-            <td className="pt-4 pr-3 text-right font-bold">Total due</td>
-            <td className="pt-4 text-right font-display text-2xl">{gbp(invoice.amount_pence)}</td>
-          </tr>
-        </tfoot>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-[15px] leading-[21px]">
+          <thead className="border-y-[1.5px] border-line text-sm font-semibold text-fg2">
+            <tr>
+              <th scope="col" className="py-2.5 pr-3 font-semibold">Description</th>
+              {/* The description already says "3h 30m at £5.00 per hour"; on a
+                  phone the separate columns only squeeze it. */}
+              <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Quantity</th>
+              <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Rate</th>
+              <th scope="col" className="py-2.5 text-right font-semibold">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b-[1.5px] border-line align-top">
+              <td className="py-3 pr-3">
+                <p className="font-semibold">{t.description}</p>
+                <p className="text-sm leading-5 text-fg2">
+                  {day(invoice.period_start)} to {day(invoice.period_end)} ·{" "}
+                  {/* For a lead fee these count only the billed lessons, with
+                      learners the school introduced. */}
+                  {lead ? `${plural(invoice.lessons, "lesson")} with learners introduced by ${t.organisation_name}` : plural(invoice.lessons, "lesson")},{" "}
+                  {hours(invoice.lesson_minutes)} taught
+                </p>
+              </td>
+              <td className="hidden py-3 pr-3 text-right sm:table-cell">{qty}</td>
+              <td className="hidden py-3 pr-3 text-right sm:table-cell">{rate}</td>
+              <td className="py-3 text-right font-semibold">{gbp(invoice.amount_pence)}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={2} className="hidden sm:table-cell" />
+              <td className="pt-4 pr-3 text-right font-bold">Total due</td>
+              <td className="pt-4 text-right font-heading text-[26px] leading-[30px] tracking-[-0.02em]">{gbp(invoice.amount_pence)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
 
       {perLesson && lines.length ? <LineItems invoice={invoice} /> : null}
 
-      <section className="mt-8 rounded-xl bg-canvas p-5 text-sm print:border print:border-border print:bg-white">
-        <h2 className="font-bold">Pay by bank transfer</h2>
+      <Card tone="grey" radius="tile" className="mt-8 text-[15px] leading-[21px] print:border-line print:bg-card">
+        <h2 className="font-heading text-xl leading-tight tracking-[-0.02em]">Pay by bank transfer</h2>
         {t.bank ? (
-          <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-ink-secondary">Account name</dt>
+              <dt className="text-fg2">Account name</dt>
               <dd className="font-semibold">{t.bank.account_name}</dd>
             </div>
             <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-ink-secondary">Sort code</dt>
+              <dt className="text-fg2">Sort code</dt>
               <dd className="font-semibold">{sortCode(t.bank.sort_code)}</dd>
             </div>
             <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-ink-secondary">Account number</dt>
+              <dt className="text-fg2">Account number</dt>
               <dd className="font-semibold">{t.bank.account_number}</dd>
             </div>
             <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-ink-secondary">Reference</dt>
+              <dt className="text-fg2">Reference</dt>
               <dd className="font-semibold">{invoice.number}</dd>
             </div>
           </dl>
         ) : (
-          <p className="mt-2 text-ink-secondary">{t.organisation_name} will confirm how to pay.</p>
+          <p className="mt-2 text-fg2">{t.organisation_name} will confirm how to pay.</p>
         )}
-        <p className="mt-3 text-xs text-ink-secondary">Payment due within {t.payment_terms_days} days of the invoice date.</p>
-      </section>
+        <p className="mt-3 text-sm text-fg2">Payment due within {t.payment_terms_days} days of the invoice date.</p>
+      </Card>
 
-      {t.notes ? <p className="mt-6 whitespace-pre-line text-sm text-ink-secondary">{t.notes}</p> : null}
+      {t.notes ? <p className="mt-6 whitespace-pre-line text-[15px] leading-[21px] text-fg2">{t.notes}</p> : null}
 
-      <footer className="mt-10 border-t border-border pt-4 text-xs text-ink-secondary">
+      <footer className="mt-10 border-t-[1.5px] border-line pt-4 text-sm text-fg2">
         Issued by {t.organisation_name} through Newdryve · newdryve.com
       </footer>
-    </article>
+    </Card>
   );
 }
 
@@ -171,49 +175,51 @@ function LineItems({ invoice }: { invoice: Invoice }) {
   const totalFee = lines.reduce((n, l) => n + l.fee_pence, 0);
   return (
     <section className="mt-8" aria-labelledby={`lines-${invoice.id}`}>
-      <h2 id={`lines-${invoice.id}`} className="text-sm font-bold">
+      <h2 id={`lines-${invoice.id}`} className="font-heading text-xl leading-tight tracking-[-0.02em]">
         Lessons billed
       </h2>
-      <p className="mt-1 text-xs text-ink-secondary">
+      <p className="mt-1 text-sm leading-5 text-fg2">
         {card
           ? describeRateCard(card)
           : percent
           ? `${percentLabel(invoice.terms.percent_bps)} of what each lesson collected, after any refund.`
           : `${gbp(invoice.terms.amount_pence ?? 0)} for each completed lesson. What the lesson collected is shown for reference.`}
       </p>
-      <table className="mt-3 w-full text-left text-sm">
-        <thead className="border-y border-border text-[11px] uppercase tracking-[1px] text-ink-secondary">
-          <tr>
-            <th scope="col" className="py-2 pr-3">Date</th>
-            <th scope="col" className="py-2 pr-3 text-right">Minutes</th>
-            {card ? <th scope="col" className="py-2 pr-3">How</th> : null}
-            <th scope="col" className="py-2 pr-3 text-right">{percent ? "Basis" : "Collected"}</th>
-            <th scope="col" className="py-2 text-right">Fee</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => (
-            <tr key={line.booking_id} className="border-b border-border">
-              <td className="py-2 pr-3">
-                {day(londonDateOf(line.starts_at))}
-                <span className="text-ink-secondary"> · {time(line.starts_at)}</span>
-              </td>
-              <td className="py-2 pr-3 text-right tabular-nums">{line.minutes}</td>
-              {card ? <td className="py-2 pr-3 text-xs text-ink-secondary">{line.note ?? ""}</td> : null}
-              <td className="py-2 pr-3 text-right tabular-nums">{gbp(line.basis_pence)}</td>
-              <td className="py-2 text-right font-semibold tabular-nums">{gbp(line.fee_pence)}</td>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-[15px] leading-[21px]">
+          <thead className="border-y-[1.5px] border-line text-sm text-fg2">
+            <tr>
+              <th scope="col" className="py-2 pr-3 font-semibold">Date</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Minutes</th>
+              {card ? <th scope="col" className="py-2 pr-3 font-semibold">How</th> : null}
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">{percent ? "Basis" : "Collected"}</th>
+              <th scope="col" className="py-2 text-right font-semibold">Fee</th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={card ? 4 : 3} className="pt-2 pr-3 text-right text-xs font-bold text-ink-secondary">
-              {plural(lines.length, "lesson")}
-            </td>
-            <td className="pt-2 text-right font-bold tabular-nums">{gbp(totalFee)}</td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.booking_id} className="border-b-[1.5px] border-line">
+                <td className="py-2 pr-3">
+                  {day(londonDateOf(line.starts_at))}
+                  <span className="text-fg2"> · {time(line.starts_at)}</span>
+                </td>
+                <td className="py-2 pr-3 text-right tabular-nums">{line.minutes}</td>
+                {card ? <td className="py-2 pr-3 text-sm text-fg2">{line.note ?? ""}</td> : null}
+                <td className="py-2 pr-3 text-right tabular-nums">{gbp(line.basis_pence)}</td>
+                <td className="py-2 text-right font-semibold tabular-nums">{gbp(line.fee_pence)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={card ? 4 : 3} className="pt-2 pr-3 text-right text-sm font-semibold text-fg2">
+                {plural(lines.length, "lesson")}
+              </td>
+              <td className="pt-2 text-right font-bold tabular-nums">{gbp(totalFee)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </section>
   );
 }
