@@ -1,4 +1,3 @@
-import Link from "next/link";
 import MemberSickDays from "@/components/organisations/MemberSickDays";
 import RemoveMemberButton from "@/components/organisations/RemoveMemberButton";
 import SeatPauseButton from "@/components/organisations/SeatPauseButton";
@@ -6,6 +5,7 @@ import { diaryUpdatedLabel, formatPence, memberRecord90d, organisationTotals, se
 import { shortDate, time } from "@/lib/organisations/format";
 import { payoutsEmptyCopy, payoutsEmptyReason } from "@/lib/organisations/payouts";
 import { unavailableNotice, type UnavailableOrganisation } from "@/lib/organisations/unavailable";
+import { Card, CardHeader, EmptyCopy, KV, Notice, PageHeading, PillLink, Row, Stat, StatusPill } from "@/components/organisations/ui";
 
 export default function OrganisationPortalClient({
   organisations,
@@ -20,10 +20,9 @@ export default function OrganisationPortalClient({
   // of zeroes and "not linked to an organisation".
   if (!organisations.length && notice) {
     return (
-      <section className="rounded-2xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-950">
-        <h1 className="font-display text-2xl">{notice.title}</h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm">{notice.body}</p>
-      </section>
+      <Notice tone="amber" icon="alert" title={notice.title} titleAs="h2" role="status">
+        <p>{notice.body}</p>
+      </Notice>
     );
   }
   const allMembers = organisations.flatMap((organisation) => organisation.members);
@@ -83,337 +82,281 @@ export default function OrganisationPortalClient({
 
   return (
     <div className="space-y-6">
-        <section>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-            Overview
-          </p>
-          <h2 className="mt-1 font-display text-3xl text-ink">
-            {organisations.length === 1 ? organisations[0]?.name : "Your organisations"}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-secondary">
-            Track linked instructors, live lesson status and completed lesson revenue for your organisation.
-          </p>
-        </section>
+      <PageHeading title={organisations.length === 1 ? organisations[0]?.name ?? "Overview" : "Your schools"}>
+        Who is out now, the last {window} days, and your instructors.
+      </PageHeading>
 
-        {notice && organisations.length ? (
-          <section role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-bold">{notice.title}</p>
-            <p className="mt-1">{notice.body}</p>
-          </section>
-        ) : null}
+      {notice && organisations.length ? (
+        <Notice tone="amber" icon="alert" title={notice.title} role="status">
+          <p>{notice.body}</p>
+        </Notice>
+      ) : null}
 
-        {/* Now first, then the last month, then the people.
-            A school opening this wants to know what is happening at this
-            moment before it wants a total — a revenue figure answers a
-            question nobody is asking at nine in the morning. */}
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile label="In a lesson now" value={String(totals.inLesson)} accent={totals.inLesson > 0} />
-          <StatTile label="Linked instructors" value={String(totals.instructors)} />
-          <StatTile
-            label={`Completed · ${window}d`}
-            value={String(rollup.completed)}
-            sub={rollup.completion_rate == null ? undefined : `${rollup.completion_rate}% of finished lessons`}
-          />
-          <StatTile
-            label={`Lesson revenue · ${window}d`}
-            value={formatPence(rollup.revenue_pence)}
-            // Completed lessons only, so it differs from an instructor's own
-            // takings, which add no-show and late-cancellation fees (QA #43).
-            sub={rollup.payouts_total_pence ? `Completed lessons · ${formatPence(rollup.payouts_total_pence)} paid out` : "Completed lessons only"}
-          />
-        </section>
+      {/* Now first, then the last month, then the people. A school opening
+          this wants to know what is happening at this moment before it wants
+          a total: a revenue figure answers a question nobody is asking at
+          nine in the morning. The one highlight is "On the road now". */}
+      <section aria-label="Right now and the last month" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label="In a lesson now" value={String(totals.inLesson)} />
+        <Stat label="Linked instructors" value={String(totals.instructors)} />
+        <Stat
+          label={`Completed, last ${window} days`}
+          value={String(rollup.completed)}
+          sub={rollup.completion_rate == null ? undefined : `${rollup.completion_rate}% of finished lessons`}
+        />
+        <Stat
+          label={`Lesson revenue, last ${window} days`}
+          value={formatPence(rollup.revenue_pence)}
+          // Completed lessons only, so it differs from an instructor's own
+          // takings, which add no-show and late-cancellation fees (QA #43).
+          sub={rollup.payouts_total_pence ? `Completed lessons, ${formatPence(rollup.payouts_total_pence)} paid out` : "Completed lessons only"}
+        />
+        <Stat label="Booked ahead" value={String(rollup.upcoming)} />
+        <Stat label={`Cancelled, last ${window} days`} value={String(rollup.cancelled)} />
+        <Stat label={`No-shows, last ${window} days`} value={String(rollup.no_show)} />
+        <Stat label="Lifetime revenue" value={formatPence(totals.revenuePence)} />
+      </section>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile label="Booked ahead" value={String(rollup.upcoming)} />
-          <StatTile label={`Cancelled · ${window}d`} value={String(rollup.cancelled)} />
-          <StatTile label={`No-shows · ${window}d`} value={String(rollup.no_show)} />
-          <StatTile label="Lifetime revenue" value={formatPence(totals.revenuePence)} />
-        </section>
-
-        {/* Thirty days, one bar a day. The shape is the point — one month
-            total hides a bad fortnight followed by a good one. */}
-        {rollup.series.length ? (
-          <section className="rounded-2xl border border-border bg-white p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-display text-lg text-ink">Lessons a day</h3>
-              <p className="text-xs text-ink-muted">Last {window} days · busiest {peak} in a day</p>
-            </div>
-            <div className="mt-4 flex h-24 items-end gap-[3px]" role="img" aria-label={`Completed lessons a day over the last ${window} days, busiest ${peak}`}>
-              {rollup.series.map((day) => (
-                <div
-                  key={day.date}
-                  title={`${day.date}: ${day.lessons} lesson${day.lessons === 1 ? "" : "s"}, ${formatPence(day.revenue_pence)}`}
-                  className="flex-1 rounded-t bg-racing-green/80"
-                  // A day with nothing still gets a hairline, or the axis
-                  // vanishes and a quiet week reads as missing data.
-                  style={{ height: `${peak ? Math.max(2, Math.round((day.lessons / peak) * 100)) : 2}%` }}
+      <div className="grid gap-6 xl:grid-cols-2">
+        {liveLessons.length ? (
+          <Card tone="mint" aria-labelledby="overview-live">
+            <CardHeader id="overview-live" title="On the road now" note={`${liveLessons.length} lesson${liveLessons.length === 1 ? "" : "s"}`} />
+            <div className="mt-2">
+              {liveLessons.map((lesson, index) => (
+                <Row
+                  key={lesson.id}
+                  first={index === 0}
+                  title={`${lesson.instructor_name} with ${lesson.learner_name}`}
+                  sub={lesson.pickup_address || undefined}
+                  right={`${timeOnly(lesson.starts_at)} to ${timeOnly(lesson.ends_at)}`}
                 />
               ))}
             </div>
-            <div className="mt-2 flex justify-between text-[11px] text-ink-muted">
-              <span>{rollup.series[0]?.date}</span>
-              <span>{rollup.series[rollup.series.length - 1]?.date}</span>
-            </div>
-          </section>
-        ) : null}
-
-        {liveLessons.length ? (
-          <section className="rounded-2xl border border-racing-green/40 bg-white p-5">
-            <h3 className="font-display text-lg text-ink">On the road now</h3>
-            <ul className="mt-3 divide-y divide-border">
-              {liveLessons.map((lesson) => (
-                <li key={lesson.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
-                  <div>
-                    <p className="text-sm font-medium text-ink">
-                      {lesson.instructor_name} <span className="text-ink-muted">with</span> {lesson.learner_name}
-                    </p>
-                    {lesson.pickup_address ? (
-                      <p className="text-xs text-ink-muted">{lesson.pickup_address}</p>
-                    ) : null}
-                  </div>
-                  <p className="text-xs text-ink-secondary">
-                    {timeOnly(lesson.starts_at)}–{timeOnly(lesson.ends_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
+          </Card>
         ) : null}
 
         {upcoming.length ? (
-          <section className="rounded-2xl border border-border bg-white p-5">
+          <Card aria-labelledby="overview-today">
             {/* upcoming_today runs to London midnight, not a rolling day. */}
-            <h3 className="font-display text-lg text-ink">Rest of today</h3>
-            <ul className="mt-3 divide-y divide-border">
-              {upcoming.slice(0, 8).map((lesson) => (
-                <li key={lesson.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-                  <p className="text-sm text-ink">
-                    {lesson.instructor_name} <span className="text-ink-muted">with</span> {lesson.learner_name}
-                  </p>
-                  <p className="text-xs text-ink-secondary">
-                    {timeOnly(lesson.starts_at)}
-                    {lesson.status === "pending" ? " · awaiting confirmation" : ""}
-                  </p>
-                </li>
+            <CardHeader id="overview-today" title="Rest of today" note={upcoming.length > 8 ? `First 8 of ${upcoming.length}` : undefined} />
+            <div className="mt-2">
+              {upcoming.slice(0, 8).map((lesson, index) => (
+                <Row
+                  key={lesson.id}
+                  first={index === 0}
+                  title={`${lesson.instructor_name} with ${lesson.learner_name}`}
+                  right={
+                    <span className="flex items-center gap-2">
+                      {lesson.status === "pending" ? <StatusPill label="Awaiting confirmation" tone="amber" /> : null}
+                      {timeOnly(lesson.starts_at)}
+                    </span>
+                  }
+                />
               ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {payouts.length ? (
-          <section className="rounded-2xl border border-border bg-white p-5">
-            <h3 className="font-display text-lg text-ink">Payouts</h3>
-            <p className="mt-1 text-sm text-ink-secondary">
-              Paid by Stripe straight to each instructor&rsquo;s own account.
-            </p>
-            <ul className="mt-3 divide-y divide-border">
-              {payouts.slice(0, 8).map((payout, index) => (
-                <li key={`${payout.created_at}-${index}`} className="flex items-baseline justify-between gap-3 py-2.5">
-                  <span className="text-sm text-ink">{formatPence(payout.amount_pence)}</span>
-                  <span className="text-xs text-ink-secondary">
-                    {payout.status === "paid" ? "Paid" : payout.status}
-                    {payout.arrival_date ? ` · ${dateOnly(payout.arrival_date)}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : payoutsEmptyText ? (
-          // Why there is nothing to list (#876), not a section that silently
-          // disappears and leaves the school wondering.
-          <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="payouts-empty-heading">
-            <h3 id="payouts-empty-heading" className="font-display text-lg text-ink">Payouts</h3>
-            <p className="mt-3 text-sm font-semibold text-ink">{payoutsEmptyText.title}</p>
-            <p className="mt-1 text-sm text-ink-secondary">{payoutsEmptyText.body}</p>
-          </section>
-        ) : null}
-
-        {/* Learner progress rather than lesson notes.
-            Notes are free text an instructor wrote about a named person, and a
-            school does not need to read them to run itself. Readiness answers
-            the same question — who is close, who is stuck — without handing
-            over someone's written character assessment. */}
-        {learners.length ? (
-          <section className="rounded-2xl border border-border bg-white p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h3 className="font-display text-lg text-ink">Learner progress</h3>
-              <p className="text-xs text-ink-muted">
-                {learners.length} learner{learners.length === 1 ? "" : "s"}
-                {testReady ? ` · ${testReady} near test standard` : ""}
-              </p>
             </div>
-            <ul className="mt-4 space-y-3">
+          </Card>
+        ) : null}
+      </div>
+
+      {/* Thirty days, one bar a day. The shape is the point: one month's
+          total hides a bad fortnight followed by a good one. */}
+      {rollup.series.length ? (
+        <Card aria-labelledby="overview-series">
+          <CardHeader id="overview-series" title="Lessons a day" note={`Last ${window} days, busiest ${peak} in a day`} />
+          <div className="mt-5 flex h-28 items-end gap-[3px]" role="img" aria-label={`Completed lessons a day over the last ${window} days, busiest ${peak}`}>
+            {rollup.series.map((day) => (
+              <div
+                key={day.date}
+                title={`${day.date}: ${day.lessons} lesson${day.lessons === 1 ? "" : "s"}, ${formatPence(day.revenue_pence)}`}
+                className={`flex-1 rounded-t-[4px] ${day.lessons ? "bg-primary" : "bg-line"}`}
+                // A day with nothing still gets a hairline, or the axis
+                // vanishes and a quiet week reads as missing data.
+                style={{ height: `${peak ? Math.max(2, Math.round((day.lessons / peak) * 100)) : 2}%` }}
+              />
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[13px] text-fg3">
+            <span>{dateOnly(rollup.series[0]?.date ?? "")}</span>
+            <span>{dateOnly(rollup.series[rollup.series.length - 1]?.date ?? "")}</span>
+          </div>
+        </Card>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        {/* Learner progress rather than lesson notes. Notes are free text an
+            instructor wrote about a named person, and a school does not need
+            to read them to run itself. Readiness answers the same question,
+            who is close and who is stuck, without handing over someone's
+            written character assessment. */}
+        {learners.length ? (
+          <Card aria-labelledby="overview-learners">
+            <CardHeader
+              id="overview-learners"
+              title="Learner progress"
+              note={`${learners.length} learner${learners.length === 1 ? "" : "s"}${testReady ? `, ${testReady} near test standard` : ""}`}
+            />
+            <ul className="mt-4 space-y-4">
               {learners.slice(0, 20).map((learner) => (
                 <li key={learner.id}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm text-ink">{learner.name}</p>
-                    <p className="text-xs text-ink-muted">
-                      {learner.skills_competent}/{learner.skills_total} skills competent
-                      <span aria-hidden> · </span>
-                      {learner.lessons_completed} lesson{learner.lessons_completed === 1 ? "" : "s"}
-                      {learner.last_lesson_at ? ` · last ${dateOnly(learner.last_lesson_at)}` : ""}
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <p className="text-[15px] font-semibold">{learner.name}</p>
+                    <p className="text-[13px] text-fg2">
+                      {learner.skills_competent}/{learner.skills_total} skills, {learner.lessons_completed} lesson
+                      {learner.lessons_completed === 1 ? "" : "s"}
+                      {learner.last_lesson_at ? `, last ${dateOnly(learner.last_lesson_at)}` : ""}
                     </p>
                   </div>
                   <div
-                    className="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas"
+                    className="mt-1.5 h-2 overflow-hidden rounded-full bg-grey"
                     role="img"
                     aria-label={`${learner.name}, ${learner.readiness_percent}% test ready`}
                   >
-                    {/* Green only near test standard. A full-looking bar on a
+                    {/* Mint only near test standard. A full-looking bar on a
                         learner at 30% would tell a school the opposite of the
                         truth at a glance. */}
                     <div
-                      className={`h-full rounded-full ${
-                        learner.readiness_percent >= 85 ? "bg-racing-green" : "bg-racing-green/45"
-                      }`}
+                      className={`h-full rounded-full ${learner.readiness_percent >= 85 ? "bg-primary" : "bg-fg3"}`}
                       style={{ width: `${Math.max(2, learner.readiness_percent)}%` }}
                     />
                   </div>
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         ) : null}
 
-        {organisations.map((organisation) => {
-          const summary = organisationTotals(organisation.members);
-          return (
-            <section key={organisation.id} className="rounded-2xl border border-border bg-white p-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h3 className="font-display text-2xl text-ink">{organisation.name}</h3>
-                  <p className="mt-1 text-sm text-ink-secondary">
-                    {summary.instructors} linked instructor{summary.instructors === 1 ? "" : "s"} · {summary.inLesson} in lesson
-                  </p>
-                </div>
-                <span className="w-fit rounded-full bg-blush-surface px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                  {organisation.status}
-                </span>
-              </div>
-
-              <div className="mt-5 overflow-x-auto">
-                <table className="w-full min-w-[1180px] text-left text-sm">
-                  <thead className="border-b border-border bg-blush-surface/60 text-[11px] uppercase tracking-wider text-ink-muted">
-                    <tr>
-                      <th className="px-3 py-3">Instructor</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Seat</th>
-                      <th className="px-3 py-3">Current lesson</th>
-                      <th className="px-3 py-3 text-right">Lessons</th>
-                      <th className="px-3 py-3 text-right">Revenue</th>
-                      <th className="px-3 py-3">Last 90 days</th>
-                      <th className="px-3 py-3">Diary updated</th>
-                      <th className="px-3 py-3">
-                        <span className="sr-only">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {organisation.members.map((member) => (
-                      <tr key={member.id}>
-                        <td className="px-3 py-3">
-                          <p className="font-semibold text-ink">{member.display_name}</p>
-                          <p className="text-xs text-ink-muted">{member.email || member.instructor_id}</p>
-                        </td>
-                        <td className="px-3 py-3 text-ink-secondary">{member.status}</td>
-                        <td className="px-3 py-3 text-ink-secondary">
-                          {seatLabel(member.seat)}
-                          {member.seat?.status === "paused" && member.seat.paused_by ? (
-                            <span className="block text-xs text-ink-muted">
-                              {member.seat.paused_by === "instructor" ? "Paused by the instructor" : "Paused by your school"}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-3 text-ink-secondary">
-                          {presenceLabel(member.lesson_presence)}
-                          {member.active_lesson_label ? ` · ${member.active_lesson_label}` : ""}
-                        </td>
-                        <td className="px-3 py-3 text-right text-ink">{member.lesson_count}</td>
-                        <td className="px-3 py-3 text-right font-medium text-ink">
-                          {formatPence(member.revenue_pence)}
-                        </td>
-                        <td className="px-3 py-3 text-ink-secondary">{memberRecord90d(member)}</td>
-                        <td className="px-3 py-3 text-ink-secondary">
-                          <span className="flex flex-wrap items-center gap-2">
-                            {diaryUpdatedLabel(member)}
-                            {member.assistant_linked ? (
-                              <span
-                                className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
-                                title="Keeps their Newdryve diary from WhatsApp"
-                              >
-                                WhatsApp
-                              </span>
-                            ) : null}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <div className="flex flex-wrap items-start justify-end gap-2">
-                            {member.seat ? (
-                              <SeatPauseButton
-                                endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}/seat?organisation_id=${encodeURIComponent(organisation.id)}`}
-                                seat={member.seat}
-                                instructorName={member.display_name}
-                              />
-                            ) : null}
-                            <MemberSickDays
-                              instructorId={member.instructor_id}
-                              instructorName={member.display_name}
-                              organisationId={organisation.id}
-                            />
-                            <RemoveMemberButton
-                              endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}?organisation_id=${encodeURIComponent(organisation.id)}`}
-                              instructorName={member.display_name}
-                              organisationName={organisation.name}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {organisation.members.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-ink-muted">
-                    No instructors have linked to this organisation yet.
-                  </p>
-                ) : null}
-              </div>
-            </section>
-          );
-        })}
-
-        {organisations.length === 0 ? (
-          <section className="rounded-2xl border border-border bg-white p-8 text-center">
-            <h2 className="font-display text-xl text-ink">No organisation access yet</h2>
-            <p className="mt-2 text-sm text-ink-secondary">
-              This account is signed in, but Newdryve has not linked it to an organisation.
-            </p>
-            <Link href="/organisations/login" className="mt-4 inline-flex rounded-lg border border-border px-4 py-2 text-sm font-semibold text-ink">
-              Back to sign in
-            </Link>
-          </section>
+        {payouts.length ? (
+          <Card aria-labelledby="overview-payouts">
+            <CardHeader id="overview-payouts" title="Payouts" />
+            <p className="mt-1 text-sm text-fg2">Paid by Stripe straight to each instructor&rsquo;s own account.</p>
+            <div className="mt-2">
+              {payouts.slice(0, 8).map((payout, index) => (
+                <KV
+                  key={`${payout.created_at}-${index}`}
+                  first={index === 0}
+                  label={`${payout.status === "paid" ? "Paid" : payout.status}${payout.arrival_date ? `, ${dateOnly(payout.arrival_date)}` : ""}`}
+                  value={formatPence(payout.amount_pence)}
+                />
+              ))}
+            </div>
+          </Card>
+        ) : payoutsEmptyText ? (
+          // Why there is nothing to list (#876), not a section that silently
+          // disappears and leaves the school wondering.
+          <Card aria-labelledby="payouts-empty-heading">
+            <CardHeader id="payouts-empty-heading" title="Payouts" />
+            <p className="mt-3 text-[15px] font-semibold">{payoutsEmptyText.title}</p>
+            <p className="mt-1 text-sm text-fg2">{payoutsEmptyText.body}</p>
+          </Card>
         ) : null}
+      </div>
+
+      {organisations.map((organisation) => {
+        const summary = organisationTotals(organisation.members);
+        return (
+          <Card key={organisation.id} aria-labelledby={`school-${organisation.id}`}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 id={`school-${organisation.id}`} className="font-heading text-2xl leading-tight tracking-[-0.02em]">
+                  {organisation.name}
+                </h2>
+                <p className="mt-1 text-sm text-fg2">
+                  {summary.instructors} linked instructor{summary.instructors === 1 ? "" : "s"}, {summary.inLesson} in a lesson
+                </p>
+              </div>
+              <StatusPill label={schoolStatusLabel(organisation.status)} tone={organisation.status === "active" ? "mint" : "grey"} />
+            </div>
+
+            {organisation.members.length === 0 ? (
+              <EmptyCopy icon="users" title="No instructors yet" body="Instructors appear here once they join your school with its code in the app." />
+            ) : (
+              <ul className="mt-4" aria-label={`Instructors at ${organisation.name}`}>
+                {organisation.members.map((member, index) => (
+                  <li key={member.id} className={`py-4 ${index ? "border-t-[1.5px] border-line" : ""}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        <div>
+                          <p className="text-base font-semibold">{member.display_name}</p>
+                          <p className="text-sm text-fg2 [overflow-wrap:anywhere]">{member.email || member.instructor_id}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusPill label={presenceLabel(member.lesson_presence)} tone={member.lesson_presence === "in_lesson" ? "mint" : "grey"} />
+                          {member.status !== "linked" ? <StatusPill label={memberStatusLabel(member.status)} tone="amber" /> : null}
+                          {member.seat?.status === "paused" ? <StatusPill label={seatLabel(member.seat)} tone="amber" /> : null}
+                          {member.assistant_linked ? <StatusPill label="WhatsApp" tone="mint" title="Keeps their Newdryve diary from WhatsApp" /> : null}
+                        </div>
+                        {member.seat?.status === "paused" && member.seat.paused_by ? (
+                          <p className="text-sm text-fg2">{member.seat.paused_by === "instructor" ? "Paused by the instructor" : "Paused by your school"}</p>
+                        ) : null}
+                        {member.active_lesson_label ? <p className="text-sm text-fg2">{member.active_lesson_label}</p> : null}
+                      </div>
+                      <div className="flex flex-wrap items-start gap-2">
+                        {member.seat ? (
+                          <SeatPauseButton
+                            endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}/seat?organisation_id=${encodeURIComponent(organisation.id)}`}
+                            seat={member.seat}
+                            instructorName={member.display_name}
+                          />
+                        ) : null}
+                        <MemberSickDays
+                          instructorId={member.instructor_id}
+                          instructorName={member.display_name}
+                          organisationId={organisation.id}
+                        />
+                        <RemoveMemberButton
+                          endpoint={`/organisations/api/members/${encodeURIComponent(member.instructor_id)}?organisation_id=${encodeURIComponent(organisation.id)}`}
+                          instructorName={member.display_name}
+                          organisationName={organisation.name}
+                        />
+                      </div>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+                      <MemberFact label="Lessons" value={String(member.lesson_count)} />
+                      <MemberFact label="Revenue" value={formatPence(member.revenue_pence)} />
+                      <MemberFact label="Last 90 days" value={memberRecord90d(member)} />
+                      <MemberFact label="Diary updated" value={diaryUpdatedLabel(member)} />
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        );
+      })}
+
+      {organisations.length === 0 ? (
+        <Card>
+          <EmptyCopy
+            icon="building"
+            title="No school access yet"
+            body="This account is signed in, but Newdryve has not linked it to a school."
+            action={<PillLink href="/organisations/login" variant="secondary" small>Back to sign in</PillLink>}
+          />
+        </Card>
+      ) : null}
     </div>
   );
 }
 
-function StatTile({
-  label,
-  value,
-  sub,
-  accent,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: boolean;
-}) {
+function MemberFact({ label, value }: { label: string; value: string }) {
   return (
-    <div className={`rounded-xl border bg-white p-4 ${accent ? "border-racing-green" : "border-border"}`}>
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className={`mt-1 font-display text-2xl ${accent ? "text-racing-green" : "text-ink"}`}>{value}</p>
-      {sub ? <p className="mt-1 text-[11px] text-ink-muted">{sub}</p> : null}
+    <div className="min-w-0">
+      <dt className="text-[13px] text-fg2">{label}</dt>
+      <dd className="text-[15px] font-semibold">{value}</dd>
     </div>
   );
+}
+
+function memberStatusLabel(status: string): string {
+  if (status === "invited") return "Invited";
+  if (status === "inactive") return "Inactive";
+  return status;
+}
+
+function schoolStatusLabel(status: string): string {
+  if (status === "active") return "Active";
+  if (status === "closed") return "Cancelled";
+  return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 // London time, whichever timezone the server renders in: these were showing

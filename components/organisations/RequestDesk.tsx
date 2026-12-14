@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Card, Icon, Notice, Pill, PillLink, StatusPill, TextButton } from "@/components/organisations/ui";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
 import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
@@ -42,7 +43,7 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
   const unavailable = candidates.filter((c) => !c.available);
   const date = londonDateOf(request.starts_at);
   // A decided, cancelled or lapsed request comes back 200 since Newdryve
-  // #821; only one still waiting can be booked, sent or declined.
+  // issue 821; only one still waiting can be booked, sent or declined.
   const settled = request.waiting === false;
   const locked = Boolean(done) || request.expired || settled;
 
@@ -86,20 +87,21 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
 
   return (
     <div className="space-y-6">
-      <Link href="/organisations/requests" className="focus-ring inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-racing-green underline">
-        ← All requests
+      <Link href="/organisations/requests" className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-fg1 underline underline-offset-4">
+        <Icon name="back" size={18} />
+        All requests
       </Link>
 
-      <section className="rounded-2xl border border-border bg-white p-4 sm:p-5">
-        <p className="text-sm font-bold text-ink">{request.learner.name}</p>
-        <p className="mt-0.5 font-display text-3xl text-ink">
-          {day(date)}, {time(request.starts_at)}–{time(request.ends_at)}
+      <Card>
+        <p className="text-[15px] font-semibold leading-[21px]">{request.learner.name}</p>
+        <p className="mt-1 font-heading text-[28px] leading-[32px] tracking-[-0.02em]">
+          {day(date)}, {time(request.starts_at)} to {time(request.ends_at)}
         </p>
-        <p className="mt-1 text-sm text-ink-secondary">
+        <p className="mt-1 text-[15px] leading-[21px] text-fg2">
           {request.lesson?.label ?? "Lesson"}
           {request.pickup_label ? ` · pickup near ${request.pickup_label}` : ""} · {gbp(request.price_pence)}
         </p>
-        <p className="mt-2 text-xs text-ink-secondary">
+        <p className="mt-2 text-sm leading-5 text-fg2">
           {request.learner_chose
             ? `The learner asked for ${request.instructor.name}.`
             : `Newdryve matched ${request.instructor.name}; the slot is held with them until you decide.`}{" "}
@@ -107,22 +109,22 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
           {request.expired || settled ? null : ` Decide before ${time(request.expires_at)} on ${day(londonDateOf(request.expires_at))}.`}
         </p>
         {request.passed_instructors.length ? (
-          <p className="mt-1 text-xs text-ink-secondary">Already passed on it: {request.passed_instructors.map((p) => p.name).join(", ")}.</p>
+          <p className="mt-1 text-sm leading-5 text-fg2">Already passed on it: {request.passed_instructors.map((p) => p.name).join(", ")}.</p>
         ) : null}
-      </section>
+      </Card>
 
       {settled ? (
         <SettledNotice request={request} />
       ) : request.expired ? (
-        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          It&apos;s now too close to the lesson to book it. The learner has been told the request lapsed.
-        </p>
+        <Notice tone="amber" icon="alert" role="status">
+          <p>It&apos;s now too close to the lesson to book it. The learner has been told the request lapsed.</p>
+        </Notice>
       ) : null}
 
       <div className={settled ? "space-y-3" : "grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"}>
         {settled ? null : (
           <section aria-labelledby="who-heading" className="space-y-3">
-            <h2 id="who-heading" className="font-display text-xl text-ink">Who can take it</h2>
+            <h2 id="who-heading" className="font-heading text-xl leading-tight tracking-[-0.02em]">Who can take it</h2>
             {available.length ? (
               <ul className="space-y-2">
                 {available.map((c) => (
@@ -132,20 +134,22 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
                 ))}
               </ul>
             ) : (
-              <p className="rounded-2xl border border-border bg-white p-5 text-sm text-ink-secondary">
-                Nobody at your school is free then. You can decline it, and the learner can ask for another time.
-              </p>
+              <Card as="div">
+                <p className="text-[15px] leading-[21px] text-fg2">
+                  Nobody at your school is free then. You can decline it, and the learner can ask for another time.
+                </p>
+              </Card>
             )}
             {unavailable.length ? (
               <div>
-                <button type="button" onClick={() => setShowAll((v) => !v)} className="focus-ring min-h-11 rounded-lg text-sm font-semibold text-racing-green underline" aria-expanded={showAll}>
+                <TextButton onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
                   {`${showAll ? "Hide" : "Show"} ${unavailable.length} who can't`}
-                </button>
+                </TextButton>
                 {showAll ? (
-                  <ul className="mt-2 space-y-1 text-sm text-ink-secondary">
+                  <ul className="mt-2 space-y-1.5 text-[15px] leading-[21px] text-fg2">
                     {unavailable.map((c) => (
-                      <li key={c.instructor_id} className="rounded-xl bg-canvas px-3 py-2">
-                        <span className="font-semibold text-ink">{c.name}</span> ·{" "}
+                      <li key={c.instructor_id} className="rounded-inner bg-grey px-4 py-2.5">
+                        <span className="font-semibold text-fg1">{c.name}</span> ·{" "}
                         {c.unavailable_reason === "no_lesson_type" ? "doesn't teach this lesson" : "busy then"}
                       </li>
                     ))}
@@ -155,54 +159,39 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
             ) : null}
 
             {done ? (
-              <div role="status" className="space-y-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              <Notice tone="mint" icon="check" role="status">
                 <p>{done}</p>
-                <Link href="/organisations/requests" className="focus-ring inline-flex min-h-11 items-center rounded-full bg-racing-green px-5 text-sm font-bold text-white">
+                <PillLink href="/organisations/requests" small className="mt-3">
                   Next request
-                </Link>
-              </div>
+                </PillLink>
+              </Notice>
             ) : (
-              <div className="space-y-2 rounded-2xl border border-border bg-white p-4">
-                <button
-                  type="button"
-                  onClick={() => decide("book")}
-                  disabled={!selected || Boolean(busy) || locked}
-                  className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full bg-racing-green px-5 text-sm font-bold text-white disabled:opacity-60"
-                >
+              <Card as="div" pad="p-4" className="space-y-2">
+                <Pill full onClick={() => decide("book")} disabled={!selected || Boolean(busy) || locked}>
                   {busy === "book" ? "Booking…" : selected ? `Book with ${selected.name}` : "Choose an instructor"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => decide("send")}
-                  disabled={!selected || Boolean(busy) || locked}
-                  className="focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full border border-racing-green bg-white px-5 text-sm font-bold text-racing-green disabled:opacity-60"
-                >
+                </Pill>
+                <Pill variant="outline" full onClick={() => decide("send")} disabled={!selected || Boolean(busy) || locked}>
                   {busy === "send" ? "Sending…" : selected ? `Ask ${selected.name} to accept` : "Ask them to accept"}
-                </button>
-                <p className="text-xs text-ink-secondary">
+                </Pill>
+                <p className="text-sm leading-5 text-fg2">
                   Booking confirms it now and tells both of them. Asking sends it to them to accept; if they don&apos;t, it comes back here.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => decide("decline")}
-                  disabled={Boolean(busy) || Boolean(done)}
-                  className="focus-ring min-h-11 w-full rounded-lg text-sm font-semibold text-rose-800 underline disabled:opacity-60"
-                >
+                <Pill variant="danger" small full onClick={() => decide("decline")} disabled={Boolean(busy) || Boolean(done)}>
                   {busy === "decline" ? "Declining…" : "Nobody can take it: decline"}
-                </button>
+                </Pill>
                 {error ? (
-                  <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                    {error}
-                  </p>
+                  <Notice tone="red" icon="alert">
+                    <p>{error}</p>
+                  </Notice>
                 ) : null}
-              </div>
+              </Card>
             )}
           </section>
         )}
 
         <section aria-labelledby="day-heading" className="min-w-0 space-y-3">
-          <h2 id="day-heading" className="font-display text-xl text-ink">Everyone&apos;s day, {day(date)}</h2>
-          <p className="text-sm text-ink-secondary">
+          <h2 id="day-heading" className="font-heading text-xl leading-tight tracking-[-0.02em]">Everyone&apos;s day, {day(date)}</h2>
+          <p className="text-sm leading-5 text-fg2">
             {settled ? "The requested time is the pink band." : "The requested time is the pink band. Tap a free instructor to choose them."}
           </p>
           <SchoolDayBoard
@@ -222,19 +211,19 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
 function SettledNotice({ request }: { request: RequestDetailResponse["request"] }) {
   const when = request.decided_at ?? request.closed_at ?? null;
   return (
-    <section role="status" aria-label="What happened to this request" className="rounded-2xl border border-border bg-white p-4 sm:p-5">
-      <p className="text-sm font-bold text-ink">{decisionText(request)}</p>
+    <Card role="status" aria-label="What happened to this request">
+      <p className="text-base font-semibold leading-[21px]">{decisionText(request)}</p>
       {request.decided_by || when ? (
-        <p className="mt-1 text-sm text-ink-secondary">
+        <p className="mt-1 text-sm leading-5 text-fg2">
           {request.decided_by ? `By ${request.decided_by}` : ""}
           {request.decided_by && when ? " · " : ""}
           {when ? `${shortDate(when)}, ${time(when)}` : ""}
         </p>
       ) : null}
-      <Link href="/organisations/requests" className="focus-ring mt-3 inline-flex min-h-11 items-center rounded-full bg-racing-green px-5 text-sm font-bold text-white">
+      <PillLink href="/organisations/requests" small className="mt-3">
         Back to requests
-      </Link>
-    </section>
+      </PillLink>
+    </Card>
   );
 }
 
@@ -272,30 +261,28 @@ function CandidateRow({
       onClick={onSelect}
       disabled={disabled}
       aria-pressed={selected}
-      className={`focus-ring w-full rounded-2xl border bg-white p-3 text-left disabled:cursor-default ${
-        selected ? "border-racing-green ring-2 ring-racing-green" : "border-border hover:border-racing-green"
+      className={`w-full rounded-tile border-[1.5px] p-4 text-left disabled:cursor-default ${
+        selected ? "border-fg1 bg-mint-soft" : "border-line bg-card hover:border-fg1"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-bold text-ink">{candidate.name}</span>
+        <span className="text-base font-semibold leading-[21px]">{candidate.name}</span>
         <span className="flex flex-wrap justify-end gap-1">
           {tags.map((tag) => (
-            <span key={tag} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag === "Recommended" ? "bg-racing-green text-white" : "bg-canvas text-ink-secondary"}`}>
-              {tag}
-            </span>
+            <StatusPill key={tag} label={tag} tone={tag === "Recommended" ? "forest" : "grey"} />
           ))}
         </span>
       </div>
-      <p className="mt-1 text-xs text-ink-secondary">{where}</p>
-      <p className="mt-0.5 text-xs text-ink-secondary">
+      <p className="mt-1 text-sm leading-5 text-fg2">{where}</p>
+      <p className="mt-0.5 text-sm leading-5 text-fg2">
         {candidate.lessons_that_day === 0 ? "No other lessons that day" : `${candidate.lessons_that_day} other ${candidate.lessons_that_day === 1 ? "lesson" : "lessons"} that day`}
         {candidate.next_lesson ? ` · next at ${time(candidate.next_lesson.starts_at)}${milesText(candidate.next_lesson.miles_from_pickup) ? `, ${milesText(candidate.next_lesson.miles_from_pickup)} on` : ""}` : ""}
       </p>
       {candidate.warnings.length ? (
-        <p className="mt-1 text-xs font-semibold text-amber-900">{candidate.warnings.map(warningText).join(" · ")}</p>
+        <p className="mt-1 text-sm font-semibold leading-5 text-amber-ink">{candidate.warnings.map(warningText).join(" · ")}</p>
       ) : null}
       {candidate.price_pence != null && candidate.price_pence !== bookedPrice ? (
-        <p className="mt-1 text-[11px] text-ink-secondary">
+        <p className="mt-1 text-sm leading-5 text-fg2">
           Their usual price is {gbp(candidate.price_pence)}; this lesson stays at {gbp(bookedPrice)}.
         </p>
       ) : null}

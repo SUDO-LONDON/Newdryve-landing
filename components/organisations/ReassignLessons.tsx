@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { day, londonDateOf, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Card, EmptyCopy, Notice, Pill, Select, StatusPill } from "@/components/organisations/ui";
 import {
   REASSIGN_ERROR_TEXT,
   REASSIGN_REFRESH_CODES,
@@ -15,9 +16,6 @@ import {
   type LessonToReassign,
   type ReassignMember,
 } from "@/lib/organisations/reassign";
-
-const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
-const select = "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:w-64 sm:text-sm";
 
 export interface ReassignLessonsProps {
   organisationId: string;
@@ -76,13 +74,13 @@ export default function ReassignLessons({ organisationId, items, members }: Reas
 
   return (
     <section aria-labelledby="reassign-heading" className="space-y-4">
-      <h2 id="reassign-heading" className="font-display text-xl text-ink">
-        Waiting for a new instructor {rows.length ? <span className="text-ink-secondary">({rows.length})</span> : null}
+      <h2 id="reassign-heading" className="font-heading text-xl leading-tight tracking-[-0.02em]">
+        Waiting for a new instructor {rows.length ? <span className="text-fg2">({rows.length})</span> : null}
       </h2>
       {done ? (
-        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
-          {done}
-        </p>
+        <Notice tone="mint" icon="check" role="status">
+          <p className="font-semibold">{done}</p>
+        </Notice>
       ) : null}
       {rows.length ? (
         <ul className="space-y-3">
@@ -93,78 +91,64 @@ export default function ReassignLessons({ organisationId, items, members }: Reas
             const why = reasonText(lesson);
             const paused = lesson.reason === "seat_paused";
             return (
-              <li key={lesson.booking_id} className="rounded-2xl border border-border bg-white p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
-                      {learner}
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          paused ? "bg-amber-50 text-amber-900 ring-1 ring-amber-300" : "bg-canvas text-ink-secondary"
-                        }`}
-                      >
-                        {why.tag}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 font-display text-2xl text-ink">
-                      {day(londonDateOf(lesson.starts_at))}, {time(lesson.starts_at)}–{time(lesson.ends_at)}
-                    </p>
-                    <p className="mt-1 text-sm text-ink-secondary">
-                      {[lessonLength(lesson.minutes), lesson.pickup_district ? `pickup in ${lesson.pickup_district}` : null, pkg]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-secondary">
-                      {statusText(lesson.status)}
-                      {lesson.former_instructor_first_name ? ` · ${paused ? "with" : "was with"} ${lesson.former_instructor_first_name}` : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-secondary">{why.detail}</p>
-                  </div>
+              <Card as="li" key={lesson.booking_id}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[15px] font-semibold leading-[21px]">{learner}</p>
+                  <StatusPill label={why.tag} tone={paused ? "amber" : "grey"} />
                 </div>
-                <div className="mt-3 flex flex-wrap items-end gap-3">
-                  <label className="flex flex-col gap-1.5">
-                    <span className={label}>New instructor</span>
-                    <select
-                      className={select}
-                      value={chosen[lesson.booking_id] ?? ""}
-                      disabled={busy !== null || !members.length}
-                      onChange={(e) => setChosen((c) => ({ ...c, [lesson.booking_id]: e.target.value }))}
-                      aria-label={`New instructor for ${learner}'s lesson`}
-                    >
-                      <option value="">Choose…</option>
-                      {members.map((m) => (
-                        <option key={m.instructor_id} value={m.instructor_id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => assign(lesson)}
-                    disabled={busy !== null || !chosen[lesson.booking_id]}
-                    className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full bg-racing-green px-5 text-sm font-bold text-white disabled:opacity-60"
+                <p className="mt-1 font-heading text-2xl leading-tight tracking-[-0.02em]">
+                  {day(londonDateOf(lesson.starts_at))}, {time(lesson.starts_at)} to {time(lesson.ends_at)}
+                </p>
+                <p className="mt-1 text-[15px] leading-[21px] text-fg2">
+                  {[lessonLength(lesson.minutes), lesson.pickup_district ? `pickup in ${lesson.pickup_district}` : null, pkg]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="mt-1 text-sm leading-5 text-fg2">
+                  {statusText(lesson.status)}
+                  {lesson.former_instructor_first_name ? ` · ${paused ? "with" : "was with"} ${lesson.former_instructor_first_name}` : ""}
+                </p>
+                <p className="mt-1 text-sm leading-5 text-fg2">{why.detail}</p>
+                <div className="mt-4 flex flex-wrap items-end gap-3">
+                  <Select
+                    label="New instructor"
+                    className="w-full sm:w-64"
+                    value={chosen[lesson.booking_id] ?? ""}
+                    disabled={busy !== null || !members.length}
+                    onChange={(e) => setChosen((c) => ({ ...c, [lesson.booking_id]: e.target.value }))}
+                    aria-label={`New instructor for ${learner}'s lesson`}
                   >
+                    <option value="">Choose…</option>
+                    {members.map((m) => (
+                      <option key={m.instructor_id} value={m.instructor_id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Pill onClick={() => assign(lesson)} disabled={busy !== null || !chosen[lesson.booking_id]}>
                     {busy === lesson.booking_id ? "Giving…" : "Give lesson"}
-                  </button>
+                  </Pill>
                 </div>
                 {note ? (
-                  <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    {note.text}
-                  </p>
+                  <Notice tone="red" icon="alert" className="mt-3">
+                    <p>{note.text}</p>
+                  </Notice>
                 ) : null}
-              </li>
+              </Card>
             );
           })}
         </ul>
       ) : (
-        <p className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-ink-secondary">
-          Nothing to reassign. When an instructor leaves your school, or their seat is paused, any lessons still to come
-          that were paid with your hours appear here.
-        </p>
+        <Card as="div">
+          <EmptyCopy
+            icon="sync"
+            title="Nothing to reassign"
+            body="When an instructor leaves your school, or their seat is paused, any lessons still to come that were paid with your hours appear here."
+          />
+        </Card>
       )}
       {rows.length && !members.length ? (
-        <p className="text-sm text-ink-secondary">Your school has no instructors who can take lessons right now.</p>
+        <p className="text-sm leading-5 text-fg2">Your school has no instructors who can take lessons right now.</p>
       ) : null}
     </section>
   );

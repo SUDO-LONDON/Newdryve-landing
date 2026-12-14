@@ -12,12 +12,17 @@ export function gbp(pence: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format((pence || 0) / 100);
 }
 
+const LONDON_CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/London" });
+
+/** "10:00am", "2:30pm", "12:00pm" in London (DESIGN.md: times as the app writes them). */
 export function time(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isFinite(d.getTime())
-    ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })
-    : "";
+  if (!Number.isFinite(d.getTime())) return "";
+  const parts = LONDON_CLOCK.formatToParts(d);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0) % 24;
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${minute}${hour < 12 ? "am" : "pm"}`;
 }
 
 // Built by hand rather than with toLocaleDateString: Node's and the browser's

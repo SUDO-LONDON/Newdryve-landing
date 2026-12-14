@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { MemberSeat } from "@/lib/ops/types";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Pill } from "@/components/organisations/ui";
 
 /**
  * "Pause seat for 1 month" or "Resume" for one instructor, behind a confirm
@@ -61,17 +62,17 @@ export default function SeatPauseButton({
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <button
-        type="button"
+      <Pill
+        variant="secondary"
+        small
         onClick={() => void change()}
         disabled={busy}
         aria-label={paused ? `Resume ${instructorName}'s seat` : `Pause ${instructorName}'s seat for 1 month`}
-        className="focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-ink hover:bg-blush-surface disabled:opacity-60"
       >
-        {busy ? "Saving…" : paused ? "Resume" : "Pause seat for 1 month"}
-      </button>
+        {busy ? "Saving…" : paused ? "Resume seat" : "Pause seat"}
+      </Pill>
       {error ? (
-        <span role="alert" className="max-w-56 text-right text-xs text-rose-800">
+        <span role="alert" className="max-w-56 text-right text-[13px] text-red-ink">
           {error}
         </span>
       ) : null}

@@ -15,7 +15,7 @@ export default async function PackagesPage() {
   const hours = await orgRead<LearnerHoursResponse>("/v1/organisations/me/learner-packages", { returnTo });
   return (
     <>
-      <PageHeading eyebrow="Paid up front" title="Packages">
+      <PageHeading title="Packages">
         The packages of lessons you sell and take payment for yourself. When your office books a caller from WhatsApp it
         says which one they paid for; their lessons then come out of those hours, with no card, and they see what they
         have left with you in the Newdryve app.

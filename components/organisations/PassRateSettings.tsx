@@ -5,6 +5,7 @@ import { useState } from "react";
 import { longDate } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import type { OrgRef, PassRate, PublicPassRate } from "@/lib/organisations/types";
+import { Card, Notice, Toggle } from "@/components/organisations/ui";
 
 /** "62% · 34 passes from 55 tests since 9 December 2025". */
 export function passRateText(rate: PassRate): string {
@@ -12,7 +13,7 @@ export function passRateText(rate: PassRate): string {
 }
 
 /**
- * The school's "Show our pass rate" switch (Newdryve #781 §3, #902): one
+ * The school's "Show our pass rate" switch (Newdryve issues 781 §3 and 902): one
  * combined rate from every result filed with the school in the last 12
  * months, shown on its listing only when switched on and only with enough
  * results. No instructor at a school has a public rate of their own.
@@ -65,50 +66,40 @@ function PassRateCard({ school, showName }: { school: OrgRef & { public_pass_rat
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-white p-4 sm:p-5" aria-label={title}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-xl">
-          <p className="text-sm font-bold text-ink">{title}</p>
-          <p className="mt-0.5 text-sm text-ink-secondary">
+    <Card aria-label={title}>
+      <Toggle
+        label={title}
+        hint={
+          <>
             One rate for the whole school on your Newdryve listing, from the tests filed with your school in the last{" "}
             {settings.window_months} months. It names no learner and shows no result.
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={title}
-          disabled={busy}
-          onClick={() => change(!on)}
-          className={`focus-ring relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
-            on ? "bg-racing-green" : "bg-border"
-          }`}
-        >
-          <span aria-hidden="true" className={`inline-block size-6 rounded-full bg-white shadow transition-transform ${on ? "translate-x-7" : "translate-x-1"}`} />
-        </button>
-      </div>
+          </>
+        }
+        checked={on}
+        onChange={(next) => void change(next)}
+        busy={busy}
+      />
 
-      <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-sm">
+      <Card as="div" tone="grey" radius="tile" pad="px-4 py-3" className="mt-4 text-[15px] leading-[21px]">
         {rate ? (
-          <p className="text-ink">
+          <p>
             <span className="font-semibold">{on ? "Your listing shows: " : "Your listing would show: "}</span>
             {passRateText(rate)}
           </p>
         ) : (
-          <p className="text-ink-secondary">
+          <p className="text-fg2">
             {on ? "Switched on. " : ""}
             Your listing shows a pass rate once your school has {settings.min_results} test results in the last{" "}
             {settings.window_months} months. Until then it shows none.
           </p>
         )}
-      </div>
+      </Card>
 
       {error ? (
-        <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <Notice tone="red" icon="alert" className="mt-3">
           {error}
-        </p>
+        </Notice>
       ) : null}
-    </section>
+    </Card>
   );
 }

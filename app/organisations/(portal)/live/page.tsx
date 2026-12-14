@@ -11,9 +11,9 @@ export default async function LivePage() {
   const live = await orgRead<LiveResponse>("/v1/organisations/me/live", { returnTo: "/organisations/live" });
   return (
     <>
-      <PageHeading eyebrow="Right now" title="Instructors">
-        What each instructor is doing and when they are next free. The bar shows today: working hours in white, lessons in
-        green, blocked time striped, and now in pink.
+      <PageHeading title="Instructors">
+        What each instructor is doing and when they are next free. The bar shows today: working hours on the grey track,
+        lessons as solid blocks, requests dashed, blocked time outlined, and a line for now.
       </PageHeading>
       <LiveBoard initial={live} />
     </>

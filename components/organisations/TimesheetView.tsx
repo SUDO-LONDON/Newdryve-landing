@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import type { TimesheetInstructor, TimesheetResponse } from "@/lib/organisations/types";
 import { addDays, day, gbp, hours, mondayOf, londonToday } from "@/lib/organisations/format";
+import { Card, EmptyCopy, Pill, PillLink, Stat } from "@/components/organisations/ui";
 
 /**
  * Hours per instructor per day for one week. "Taught" is completed lessons at
@@ -40,129 +40,123 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
-          <Link href={`/organisations/timesheets?week=${addDays(week, -7)}`} className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-3 text-sm font-semibold text-ink" aria-label="Previous week">
-            ←
-          </Link>
-          <p className="min-w-[11rem] px-2 text-center text-sm font-bold text-ink">
-            {day(week)} – {day(addDays(week, 6))}
+        <div className="flex flex-wrap items-center gap-2">
+          <PillLink href={`/organisations/timesheets?week=${addDays(week, -7)}`} variant="secondary" small icon="back" aria-label="Previous week" />
+          <p className="min-w-[12rem] px-1 text-center text-[15px] font-semibold">
+            {day(week)} to {day(addDays(week, 6))}
           </p>
-          <Link
+          <PillLink
             href={`/organisations/timesheets?week=${addDays(week, 7)}`}
+            variant="secondary"
+            small
+            icon="chevron"
             aria-disabled={week >= thisWeek}
-            className={`focus-ring inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-3 text-sm font-semibold text-ink ${week >= thisWeek ? "pointer-events-none opacity-40" : ""}`}
+            className={week >= thisWeek ? "pointer-events-none opacity-55" : undefined}
             aria-label="Next week"
-          >
-            →
-          </Link>
+          />
           {week !== thisWeek ? (
-            <Link href="/organisations/timesheets" className="focus-ring ml-1 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-racing-green underline">
+            <PillLink href="/organisations/timesheets" variant="outline" small>
               This week
-            </Link>
+            </PillLink>
           ) : null}
         </div>
-        <button type="button" onClick={downloadCsv} className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-ink hover:bg-blush-surface">
+        <Pill variant="secondary" small onClick={downloadCsv}>
           Download CSV
-        </button>
+        </Pill>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Taught" value={hours(sum("lesson_minutes"))} />
         <Stat label="Lessons" value={String(sum("lessons"))} />
         <Stat label="Takings" value={gbp(sum("revenue_pence"))} />
       </div>
 
       {data.instructors.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-border bg-white p-8 text-center text-sm text-ink-secondary">No instructors are linked yet.</p>
+        <Card as="div" className="mt-6">
+          <EmptyCopy icon="users" title="No instructors are linked yet" />
+        </Card>
       ) : (
         <>
           {/* Phones: one card per instructor. */}
           <ul className="mt-4 space-y-3 md:hidden">
             {data.instructors.map((i) => (
-              <li key={i.instructor_id} className="rounded-2xl border border-border bg-white p-4">
+              <Card as="li" key={i.instructor_id} radius="tile" pad="p-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-bold text-ink">{i.name}</p>
-                  <p className="text-sm font-bold text-ink">{hours(i.totals.lesson_minutes)}</p>
+                  <p className="text-base font-semibold">{i.name}</p>
+                  <p className="text-[15px] font-semibold">{hours(i.totals.lesson_minutes)}</p>
                 </div>
-                <p className="mt-0.5 text-xs text-ink-secondary">
+                <p className="mt-0.5 text-sm text-fg2">
                   {i.totals.lessons} lessons · {gbp(i.totals.revenue_pence)}
                   {i.totals.no_shows ? ` · ${i.totals.no_shows} no-show` : ""}
                   {i.totals.cancelled_by_instructor ? ` · ${i.totals.cancelled_by_instructor} cancelled by them` : ""}
                 </p>
                 <dl className="mt-3 grid grid-cols-7 gap-1 text-center">
                   {i.days.map((d) => (
-                    <div key={d.date} className={`rounded-lg py-1.5 ${d.lesson_minutes ? "bg-emerald-50" : "bg-canvas"}`}>
-                      <dt className="text-[11px] font-semibold text-ink-secondary">{day(d.date).slice(0, 2)}</dt>
-                      <dd className="text-xs font-bold text-ink">{d.lesson_minutes ? hours(d.lesson_minutes).replace(/ /g, "") : "–"}</dd>
+                    <div key={d.date} className={`rounded-inner py-1.5 ${d.lesson_minutes ? "bg-mint-soft" : "bg-grey"}`}>
+                      <dt className="text-xs font-semibold text-fg2">{day(d.date).slice(0, 2)}</dt>
+                      <dd className="text-xs font-semibold">{d.lesson_minutes ? hours(d.lesson_minutes).replace(/ /g, "") : "–"}</dd>
                     </div>
                   ))}
                 </dl>
-              </li>
+              </Card>
             ))}
           </ul>
 
           {/* Wider screens: the sheet. */}
-          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-border bg-white md:block">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="border-b border-border bg-blush-surface/60 text-[11px] uppercase tracking-wider text-ink-secondary">
-                <tr>
-                  <th scope="col" className="sticky left-0 bg-blush-surface px-3 py-3">Instructor</th>
-                  {days.map((d) => (
-                    <th key={d} scope="col" className="px-2 py-3 text-right">{day(d)}</th>
+          <Card as="div" pad="p-0" className="mt-4 hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left text-[15px]">
+                <thead>
+                  <tr className="border-b-[1.5px] border-line text-sm font-semibold text-fg2">
+                    <th scope="col" className="sticky left-0 bg-card px-4 py-3 font-semibold">Instructor</th>
+                    {days.map((d) => (
+                      <th key={d} scope="col" className="px-2 py-3 text-right font-semibold">{day(d)}</th>
+                    ))}
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">Taught</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Takings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.instructors.map((i) => (
+                    <tr key={i.instructor_id} className="border-b-[1.5px] border-line">
+                      <th scope="row" className="sticky left-0 bg-card px-4 py-3 font-semibold">
+                        {i.name}
+                        <span className="block text-sm font-normal text-fg2">
+                          {i.totals.lessons} lessons
+                          {i.totals.no_shows ? ` · ${i.totals.no_shows} no-show` : ""}
+                          {i.totals.cancelled_by_instructor ? ` · ${i.totals.cancelled_by_instructor} cancelled by them` : ""}
+                        </span>
+                      </th>
+                      {i.days.map((d) => (
+                        <td key={d.date} className="px-2 py-3 text-right align-top">
+                          <span className={d.lesson_minutes ? "font-semibold" : "text-fg2"}>{d.lesson_minutes ? hours(d.lesson_minutes) : "–"}</span>
+                        </td>
+                      ))}
+                      <td className="px-3 py-3 text-right align-top font-bold">{hours(i.totals.lesson_minutes)}</td>
+                      <td className="px-4 py-3 text-right align-top">{gbp(i.totals.revenue_pence)}</td>
+                    </tr>
                   ))}
-                  <th scope="col" className="px-3 py-3 text-right">Taught</th>
-                  <th scope="col" className="px-3 py-3 text-right">Takings</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {data.instructors.map((i) => (
-                  <tr key={i.instructor_id}>
-                    <th scope="row" className="sticky left-0 bg-white px-3 py-3 font-semibold text-ink">
-                      {i.name}
-                      <span className="block text-xs font-normal text-ink-secondary">
-                        {i.totals.lessons} lessons
-                        {i.totals.no_shows ? ` · ${i.totals.no_shows} no-show` : ""}
-                        {i.totals.cancelled_by_instructor ? ` · ${i.totals.cancelled_by_instructor} cancelled by them` : ""}
-                      </span>
-                    </th>
-                    {i.days.map((d) => (
-                      <td key={d.date} className="px-2 py-3 text-right align-top">
-                        <span className={d.lesson_minutes ? "font-semibold text-ink" : "text-ink-secondary"}>{d.lesson_minutes ? hours(d.lesson_minutes) : "–"}</span>
+                </tbody>
+                <tfoot className="font-bold">
+                  <tr>
+                    <th scope="row" className="sticky left-0 bg-card px-4 py-3">All instructors</th>
+                    {days.map((d, index) => (
+                      <td key={d} className="px-2 py-3 text-right">
+                        {hours(data.instructors.reduce((n, i) => n + (i.days[index]?.lesson_minutes ?? 0), 0))}
                       </td>
                     ))}
-                    <td className="px-3 py-3 text-right font-bold text-ink">{hours(i.totals.lesson_minutes)}</td>
-                    <td className="px-3 py-3 text-right text-ink">{gbp(i.totals.revenue_pence)}</td>
+                    <td className="px-3 py-3 text-right">{hours(sum("lesson_minutes"))}</td>
+                    <td className="px-4 py-3 text-right">{gbp(sum("revenue_pence"))}</td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t border-border font-bold">
-                <tr>
-                  <th scope="row" className="sticky left-0 bg-white px-3 py-3">All instructors</th>
-                  {days.map((d, index) => (
-                    <td key={d} className="px-2 py-3 text-right">
-                      {hours(data.instructors.reduce((n, i) => n + (i.days[index]?.lesson_minutes ?? 0), 0))}
-                    </td>
-                  ))}
-                  <td className="px-3 py-3 text-right">{hours(sum("lesson_minutes"))}</td>
-                  <td className="px-3 py-3 text-right">{gbp(sum("revenue_pence"))}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                </tfoot>
+              </table>
+            </div>
+          </Card>
         </>
       )}
-      <p className="mt-3 text-xs text-ink-secondary">
+      <p className="mt-3 text-sm text-fg2">
         Taught counts completed lessons at their booked length.
       </p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-white p-3">
-      <p className="text-xs font-semibold text-ink-secondary">{label}</p>
-      <p className="mt-0.5 font-display text-2xl text-ink">{value}</p>
     </div>
   );
 }

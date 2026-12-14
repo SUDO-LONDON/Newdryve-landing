@@ -14,7 +14,7 @@ export default async function InvoicesPage() {
   ]);
   return (
     <>
-      <PageHeading eyebrow="Billing" title="Invoices">
+      <PageHeading title="Invoices">
         What each instructor owes you each week, paid to you by bank transfer. Mark an invoice paid when the money arrives.
       </PageHeading>
       <InvoicesView initial={invoices.items} billing={billing} />

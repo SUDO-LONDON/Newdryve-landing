@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { ApiRequestError, apiError, readJson, requestJson } from "@/lib/organisations/http";
+import { Field, Notice, Pill, TextButton } from "@/components/organisations/ui";
 import {
   earliestSickDay,
   isCalendarDate,
@@ -34,22 +35,17 @@ export default function MemberSickDays({
   const titleId = useId();
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Sick days for ${instructorName}`}
-        className="focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-ink hover:bg-blush-surface"
-      >
+      <Pill variant="secondary" small onClick={() => setOpen(true)} aria-label={`Sick days for ${instructorName}`}>
         Sick days
-      </button>
+      </Pill>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 text-left">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-scrim" onClick={() => setOpen(false)} aria-hidden />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-white p-5 shadow-xl"
+            className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-card border-[1.5px] border-line bg-card p-6 text-fg1"
           >
             <SickDaysPanel
               titleId={titleId}
@@ -191,48 +187,39 @@ export function SickDaysPanel({
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <h2 id={titleId} className="font-display text-xl text-ink">
+        <h2 id={titleId} className="font-heading text-2xl leading-tight tracking-[-0.02em]">
           Sick days for {instructorName}
         </h2>
         {onClose ? (
-          <button type="button" onClick={onClose} className="focus-ring rounded-full px-3 py-1 text-sm text-ink-secondary hover:bg-blush-surface">
-            Close
-          </button>
+          <TextButton onClick={onClose}>Close</TextButton>
         ) : null}
       </div>
-      <p className="mt-2 text-sm text-ink-secondary">
+      <p className="mt-2 text-[15px] leading-[22px] text-fg2">
         {instructorName} can call in sick in the app for today and the next 2 days. You can mark them off sick for any day
         from today, as far ahead as you need: the day closes to bookings and its lessons are cancelled free, with each
         learner told.
       </p>
 
-      <div className="mt-4">
-        <label htmlFor={`${titleId}-date`} className="mb-1 block text-sm font-medium text-ink">
-          Give a sick day
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
+      <div className="mt-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field
             id={`${titleId}-date`}
+            label="Give a sick day"
             type="date"
             min={minDate}
             value={date}
             onChange={(event) => chooseDate(event.target.value)}
-            className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
+            className="min-w-48 flex-1"
           />
-          <button
-            type="button"
-            onClick={() => void give()}
-            disabled={!canGive}
-            className="focus-ring inline-flex min-h-11 items-center rounded-full bg-racing-green px-4 text-sm font-semibold text-white disabled:opacity-50"
-          >
+          <Pill onClick={() => void give()} disabled={!canGive} busy={busy}>
             {busy ? "Saving…" : "Give sick day"}
-          </button>
+          </Pill>
         </div>
         {preview ? (
-          <div className="mt-2 text-sm text-ink-secondary" aria-live="polite">
+          <div className="mt-3 text-[15px] text-fg2" aria-live="polite">
             <p>{previewSummary(preview, instructorName)}</p>
             {preview.allowed && preview.lessons.length ? (
-              <ul className="mt-1 list-disc pl-5 text-xs text-ink-muted">
+              <ul className="mt-1 list-disc pl-5 text-sm text-fg2">
                 {preview.lessons.map((lesson) => (
                   <li key={lesson.booking_id}>{lesson.learner_name}</li>
                 ))}
@@ -241,53 +228,53 @@ export function SickDaysPanel({
           </div>
         ) : null}
         {previewError ? (
-          <p role="alert" className="mt-2 text-sm text-rose-800">
-            {previewError}
-          </p>
+          <div className="mt-3">
+            <Notice tone="red" icon="alert">{previewError}</Notice>
+          </div>
         ) : null}
       </div>
 
       {message ? (
-        <p role="status" className="mt-4 rounded-lg bg-blush-surface/60 p-3 text-sm text-ink">
-          {message}
-        </p>
+        <div className="mt-4">
+          <Notice tone="mint" icon="check" role="status">{message}</Notice>
+        </div>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-4 text-sm text-rose-800">
-          {error}
-        </p>
+        <div className="mt-4">
+          <Notice tone="red" icon="alert">{error}</Notice>
+        </div>
       ) : null}
 
-      <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Off sick from today</h3>
+      <h3 className="mt-6 font-heading text-lg tracking-[-0.02em]">Off sick from today</h3>
       {listError ? (
-        <p role="alert" className="mt-2 text-sm text-rose-800">
-          {listError}
-        </p>
+        <div className="mt-2">
+          <Notice tone="red" icon="alert">{listError}</Notice>
+        </div>
       ) : days === null ? (
-        <p className="mt-2 text-sm text-ink-muted">Loading…</p>
+        <p className="mt-2 text-[15px] text-fg2">Loading…</p>
       ) : days.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-muted">No sick days from today.</p>
+        <p className="mt-2 text-[15px] text-fg2">No sick days from today.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-border">
+        <ul className="mt-2 divide-y-[1.5px] divide-line">
           {days.map((sickDay) => (
             <li key={sickDay.date} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <div>
-                <p className="text-sm font-medium text-ink">{sickDayLabel(sickDay.date)}</p>
-                <p className="text-xs text-ink-muted">
+                <p className="text-[15px] font-semibold">{sickDayLabel(sickDay.date)}</p>
+                <p className="text-sm text-fg2">
                   {recordedByLabel(sickDay, instructorName)}
                   {sickDay.cancelled_count ? ` · ${sickDay.cancelled_count} lesson${sickDay.cancelled_count === 1 ? "" : "s"} cancelled` : ""}
                 </p>
               </div>
               {sickDay.removable ? (
-                <button
-                  type="button"
+                <Pill
+                  variant="danger"
+                  small
                   onClick={() => void remove(sickDay)}
                   disabled={busy}
                   aria-label={`Reopen ${sickDayLabel(sickDay.date)} for ${instructorName}`}
-                  className="focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50 disabled:opacity-60"
                 >
                   Remove
-                </button>
+                </Pill>
               ) : null}
             </li>
           ))}

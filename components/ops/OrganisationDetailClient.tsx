@@ -574,6 +574,7 @@ export default function OrganisationDetailClient({
                         instructorName={row.display_name}
                         organisationName={organisation.name}
                         className="text-sm font-semibold text-deep-rose hover:underline disabled:opacity-60"
+                        errorClassName="max-w-56 text-right text-xs text-rose-800"
                       />
                     </div>
                   </td>

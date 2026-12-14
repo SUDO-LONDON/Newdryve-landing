@@ -2,23 +2,84 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import NotificationBell from "@/components/organisations/NotificationBell";
+import { Icon, PageHeading as UiPageHeading, Pill, Wordmark, type IconName } from "@/components/organisations/ui";
 
-const NAV = [
-  { href: "/organisations", label: "Overview" },
-  { href: "/organisations/live", label: "Live" },
-  { href: "/organisations/requests", label: "Requests" },
-  { href: "/organisations/diary", label: "Diary" },
-  { href: "/organisations/reassign", label: "Reassign" },
-  { href: "/organisations/timesheets", label: "Timesheets" },
-  { href: "/organisations/learners", label: "Learners" },
-  { href: "/organisations/packages", label: "Packages" },
-  { href: "/organisations/test-results", label: "Test results" },
-  { href: "/organisations/invoices", label: "Invoices" },
-  { href: "/organisations/settings", label: "Settings" },
+/** The portal's sections: the day's work first, the school's setup last. */
+export const NAV: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: "/organisations", label: "Overview", icon: "home" },
+  { href: "/organisations/desk", label: "Desk", icon: "phone" },
+  { href: "/organisations/live", label: "Live", icon: "car" },
+  { href: "/organisations/requests", label: "Requests", icon: "message" },
+  { href: "/organisations/diary", label: "Diary", icon: "calendar" },
+  { href: "/organisations/reassign", label: "Reassign", icon: "sync" },
+  { href: "/organisations/learners", label: "Learners", icon: "users" },
+  { href: "/organisations/packages", label: "Packages", icon: "gift" },
+  { href: "/organisations/test-results", label: "Test results", icon: "flag" },
+  { href: "/organisations/timesheets", label: "Timesheets", icon: "clock" },
+  { href: "/organisations/invoices", label: "Invoices", icon: "doc" },
+  { href: "/organisations/operators", label: "Operators", icon: "key" },
+  { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
-/** Header and section tabs for every signed-in portal page. Hidden when printing. */
+export function isActive(pathname: string, href: string): boolean {
+  return href === "/organisations" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <ul className="space-y-1">
+      {NAV.map((item) => {
+        const on = isActive(pathname, item.href);
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={on ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-full px-4 text-[15px] font-semibold ${
+                on ? "bg-mint text-on-tint" : "text-fg2 hover:bg-grey hover:text-fg1"
+              }`}
+            >
+              <Icon name={item.icon} size={20} />
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Account({ email, schoolChosen, pathname }: { email: string | null; schoolChosen: boolean; pathname: string }) {
+  return (
+    <div className="space-y-3">
+      {email ? (
+        <p className="truncate text-sm text-fg2" title={email}>
+          {email}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {schoolChosen ? (
+          <Link
+            href={`/organisations/choose?next=${encodeURIComponent(pathname || "/organisations")}`}
+            className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-line px-4 text-[15px] font-semibold text-fg1 hover:bg-grey"
+          >
+            Change school
+          </Link>
+        ) : null}
+        <form action="/organisations/auth/signout" method="post">
+          <Pill type="submit" variant="secondary" small>
+            Sign out
+          </Pill>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** The frame of every signed-in portal page: sections on the left (a menu on a phone), the bell, the page. Hidden when printing. */
 export default function PortalShell({
   email,
   schoolChosen = false,
@@ -29,75 +90,75 @@ export default function PortalShell({
   schoolChosen?: boolean;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const active = (href: string) => (href === "/organisations" ? pathname === href : pathname.startsWith(href));
+  const pathname = usePathname() || "/organisations";
+  // The phone menu is open on the page it was opened on: a new page closes it.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === pathname;
+  const current = NAV.find((item) => isActive(pathname, item.href));
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-white print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-5">
-          <Link href="/organisations" className="focus-ring flex min-h-11 items-center gap-3 rounded-lg">
-            <span className="text-lg font-extrabold leading-none" translate="no">
-              <span className="text-racing-green">newdr</span>
-              <span className="text-deep-rose">y</span>
-              <span className="text-racing-green">ve</span>
-            </span>
-            <span className="hidden text-sm font-semibold text-ink-secondary sm:inline">Organisation portal</span>
+    <div className="min-h-screen bg-paper text-fg1 lg:flex">
+      <aside className="hidden w-64 shrink-0 border-r-[1.5px] border-line print:hidden lg:block">
+        <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-y-auto px-4 py-6">
+          <Link href="/organisations" className="flex min-h-11 items-center gap-2 rounded-inner px-4">
+            <Wordmark size={24} />
+            <span className="sr-only">school portal, overview</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-            {schoolChosen ? (
-              <Link
-                href={`/organisations/choose?next=${encodeURIComponent(pathname || "/organisations")}`}
-                className="focus-ring inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-racing-green underline"
-              >
-                Change school
-              </Link>
-            ) : null}
-            <p className="hidden max-w-[16rem] truncate text-xs text-ink-secondary md:block" title={email ?? undefined}>
-              {email}
-            </p>
-            <form action="/organisations/auth/signout" method="post">
-              <button className="focus-ring min-h-11 rounded-lg border border-border bg-white px-3 text-sm font-semibold text-ink hover:bg-blush-surface">
-                Sign out
-              </button>
-            </form>
+          <nav aria-label="Portal sections" className="flex-1">
+            <NavList pathname={pathname} />
+          </nav>
+          <div className="px-4">
+            <Account email={email} schoolChosen={schoolChosen} pathname={pathname} />
           </div>
         </div>
-        <nav aria-label="Portal sections" className="mx-auto max-w-6xl overflow-x-auto px-2 sm:px-3">
-          <ul className="flex min-w-max gap-1">
-            {NAV.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active(item.href) ? "page" : undefined}
-                  className={`focus-ring flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold ${
-                    active(item.href)
-                      ? "border-racing-green text-racing-green"
-                      : "border-transparent text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8 print:max-w-none print:p-0">{children}</div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-20 border-b-[1.5px] border-line bg-paper print:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link href="/organisations" className="flex min-h-11 items-center rounded-inner lg:hidden">
+                <Wordmark size={22} />
+                <span className="sr-only">school portal, overview</span>
+              </Link>
+              <p className="hidden truncate text-[15px] font-semibold text-fg2 lg:block">School portal</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <NotificationBell />
+              <button
+                type="button"
+                aria-expanded={menuOpen}
+                aria-controls="portal-menu"
+                onClick={() => setMenuOpenOn(menuOpen ? null : pathname)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-grey px-4 text-[15px] font-semibold lg:hidden"
+              >
+                {menuOpen ? "Close" : current?.label ?? "Menu"}
+                <Icon name={menuOpen ? "x" : "down"} size={18} />
+              </button>
+            </div>
+          </div>
+          {menuOpen ? (
+            <div id="portal-menu" className="max-h-[calc(100vh-61px)] overflow-y-auto border-t-[1.5px] border-line px-4 py-4 lg:hidden">
+              <nav aria-label="Portal sections">
+                <NavList pathname={pathname} onNavigate={() => setMenuOpenOn(null)} />
+              </nav>
+              <div className="mt-6 border-t-[1.5px] border-line px-4 pt-4">
+                <Account email={email} schoolChosen={schoolChosen} pathname={pathname} />
+              </div>
+            </div>
+          ) : null}
+        </header>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</main>
+      </div>
     </div>
   );
 }
 
-/** Section heading used at the top of each portal page. */
-export function PageHeading({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+/** The heading at the top of each portal page: sentence case, no eyebrow label. */
+export function PageHeading({ title, children, action }: { eyebrow?: string; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 print:hidden">
-      {eyebrow ? (
-        <p className="text-[11px] font-bold uppercase tracking-[1px] text-racing-green">{eyebrow}</p>
-      ) : null}
-      <h1 className="mt-1 font-display text-3xl text-ink">{title}</h1>
-      {children ? <div className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">{children}</div> : null}
-    </div>
+    <UiPageHeading title={title} action={action}>
+      {children}
+    </UiPageHeading>
   );
 }

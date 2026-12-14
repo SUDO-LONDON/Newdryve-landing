@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { notificationKindLabel, type NotificationsResponse, type OrganisationNotification } from "@/lib/organisations/types";
 import { shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { EmptyCopy, IconButton, Notice, Pill, StatusPill, TextButton, type StatusTone } from "@/components/organisations/ui";
 
 const PAGE_SIZE = 20;
 const POLL_MS = 60_000;
@@ -29,15 +30,16 @@ const AMBER_KINDS = new Set<string>([
 ]);
 
 /**
- * Rose for a no-show or a card dispute, amber for absences, cancellations,
- * blocks and paused seats, green for a completed lesson, muted for the rest
- * (membership changes, a closed dispute).
+ * Red for a no-show or a card dispute, amber for absences, cancellations,
+ * blocks and paused seats, mint for a completed lesson or a caller who
+ * confirmed, grey for the rest (membership changes, a closed dispute). The
+ * tag always says the word.
  */
-function kindTone(kind: OrganisationNotification["kind"]): string {
-  if (ROSE_KINDS.has(kind)) return "text-deep-rose";
-  if (AMBER_KINDS.has(kind)) return "text-amber-700";
-  if (kind === "lesson_completed") return "text-racing-green";
-  return "text-ink-muted";
+function kindTone(kind: OrganisationNotification["kind"]): StatusTone {
+  if (ROSE_KINDS.has(kind)) return "red";
+  if (AMBER_KINDS.has(kind)) return "amber";
+  if (kind === "lesson_completed" || kind === "desk_hold_update") return "mint";
+  return "grey";
 }
 
 export default function NotificationBell() {
@@ -193,34 +195,18 @@ export default function NotificationBell() {
 
   if (hidden) return null;
 
-  const badge = unread > 99 ? "99+" : String(unread);
-  const label = unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
-
   return (
     <div className="relative">
-      <button
+      <IconButton
         ref={buttonRef}
-        type="button"
-        aria-label={label}
+        label="Notifications"
+        icon="bell"
+        badge={unread}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="focus-ring relative inline-flex size-11 items-center justify-center rounded-lg border border-border bg-white text-ink hover:bg-blush-surface"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
-        {unread > 0 ? (
-          <span
-            aria-hidden="true"
-            className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-deep-rose px-1 text-[11px] font-bold leading-5 text-white"
-          >
-            {badge}
-          </span>
-        ) : null}
-      </button>
+      />
       {/* Announces new arrivals from the poll without moving focus. */}
       <span className="sr-only" role="status" aria-live="polite">
         {loaded && unread > 0 ? `${unread} unread notification${unread === 1 ? "" : "s"}` : ""}
@@ -232,65 +218,56 @@ export default function NotificationBell() {
           id={panelId}
           role="dialog"
           aria-labelledby={headingId}
-          className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-white shadow-lg"
+          className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-tile border-[1.5px] border-line bg-card text-fg1"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <h2 id={headingId} className="text-sm font-bold text-ink">
+          <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line px-4 py-2">
+            <h2 id={headingId} className="font-heading text-lg tracking-[-0.02em]">
               Notifications
             </h2>
-            <button
-              type="button"
-              onClick={() => void markAllRead()}
-              disabled={unread === 0 || markingAll}
-              className="focus-ring min-h-11 rounded-lg px-2 text-sm font-semibold text-racing-green disabled:text-ink-muted"
-            >
+            <TextButton onClick={() => void markAllRead()} disabled={unread === 0 || markingAll}>
               {markingAll ? "Marking…" : "Mark all as read"}
-            </button>
+            </TextButton>
           </div>
 
           {error ? (
-            <p role="alert" className="mx-4 mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
-              {error}
-            </p>
+            <div className="mx-4 mt-3">
+              <Notice tone="red" icon="alert">{error}</Notice>
+            </div>
           ) : null}
 
           <div className="max-h-[min(28rem,70vh)] overflow-y-auto">
             {!loaded ? (
-              <p className="px-4 py-8 text-center text-sm text-ink-secondary">Loading…</p>
+              <p className="px-4 py-8 text-center text-sm text-fg2">Loading…</p>
             ) : items.length === 0 ? (
-              <div className="px-4 py-8 text-center">
-                <p className="text-sm font-semibold text-ink">No notifications yet</p>
-                <p className="mt-1 text-sm text-ink-secondary">
-                  You&rsquo;ll see instructors joining or leaving, sick days, cancellations, no-shows, blocks and card disputes here.
-                </p>
-              </div>
+              <EmptyCopy
+                title="No notifications yet"
+                body="You'll see instructors joining or leaving, sick days, cancellations, no-shows, blocks, card disputes and callers confirming here."
+              />
             ) : (
-              <ul className="divide-y divide-border">
-                {items.map((notification) => {
+              <ul>
+                {items.map((notification, index) => {
                   const isUnread = !notification.read_at;
                   const kindLabel = notificationKindLabel(notification.kind);
                   return (
-                    <li key={notification.id}>
+                    <li key={notification.id} className={index ? "border-t-[1.5px] border-line" : undefined}>
                       <button
                         type="button"
                         onClick={() => void markRead(notification)}
-                        className={`focus-ring flex w-full gap-3 px-4 py-3 text-left ${isUnread ? "bg-emerald-50/60 hover:bg-emerald-50" : "hover:bg-canvas"}`}
+                        className={`flex w-full gap-3 px-4 py-3 text-left ${isUnread ? "bg-mint-soft" : "hover:bg-grey"}`}
                       >
-                        <span
-                          aria-hidden="true"
-                          className={`mt-1.5 size-2 shrink-0 rounded-full ${isUnread ? "bg-racing-green" : "bg-transparent"}`}
-                        />
-                        <span className="min-w-0">
+                        {/* Hot pink only as this dot (DESIGN.md). */}
+                        <span aria-hidden="true" className={`mt-2 size-2 shrink-0 rounded-full ${isUnread ? "bg-hot" : "bg-transparent"}`} />
+                        <span className="min-w-0 space-y-1">
                           {isUnread ? <span className="sr-only">Unread: </span> : null}
                           {kindLabel ? (
-                            <span className={`mb-0.5 block text-[11px] font-semibold uppercase tracking-wide ${kindTone(notification.kind)}`}>
-                              {kindLabel}
+                            <span data-kind-tag data-tone={kindTone(notification.kind)} className="contents">
+                              <StatusPill label={kindLabel} tone={kindTone(notification.kind)} />
                             </span>
                           ) : null}
-                          <span className={`block text-sm text-ink ${isUnread ? "font-bold" : "font-medium"}`}>{notification.title}</span>
-                          <span className="mt-0.5 block text-xs text-ink-secondary">{notification.body}</span>
-                          <span className="mt-1 block text-[11px] text-ink-muted">
-                            {shortDate(notification.created_at)} · {time(notification.created_at)}
+                          <span className={`block text-[15px] leading-5 ${isUnread ? "font-bold" : "font-semibold"}`}>{notification.title}</span>
+                          <span className="block text-sm leading-5 text-fg2">{notification.body}</span>
+                          <span className="block text-[13px] text-fg3">
+                            {shortDate(notification.created_at)}, {time(notification.created_at)}
                           </span>
                         </span>
                       </button>
@@ -300,15 +277,10 @@ export default function NotificationBell() {
               </ul>
             )}
             {nextOffset != null ? (
-              <div className="border-t border-border p-3 text-center">
-                <button
-                  type="button"
-                  onClick={() => void loadMore()}
-                  disabled={loadingMore}
-                  className="focus-ring inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold text-ink disabled:opacity-60"
-                >
+              <div className="border-t-[1.5px] border-line p-3 text-center">
+                <Pill variant="secondary" small onClick={() => void loadMore()} disabled={loadingMore}>
                   {loadingMore ? "Loading…" : "Show older"}
-                </button>
+                </Pill>
               </div>
             ) : null}
           </div>

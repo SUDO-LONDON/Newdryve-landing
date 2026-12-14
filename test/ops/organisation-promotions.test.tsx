@@ -88,7 +88,7 @@ describe("ops organisation intro offer", () => {
         },
       },
     ]);
-    expect(screen.getByText(/set by founder@newdryve.com/)).toBeTruthy();
+    expect(screen.getByText(/set by founder@newdryve.com/i)).toBeTruthy();
   });
 
   it("ends an offer through the ops route", async () => {

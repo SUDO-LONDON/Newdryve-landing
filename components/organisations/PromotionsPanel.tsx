@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Card, Field, Notice, Pill, StatusPill } from "@/components/organisations/ui";
 import {
   DEFAULT_PROMOTION_TITLE,
   PROMOTION_DESCRIPTION_MAX,
@@ -18,9 +19,9 @@ import {
   type PromotionDraft,
 } from "@/lib/organisations/promotions";
 
-const input =
-  "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:text-sm";
-const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
+/** A textarea drawn as the kit's Field: the primitives have no multi-line field. */
+const TEXTAREA =
+  "w-full resize-none rounded-field border-[1.5px] border-line bg-card px-4 py-3 text-base text-fg1 focus-visible:border-fg1 disabled:opacity-55";
 
 export interface PromotionsPanelProps {
   /** Whose offers these are, for the form's accessible name. */
@@ -60,6 +61,7 @@ export default function PromotionsPanel({
   const current = items ? currentPromotion(items) : null;
   const [draft, setDraft] = useState<PromotionDraft>(() => (current ? draftFromPromotion(current) : emptyDraft()));
   const [busy, setBusy] = useState<Busy>(null);
+  const descriptionId = useId();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     items ? null : { ok: false, text: error || "Could not load the offers. Reload to try again." }
   );
@@ -150,142 +152,121 @@ export default function PromotionsPanel({
   const state = current ? promotionState(current) : null;
   const setBy = current
     ? current.updated_by_email
-      ? ` · set by ${current.updated_by_email}`
+      ? `Set by ${current.updated_by_email}`
       : current.updated_by === "newdryve"
-        ? " · set by Newdryve"
+        ? "Set by Newdryve"
         : ""
     : "";
 
-  return (
-    <div className={framed ? "rounded-2xl border border-border bg-white p-4 sm:p-6" : ""}>
+  const panel = (
+    <>
       {current && state ? (
-        <div className="mb-4 rounded-xl border border-border bg-canvas px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Current offer</p>
-          <p className="mt-0.5 text-sm font-semibold text-ink">
+        <Card as="div" tone="grey" radius="tile" pad="p-4" className="mb-4">
+          <p className="text-sm font-semibold text-fg2">Current offer</p>
+          <p className="mt-0.5 text-base font-semibold leading-[21px]">
             {current.title} · {describePromotion(current)}
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            <span
-              className={
-                state.tone === "live"
-                  ? "font-semibold text-racing-green"
-                  : state.tone === "scheduled"
-                    ? "font-semibold text-amber-800"
-                    : ""
-              }
-            >
-              {state.label}
-            </span>
-            {setBy}
-          </p>
-        </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusPill label={state.label} tone={state.tone === "live" ? "mint" : state.tone === "scheduled" ? "amber" : "grey"} />
+            {setBy ? <span className="text-sm text-fg2">{setBy}</span> : null}
+          </div>
+        </Card>
       ) : items ? (
-        <p className="mb-4 text-sm text-ink-secondary">
+        <p className="mb-4 text-[15px] leading-[21px] text-fg2">
           No intro offer at the moment. Learners pay each instructor&rsquo;s normal price.
         </p>
       ) : null}
 
       <form onSubmit={save} aria-label={`Intro offer for ${name}`} className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 sm:col-span-2">
-          <span className={label}>Title</span>
-          <input
-            className={input}
-            value={draft.title}
-            placeholder={DEFAULT_PROMOTION_TITLE}
-            maxLength={PROMOTION_TITLE_MAX}
-            onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Hours covered</span>
-          <input
-            className={input}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={PROMOTION_MAX_HOURS}
-            step={1}
-            value={draft.hours}
-            onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Price per hour (£)</span>
-          <input
-            className={input}
-            inputMode="decimal"
-            value={draft.price_per_hour}
-            onChange={(e) => setDraft((d) => ({ ...d, price_per_hour: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Starts on (optional)</span>
-          <input
-            className={input}
-            type="date"
-            value={draft.starts_on}
-            onChange={(e) => setDraft((d) => ({ ...d, starts_on: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Last day (optional)</span>
-          <input
-            className={input}
-            type="date"
-            value={draft.ends_on}
-            onChange={(e) => setDraft((d) => ({ ...d, ends_on: e.target.value }))}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 sm:col-span-2">
-          <span className={label}>Description (optional)</span>
+        <Field
+          label="Title"
+          className="sm:col-span-2"
+          value={draft.title}
+          placeholder={DEFAULT_PROMOTION_TITLE}
+          maxLength={PROMOTION_TITLE_MAX}
+          onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
+        />
+        <Field
+          label="Hours covered"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={PROMOTION_MAX_HOURS}
+          step={1}
+          value={draft.hours}
+          onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))}
+        />
+        <Field
+          label="Price per hour (£)"
+          inputMode="decimal"
+          value={draft.price_per_hour}
+          onChange={(e) => setDraft((d) => ({ ...d, price_per_hour: e.target.value }))}
+        />
+        <Field
+          label="Starts on"
+          optional
+          type="date"
+          value={draft.starts_on}
+          onChange={(e) => setDraft((d) => ({ ...d, starts_on: e.target.value }))}
+        />
+        <Field
+          label="Last day"
+          optional
+          type="date"
+          value={draft.ends_on}
+          onChange={(e) => setDraft((d) => ({ ...d, ends_on: e.target.value }))}
+        />
+        <div className="space-y-1.5 sm:col-span-2">
+          <label htmlFor={descriptionId} className="block text-[15px] font-semibold">
+            Description<span className="font-normal text-fg2"> (optional)</span>
+          </label>
           <textarea
-            className={input}
+            id={descriptionId}
+            className={TEXTAREA}
             rows={2}
             maxLength={PROMOTION_DESCRIPTION_MAX}
             value={draft.description}
             onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
           />
-        </label>
+        </div>
         {preview.ok ? (
-          <p className="text-sm text-ink-secondary sm:col-span-2">
+          <p className="text-[15px] leading-[21px] text-fg2 sm:col-span-2">
             {describePromotion(preview.input)} for each learner&rsquo;s first lessons booked through the school. Hours
             already booked with the school count towards it; mock tests are never included.
           </p>
         ) : null}
         {message ? (
-          <p
-            role={message.ok ? "status" : "alert"}
-            className={`rounded-xl px-4 py-3 text-sm sm:col-span-2 ${message.ok ? "bg-emerald-50 font-semibold text-emerald-900" : "bg-rose-50 text-rose-800"}`}
-          >
-            {message.text}
-          </p>
+          message.ok ? (
+            <Notice tone="mint" icon="check" role="status" className="sm:col-span-2">
+              {message.text}
+            </Notice>
+          ) : (
+            <Notice tone="red" icon="alert" className="sm:col-span-2">
+              {message.text}
+            </Notice>
+          )
         ) : null}
         <div className="flex flex-wrap gap-3 sm:col-span-2">
-          <button
+          <Pill
             type="submit"
             // Never write over offers that could not be read.
+            busy={busy === "save"}
             disabled={busy !== null || !items}
-            className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-racing-green px-6 text-sm font-bold text-white disabled:opacity-60"
           >
             {busy === "save" ? "Saving…" : current ? "Save changes" : "Start intro offer"}
-          </button>
+          </Pill>
           {current ? (
-            <button
-              type="button"
-              onClick={end}
-              disabled={busy !== null}
-              className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-white px-6 text-sm font-bold text-ink disabled:opacity-60"
-            >
+            <Pill variant="danger" onClick={end} busy={busy === "end"} disabled={busy !== null}>
               {busy === "end" ? "Ending…" : "End offer"}
-            </button>
+            </Pill>
           ) : null}
         </div>
       </form>
 
       {past.length ? (
-        <div className="mt-5 border-t border-border pt-4">
-          <p className={label}>Past offers</p>
-          <ul className="mt-2 space-y-1.5 text-sm text-ink-secondary">
+        <div className="mt-5 border-t-[1.5px] border-line pt-4">
+          <p className="text-sm font-semibold text-fg2">Past offers</p>
+          <ul className="mt-2 space-y-1.5 text-sm leading-5 text-fg2">
             {past.map((p) => (
               <li key={p.id}>
                 {p.title} · {describePromotion(p)} · {promotionState(p).label}
@@ -294,6 +275,17 @@ export default function PromotionsPanel({
           </ul>
         </div>
       ) : null}
-    </div>
+    </>
+  );
+
+  // Ops is outside the portal's shell, so the panel carries the portal's
+  // tokens with it there; inside the portal the shell already has them.
+  const tokens = audience === "ops" ? "nd-portal nd-light rounded-card p-5" : undefined;
+  return framed ? (
+    <Card as="div" className={tokens}>
+      {panel}
+    </Card>
+  ) : (
+    <div className={tokens}>{panel}</div>
   );
 }

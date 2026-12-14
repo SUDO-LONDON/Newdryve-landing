@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Pill } from "@/components/organisations/ui";
 
 /**
  * "Remove from organisation" for one instructor, behind a confirm. Used by the
@@ -15,11 +16,14 @@ export default function RemoveMemberButton({
   instructorName,
   organisationName,
   className,
+  errorClassName,
 }: {
   endpoint: string;
   instructorName: string;
   organisationName: string;
   className?: string;
+  /** Ops only: its own look for the error line. */
+  errorClassName?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,20 +56,24 @@ export default function RemoveMemberButton({
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <button
-        type="button"
-        onClick={() => void remove()}
-        disabled={busy}
-        aria-label={`Remove ${instructorName} from ${organisationName}`}
-        className={
-          className ??
-          "focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50 disabled:opacity-60"
-        }
-      >
-        {busy ? "Removing…" : "Remove from organisation"}
-      </button>
+      {className ? (
+        // Ops draws it in its own look.
+        <button
+          type="button"
+          onClick={() => void remove()}
+          disabled={busy}
+          aria-label={`Remove ${instructorName} from ${organisationName}`}
+          className={className}
+        >
+          {busy ? "Removing…" : "Remove from organisation"}
+        </button>
+      ) : (
+        <Pill variant="danger" small onClick={() => void remove()} disabled={busy} aria-label={`Remove ${instructorName} from ${organisationName}`}>
+          {busy ? "Removing…" : "Remove from school"}
+        </Pill>
+      )}
       {error ? (
-        <span role="alert" className="max-w-56 text-right text-xs text-rose-800">
+        <span role="alert" className={className ? errorClassName : "max-w-56 text-right text-[13px] text-red-ink"}>
           {error}
         </span>
       ) : null}

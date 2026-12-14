@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHeading } from "@/components/organisations/PortalShell";
+import { Icon, PillLink } from "@/components/organisations/ui";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
 import { addDays, day, londonToday } from "@/lib/organisations/format";
 import { orgRead } from "@/lib/organisations/portal";
@@ -13,25 +13,24 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
   const { date: requested } = await searchParams;
   const date = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : londonToday();
   const data = await orgRead<SchoolDay>(`/v1/organisations/me/calendar?date=${date}`, { returnTo: `/organisations/diary?date=${date}` });
-  const link = "focus-ring inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-3 text-sm font-semibold text-ink hover:bg-blush-surface";
   return (
     <>
-      <PageHeading eyebrow="All instructors" title="Diary">
+      <PageHeading title="Diary">
         Every instructor&apos;s day on one timeline. Their own private learners show as &quot;Private lesson&quot; with no
         name.
       </PageHeading>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link href={`/organisations/diary?date=${addDays(date, -1)}`} className={link} aria-label="Previous day">
-          ←
-        </Link>
-        <p className="min-w-40 text-center font-display text-xl text-ink">{day(date)}</p>
-        <Link href={`/organisations/diary?date=${addDays(date, 1)}`} className={link} aria-label="Next day">
-          →
-        </Link>
+        <PillLink href={`/organisations/diary?date=${addDays(date, -1)}`} variant="secondary" small aria-label="Previous day">
+          <Icon name="back" size={20} />
+        </PillLink>
+        <p className="min-w-40 text-center font-heading text-xl leading-tight tracking-[-0.02em]">{day(date)}</p>
+        <PillLink href={`/organisations/diary?date=${addDays(date, 1)}`} variant="secondary" small aria-label="Next day">
+          <Icon name="chevron" size={20} />
+        </PillLink>
         {date !== londonToday() ? (
-          <Link href="/organisations/diary" className={link}>
+          <PillLink href="/organisations/diary" variant="secondary" small>
             Today
-          </Link>
+          </PillLink>
         ) : null}
       </div>
       <SchoolDayBoard day={data} />

@@ -6,10 +6,11 @@ import InvoicesHeldNotice from "@/components/organisations/InvoicesHeldNotice";
 import { describeFeeTerms, feeModeLabel, invoiceHoldReason, isLegacyFeeMode } from "@/lib/organisations/fees";
 import { longDate, sortCode as formatSortCode } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
+import { Card, Field, Notice, Pill, Select, StatusPill } from "@/components/organisations/ui";
 
-const input =
-  "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:text-sm";
-const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
+/** A textarea drawn as the kit's Field: the primitives have no multi-line field. */
+const TEXTAREA =
+  "w-full resize-none rounded-field border-[1.5px] border-line bg-card px-4 py-3 text-base text-fg1 focus-visible:border-fg1 disabled:opacity-55";
 
 /**
  * What a school charges its instructors, and where they pay it.
@@ -103,101 +104,117 @@ function OrganisationBilling({ org, showName }: { org: BillingResponse["organisa
   }
 
   return (
-    <form onSubmit={save} className="rounded-2xl border border-border bg-white p-4 sm:p-6">
-      {showName ? <h2 className="mb-4 font-display text-2xl text-ink">{org.name}</h2> : null}
-      {held ? (
-        <div className="mb-5">
-          <InvoicesHeldNotice organisationId={org.id} onSettingsPage />
-        </div>
-      ) : null}
+    <Card as="div">
+      <form onSubmit={save}>
+        {showName ? <h2 className="mb-4 font-heading text-2xl leading-tight tracking-[-0.02em]">{org.name}</h2> : null}
+        {held ? (
+          <div className="mb-5">
+            <InvoicesHeldNotice organisationId={org.id} onSettingsPage />
+          </div>
+        ) : null}
 
-      <section aria-labelledby={`fees-${org.id}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 id={`fees-${org.id}`} className="text-base font-bold text-ink">
-            What instructors pay you
-          </h3>
-          <span className="rounded-full bg-blush-surface px-2.5 py-1 text-xs font-bold text-ink-secondary">Set by Newdryve</span>
-        </div>
-        <div className="mt-3 rounded-xl border border-border bg-canvas p-4">
-          <p className="text-sm font-bold text-ink">{feeModeLabel(b.fee_mode)}</p>
-          <p className="mt-1 text-sm text-ink-secondary">{describeFeeTerms(b, "school")}</p>
-          {isLegacyFeeMode(b.fee_mode) ? (
-            <p className="mt-2 text-xs text-ink-secondary">
-              These are your earlier terms. They still apply until Newdryve sets new ones with you.
-            </p>
-          ) : null}
-          {b.fee_terms_set_at ? (
-            <p className="mt-2 text-xs text-ink-muted">Set on {longDate(b.fee_terms_set_at)}.</p>
-          ) : null}
-        </div>
-        <p className="mt-2 text-sm text-ink-secondary">
-          Newdryve agrees these terms with you when you join. To change them, contact us.
-        </p>
+        <section aria-labelledby={`fees-${org.id}`}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3 id={`fees-${org.id}`} className="font-heading text-xl leading-tight tracking-[-0.02em]">
+              What instructors pay you
+            </h3>
+            <StatusPill label="Set by Newdryve" tone="grey" />
+          </div>
+          <Card as="div" tone="grey" radius="tile" pad="p-4" className="mt-3">
+            <p className="text-base font-semibold">{feeModeLabel(b.fee_mode)}</p>
+            <p className="mt-1 text-[15px] leading-[21px] text-fg2">{describeFeeTerms(b, "school")}</p>
+            {isLegacyFeeMode(b.fee_mode) ? (
+              <p className="mt-2 text-sm text-fg2">
+                These are your earlier terms. They still apply until Newdryve sets new ones with you.
+              </p>
+            ) : null}
+            {b.fee_terms_set_at ? <p className="mt-2 text-sm text-fg3">Set on {longDate(b.fee_terms_set_at)}.</p> : null}
+          </Card>
+          <p className="mt-2 text-sm leading-5 text-fg2">
+            Newdryve agrees these terms with you when you join. To change them, contact us.
+          </p>
 
-        <label className="mt-4 flex max-w-xs flex-col gap-1.5">
-          <span className={label}>Pay within</span>
-          <select value={terms} onChange={(e) => setTerms(e.target.value)} className={input}>
+          <Select label="Pay within" value={terms} onChange={(e) => setTerms(e.target.value)} className="mt-4 max-w-xs">
             {[3, 7, 14, 30].map((d) => (
               <option key={d} value={d}>
                 {d} days
               </option>
             ))}
-          </select>
-        </label>
-      </section>
+          </Select>
+        </section>
 
-      <div className="mt-6 border-t border-border pt-5">
-      <fieldset id={`bank-${org.id}`} className="scroll-mt-24">
-        <legend className="text-base font-bold text-ink">Your bank details</legend>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Printed on every invoice so instructors can pay you by bank transfer.
-          {invoicesOff ? null : " Invoices are held until all three are filled in."}
-        </p>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <label className="flex flex-col gap-1.5">
-            <span className={label}>Account name</span>
-            <input value={accountName} onChange={(e) => setAccountName(e.target.value)} className={input} autoComplete="off" />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={label}>Sort code</span>
-            <input value={sortCode} onChange={(e) => setSortCode(e.target.value)} inputMode="numeric" placeholder="12-34-56" className={input} autoComplete="off" />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={label}>Account number</span>
-            <input value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} inputMode="numeric" placeholder="12345678" className={input} autoComplete="off" />
-          </label>
+        <div className="mt-6 border-t-[1.5px] border-line pt-5">
+          <fieldset id={`bank-${org.id}`} className="scroll-mt-24">
+            <legend className="font-heading text-xl leading-tight tracking-[-0.02em]">Your bank details</legend>
+            <p className="mt-1 text-[15px] leading-[21px] text-fg2">
+              Printed on every invoice so instructors can pay you by bank transfer.
+              {invoicesOff ? null : " Invoices are held until all three are filled in."}
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <Field label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} autoComplete="off" />
+              <Field
+                label="Sort code"
+                value={sortCode}
+                onChange={(e) => setSortCode(e.target.value)}
+                inputMode="numeric"
+                placeholder="12-34-56"
+                autoComplete="off"
+              />
+              <Field
+                label="Account number"
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                inputMode="numeric"
+                placeholder="12345678"
+                autoComplete="off"
+              />
+            </div>
+          </fieldset>
         </div>
-      </fieldset>
-      </div>
 
-      <div className="mt-6 border-t border-border pt-5">
-      <fieldset>
-        <legend className="text-base font-bold text-ink">On the invoice</legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5">
-            <span className={label}>Invoice from</span>
-            <input value={fromName} onChange={(e) => setFromName(e.target.value)} className={input} />
-          </label>
-          <label className="flex flex-col gap-1.5 sm:row-span-2">
-            <span className={label}>Address (optional)</span>
-            <textarea value={fromAddress} onChange={(e) => setFromAddress(e.target.value)} rows={4} className={`${input} resize-none`} />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={label}>Note on every invoice (optional)</span>
-            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Thank you for teaching with us." className={input} />
-          </label>
+        <div className="mt-6 border-t-[1.5px] border-line pt-5">
+          <fieldset>
+            <legend className="font-heading text-xl leading-tight tracking-[-0.02em]">On the invoice</legend>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Invoice from" value={fromName} onChange={(e) => setFromName(e.target.value)} />
+              <div className="space-y-1.5 sm:row-span-2">
+                <label htmlFor={`address-${org.id}`} className="block text-[15px] font-semibold">
+                  Address<span className="font-normal text-fg2"> (optional)</span>
+                </label>
+                <textarea
+                  id={`address-${org.id}`}
+                  value={fromAddress}
+                  onChange={(e) => setFromAddress(e.target.value)}
+                  rows={4}
+                  className={TEXTAREA}
+                />
+              </div>
+              <Field
+                label="Note on every invoice"
+                optional
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Thank you for teaching with us."
+              />
+            </div>
+          </fieldset>
         </div>
-      </fieldset>
-      </div>
 
-      {message ? (
-        <p role={message.ok ? "status" : "alert"} className={`mt-5 rounded-xl px-4 py-3 text-sm ${message.ok ? "bg-emerald-50 font-semibold text-emerald-900" : "bg-rose-50 text-rose-800"}`}>
-          {message.text}
-        </p>
-      ) : null}
-      <button type="submit" disabled={busy} className="focus-ring mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-racing-green px-6 text-sm font-bold text-white disabled:opacity-60 sm:w-auto">
-        {busy ? "Saving…" : "Save bank and invoice details"}
-      </button>
-    </form>
+        {message ? (
+          message.ok ? (
+            <Notice tone="mint" icon="check" role="status" className="mt-5">
+              {message.text}
+            </Notice>
+          ) : (
+            <Notice tone="red" icon="alert" className="mt-5">
+              {message.text}
+            </Notice>
+          )
+        ) : null}
+        <Pill type="submit" busy={busy} disabled={busy} className="mt-5 w-full sm:w-auto">
+          {busy ? "Saving…" : "Save bank and invoice details"}
+        </Pill>
+      </form>
+    </Card>
   );
 }

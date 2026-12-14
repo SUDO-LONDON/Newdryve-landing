@@ -13,10 +13,7 @@ import {
   type CancellationPolicyResponse,
 } from "@/lib/organisations/cancellation-policy";
 import { apiError, readJson } from "@/lib/organisations/http";
-
-const input =
-  "focus-ring w-full rounded-xl border border-border bg-white px-3 py-2.5 text-base text-ink sm:text-sm";
-const label = "text-xs font-bold uppercase tracking-[0.5px] text-ink-secondary";
+import { Card, Notice, Pill, Select } from "@/components/organisations/ui";
 
 export interface SchoolPolicy {
   id: string;
@@ -35,10 +32,10 @@ export interface SchoolPolicy {
 export default function CancellationPolicyForm({ schools }: { schools: SchoolPolicy[] }) {
   return (
     <section aria-labelledby="cancellation-title" className="mt-8">
-      <h2 id="cancellation-title" className="font-display text-2xl text-ink">
+      <h2 id="cancellation-title" className="font-heading text-2xl leading-tight tracking-[-0.02em]">
         Cancellation policy
       </h2>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-secondary">
+      <p className="mt-2 max-w-3xl text-[15px] leading-[22px] text-fg2">
         How much notice learners must give to cancel a lesson with your instructors, and what a later cancellation costs.
         It applies to every lesson booked from the moment you save; lessons already booked keep the policy they were
         booked under. Your instructors can&rsquo;t change it in the app while it applies.
@@ -98,62 +95,62 @@ function SchoolPolicyForm({ school, showName }: { school: SchoolPolicy; showName
   const preview = policyInputFromDraft(school.id, draft);
 
   return (
-    <form onSubmit={save} className="rounded-2xl border border-border bg-white p-4 sm:p-6" aria-label={`Cancellation policy for ${school.name}`}>
-      {showName ? <h3 className="mb-4 font-display text-xl text-ink">{school.name}</h3> : null}
-      {saved && !saved.applied ? (
-        <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          Your school has been cancelled, so each instructor&rsquo;s own policy applies. This one comes back if Newdryve
-          reactivates the school.
-        </p>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Notice needed to cancel</span>
-          <select
+    <Card as="div">
+      <form onSubmit={save} aria-label={`Cancellation policy for ${school.name}`}>
+        {showName ? <h3 className="mb-4 font-heading text-xl leading-tight tracking-[-0.02em]">{school.name}</h3> : null}
+        {saved && !saved.applied ? (
+          <Notice tone="amber" icon="alert" className="mb-4">
+            Your school has been cancelled, so each instructor&rsquo;s own policy applies. This one comes back if Newdryve
+            reactivates the school.
+          </Notice>
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Notice needed to cancel"
             value={draft.notice_hours}
             onChange={(e) => setDraft((d) => ({ ...d, notice_hours: e.target.value }))}
-            className={input}
           >
             {CANCEL_NOTICE_HOURS.map((h) => (
               <option key={h} value={h}>
                 {noticeLabel(h)}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Late cancellation fee</span>
-          <select
+          </Select>
+          <Select
+            label="Late cancellation fee"
             value={draft.late_fee_bps}
             onChange={(e) => setDraft((d) => ({ ...d, late_fee_bps: e.target.value }))}
-            className={input}
           >
             {LATE_CANCEL_FEE_BPS.map((bps) => (
               <option key={bps} value={bps}>
                 {lateFeeLabel(bps)}
               </option>
             ))}
-          </select>
-        </label>
-      </div>
-      {preview.ok ? <p className="mt-3 text-sm text-ink-secondary">{describePolicy(preview.input)}</p> : null}
-      {message ? (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.ok ? "bg-emerald-50 font-semibold text-emerald-900" : "bg-rose-50 text-rose-800"}`}
+          </Select>
+        </div>
+        {preview.ok ? <p className="mt-3 text-[15px] leading-[21px] text-fg2">{describePolicy(preview.input)}</p> : null}
+        {message ? (
+          message.ok ? (
+            <Notice tone="mint" icon="check" role="status" className="mt-4">
+              {message.text}
+            </Notice>
+          ) : (
+            <Notice tone="red" icon="alert" className="mt-4">
+              {message.text}
+            </Notice>
+          )
+        ) : null}
+        <Pill
+          type="submit"
+          // Never save over a policy that could not be read: the selects would
+          // only be showing the default.
+          busy={busy}
+          disabled={busy || !saved}
+          className="mt-5 w-full sm:w-auto"
         >
-          {message.text}
-        </p>
-      ) : null}
-      <button
-        type="submit"
-        // Never save over a policy that could not be read: the selects would
-        // only be showing the default.
-        disabled={busy || !saved}
-        className="focus-ring mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-racing-green px-6 text-sm font-bold text-white disabled:opacity-60 sm:w-auto"
-      >
-        {busy ? "Saving…" : "Save cancellation policy"}
-      </button>
-    </form>
+          {busy ? "Saving…" : "Save cancellation policy"}
+        </Pill>
+      </form>
+    </Card>
   );
 }
