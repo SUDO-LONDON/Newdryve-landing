@@ -43,7 +43,7 @@
   color-scheme: light;
   background-color: var(--nd-paper);
   color: var(--nd-fg1);
-  font-family: var(--font-instrument), sans-serif;
+  font-family: var(--nd-font-instrument), sans-serif;
 }
 
 /* Screens only: a printed invoice is always the light look. */
