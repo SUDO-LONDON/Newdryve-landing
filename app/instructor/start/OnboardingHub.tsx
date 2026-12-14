@@ -78,8 +78,8 @@ export default function OnboardingHub({
   const latestLoad = useRef(0);
   /**
    * One Stripe Connect instance per page. Each new instance POSTs for a fresh
-   * Account Session (rate-limited to 10 per 10 minutes), so re-creating it on
-   * every "Connect bank account" click soon locked the instructor out.
+   * Account Session, so re-creating it on every "Connect bank account" click
+   * would mint a new Stripe session each time.
    */
   const stripeConnectRef = useRef<StripeConnectInstance | null>(null);
 
