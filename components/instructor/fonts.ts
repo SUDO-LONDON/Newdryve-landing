@@ -1,11 +1,12 @@
 /**
- * The redesign typefaces, loaded only by the instructor onboarding pages.
+ * The redesign typefaces (DESIGN.md), for the instructor onboarding pages and
+ * the school portal.
  *
- * The root layout still loads DM Sans and Fraunces for the ops and
- * organisations portals. These three are exposed as CSS variables on the
- * `.nd-theme` wrapper (see OnboardingFrame in Shell.tsx), and
- * app/instructor-theme.css reads them from there, so nothing outside that
- * wrapper ever picks them up.
+ * Each family is declared once, here: Turbopack's production build fails when
+ * the same Google font is declared twice. They are exposed as CSS variables on
+ * a wrapper only (`.nd-theme` in Shell.tsx, `.nd-portal` in the organisations
+ * layout), so nothing outside those wrappers picks them up. The root layout
+ * still loads DM Sans and Fraunces for ops.
  */
 import { Bricolage_Grotesque, Caveat, Instrument_Sans } from "next/font/google";
 
@@ -19,7 +20,7 @@ const bricolage = Bricolage_Grotesque({
 const instrumentSans = Instrument_Sans({
   variable: "--nd-font-instrument",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -34,3 +35,6 @@ const caveat = Caveat({
 });
 
 export const themeFontVariables = `${bricolage.variable} ${instrumentSans.variable} ${caveat.variable}`;
+
+/** The school portal's two families, with no Caveat. */
+export const portalFontVariables = `${bricolage.variable} ${instrumentSans.variable}`;

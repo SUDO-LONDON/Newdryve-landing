@@ -27,8 +27,8 @@
   /* The school portal (/organisations): the app's look, from theme2.js. The
      values live in app/organisations/portal.css, light and dark; nothing
      outside .nd-portal uses these. */
-  --font-heading: var(--font-bricolage), sans-serif;
-  --font-body: var(--font-instrument), sans-serif;
+  --font-heading: var(--nd-font-bricolage), sans-serif;
+  --font-body: var(--nd-font-instrument), sans-serif;
   --color-paper: var(--nd-paper);
   --color-card: var(--nd-card);
   --color-fg1: var(--nd-fg1);
