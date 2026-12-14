@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { describeSignInError } from "@/lib/ops/sign-in-error";
 
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -60,11 +61,7 @@ function LoginInner() {
     });
     if (error) {
       setStatus("error");
-      setMessage(
-        error.message.toLowerCase().includes("rate limit")
-          ? "Too many sign-in emails were requested. Wait a minute and try again; if this keeps happening, configure Supabase custom SMTP."
-          : error.message
-      );
+      setMessage(describeSignInError(error));
     } else {
       setStatus("sent");
     }
