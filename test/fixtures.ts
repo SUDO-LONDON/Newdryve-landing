@@ -16,7 +16,6 @@ export function liveInstructor(overrides: Partial<LiveInstructor> = {}): LiveIns
       free_until: null,
       free_windows: [],
       working_windows: [{ from: "2026-10-20T08:00:00.000Z", to: "2026-10-20T17:00:00.000Z" }],
-      clock: { date: "2026-10-20", state: "none", first_in_at: null, last_out_at: null, clocked_minutes: 0 },
     },
     lessons_today: [],
     blocks_today: [{ starts_at: "2026-10-20T08:00:00.000Z", ends_at: "2026-10-20T17:00:00.000Z", label: "sick_day" }],
