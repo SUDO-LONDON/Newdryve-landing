@@ -469,4 +469,3 @@ export function Checkbox({ label, hint, className, id, ...rest }: Omit<Component
 }
 
 // ── Panels ───────────────────────────────────────────────────────────────────
-
