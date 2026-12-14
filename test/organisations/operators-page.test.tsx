@@ -144,4 +144,45 @@ describe("operators page", () => {
     expect(url).toBe("/organisations/api/operators/5f0c1f8e-1a2b-4c3d-8e9f-000000000001");
     expect(init.method).toBe("DELETE");
   });
+
+  it("ADR-109: sets an operator's web password after a confirm, and says where they sign in", async () => {
+    const fetchMock = vi.fn(async () => respond({ password_set: true, id: operator().id }));
+    vi.stubGlobal("fetch", fetchMock);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<OperatorsPanel operators={[operator()]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set a web password for Jo Office" }));
+    const form = screen.getByRole("form", { name: "Web password for Jo Office" });
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "short" } });
+    fireEvent.change(within(form).getByLabelText("Type it again"), { target: { value: "short" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save password" }));
+    expect(within(form).getByText("Use at least 8 characters.")).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "office-desk-2026" } });
+    fireEvent.change(within(form).getByLabelText("Type it again"), { target: { value: "office-desk-2027" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save password" }));
+    expect(within(form).getByText("The two passwords don't match.")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(within(form).getByLabelText("Type it again"), { target: { value: "office-desk-2026" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save password" }));
+    expect(await screen.findByText(/Jo Office can now sign in at newdryve.com\/organisations with jo@school.test/)).toBeTruthy();
+    expect(confirm).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/organisations/api/operators/5f0c1f8e-1a2b-4c3d-8e9f-000000000001/password");
+    expect(JSON.parse(String(init.body))).toEqual({ password: "office-desk-2026" });
+  });
+
+  it("adds an operator with a web password when one is typed, and refuses a short one", async () => {
+    const fetchMock = vi.fn(async () => respond({ operator: operator({ display_name: "Lee" }), whatsapp_link: link }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OperatorsPanel operators={[]} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Lee" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "lee@school.test" } });
+    fireEvent.change(screen.getByLabelText(/Web password/), { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add operator" }));
+    expect(screen.getByText("Use at least 8 characters, or leave it empty.")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Web password/), { target: { value: "office-desk-2026" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add operator" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ display_name: "Lee", email: "lee@school.test", password: "office-desk-2026" });
+  });
 });

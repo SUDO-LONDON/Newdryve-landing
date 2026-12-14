@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SCHOOL = "11111111-2222-4333-8444-555555555555";
 let chosen: string | null = null;
+let role: "admin" | "operator" = "admin";
 
 vi.mock("@/lib/organisations/supabase-server", () => ({ getOrganisationAccessToken: async () => "token" }));
+vi.mock("@/lib/organisations/role-server", () => ({ getPortalRole: async () => role }));
 vi.mock("@/lib/organisations/school", () => ({ getChosenSchool: async () => chosen }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -33,6 +35,7 @@ function respondWith(status: number, body: unknown) {
 beforeEach(() => {
   requests = [];
   chosen = null;
+  role = "admin";
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,6 +70,19 @@ describe("orgRead", () => {
     });
     await expect(orgRead("/v1/organisations/me/live")).rejects.toThrow("REDIRECT /organisations/denied?reason=unavailable");
   });
+
+  it("ADR-109: takes an operator on an admin page to their calendar, not to \"no access\"", async () => {
+    role = "operator";
+    const { orgRead } = await load();
+    respondWith(403, { error: { code: "forbidden", message: "Insufficient role" } });
+    await expect(orgRead("/v1/organisations/me/live")).rejects.toThrow("REDIRECT /organisations/calendar");
+  });
+
+  it("an admin without access still sees the denied page", async () => {
+    const { orgRead } = await load();
+    respondWith(403, { error: { code: "forbidden", message: "Insufficient role" } });
+    await expect(orgRead("/v1/organisations/me/live")).rejects.toThrow("REDIRECT /organisations/denied");
+  });
 });
 
 describe("orgProxy", () => {
@@ -90,5 +106,19 @@ describe("orgProxy", () => {
     const response = await orgProxy(new Request("https://newdryve.com/x"), "/v1/organisations/me/cancellation-policy", "GET");
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ error: "Choose which organisation", code: "organisation_required" });
+  });
+
+  it("passes a form's retry key on to the API, and only a well-formed one", async () => {
+    const { orgProxy } = await load();
+    respondWith(201, { ok: true });
+    const send = (key: string) => orgProxy(new Request("https://newdryve.com/organisations/api/desk/learner-packages", {
+      method: "POST",
+      headers: { origin: "https://newdryve.com", host: "newdryve.com", "idempotency-key": key },
+      body: JSON.stringify({ package_id: "p" }),
+    }), "/v1/school-desk/learner-packages", "POST");
+    await send("sale-1234567890abcdef");
+    await send("bad key with spaces");
+    expect((requests[0]!.init.headers as Record<string, string>)["idempotency-key"]).toBe("sale-1234567890abcdef");
+    expect((requests[1]!.init.headers as Record<string, string>)["idempotency-key"]).toBeUndefined();
   });
 });

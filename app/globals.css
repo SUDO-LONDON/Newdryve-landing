@@ -53,6 +53,8 @@
   --color-on-tint: var(--nd-on-tint);
   --color-success: var(--nd-success);
   --color-toggle-off: var(--nd-toggle-off);
+  --color-map-ground: var(--nd-map-ground);
+  --color-map-block: var(--nd-map-block);
   --color-scrim: var(--nd-scrim);
   --radius-inner: 12px;
   --radius-field: 16px;

@@ -40,7 +40,7 @@ export default function OrganisationLoginClient({ next }: { next: string }) {
         <Card as="div" pad="p-6">
           <h1 className="font-heading text-[32px] leading-[36px] tracking-[-0.025em]">Sign in</h1>
           <p className="mt-2 text-[15px] leading-[22px] text-fg2">
-            Use the admin email and password Newdryve gave your organisation.
+            Use the email and password for your school&apos;s admin or operator login.
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
@@ -72,7 +72,7 @@ export default function OrganisationLoginClient({ next }: { next: string }) {
             </Pill>
           </form>
 
-          <p className="mt-5 text-sm leading-5 text-fg3">This portal is for authorised organisation admins only.</p>
+          <p className="mt-5 text-sm leading-5 text-fg3">This portal is for a school&apos;s own admins and operators only.</p>
         </Card>
       </div>
     </main>

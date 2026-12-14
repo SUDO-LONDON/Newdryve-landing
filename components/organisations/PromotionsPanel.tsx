@@ -280,7 +280,7 @@ export default function PromotionsPanel({
 
   // Ops is outside the portal's shell, so the panel carries the portal's
   // tokens with it there; inside the portal the shell already has them.
-  const tokens = audience === "ops" ? "nd-portal nd-light rounded-card p-5" : undefined;
+  const tokens = audience === "ops" ? "nd-portal rounded-card p-5" : undefined;
   return framed ? (
     <Card as="div" className={tokens}>
       {panel}

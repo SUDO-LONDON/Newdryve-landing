@@ -28,7 +28,9 @@ async function send<T>(url: string, method: "POST" | "DELETE", body?: unknown): 
 /**
  * The school's operators: who they are, whether their WhatsApp is linked, and
  * the link that links it. Adding one makes their login and a WhatsApp link to
- * send them; removing one stops WhatsApp answering them as the school.
+ * send them; removing one stops WhatsApp answering them as the school. With a
+ * web password (ADR-109) they also sign in here, to Calendar, Students and
+ * Packages only.
  */
 export default function OperatorsPanel({ operators }: { operators: Operator[] }) {
   const router = useRouter();
@@ -37,6 +39,8 @@ export default function OperatorsPanel({ operators }: { operators: Operator[] })
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
 
   async function newLink(operator: Operator) {
     setBusy(`link:${operator.id}`);
@@ -73,6 +77,7 @@ export default function OperatorsPanel({ operators }: { operators: Operator[] })
   return (
     <div className="space-y-6">
       {shown ? <LinkCard shown={shown} onDone={() => setShown(null)} /> : null}
+      {saved ? <Notice tone="mint" icon="check" role="status">{saved}</Notice> : null}
 
       <Card aria-labelledby="operators-heading">
         <CardHeader id="operators-heading" title="Your operators" note={active.length ? `${active.length} active` : undefined} />
@@ -93,8 +98,27 @@ export default function OperatorsPanel({ operators }: { operators: Operator[] })
                     <p className="text-sm text-fg2 [overflow-wrap:anywhere]">{operator.email}</p>
                   </div>
                   <StatusPill label={whatsappLabel(operator)} tone={operator.whatsapp_linked ? "mint" : "grey"} />
+                  {passwordFor === operator.id ? (
+                    <WebPassword
+                      operator={operator}
+                      onCancel={() => setPasswordFor(null)}
+                      onSaved={() => {
+                        setPasswordFor(null);
+                        setSaved(`${operator.display_name} can now sign in at newdryve.com/organisations with ${operator.email} and that password.`);
+                      }}
+                    />
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Pill
+                    variant="secondary"
+                    small
+                    disabled={busy !== null}
+                    onClick={() => { setSaved(null); setPasswordFor(passwordFor === operator.id ? null : operator.id); }}
+                    aria-label={`Set a web password for ${operator.display_name}`}
+                  >
+                    Web password
+                  </Pill>
                   <Pill
                     variant="secondary"
                     small
@@ -146,9 +170,48 @@ export default function OperatorsPanel({ operators }: { operators: Operator[] })
   );
 }
 
+/** An operator's web password: at least 8 characters, typed twice, then a confirm step. */
+function WebPassword({ operator, onCancel, onSaved }: { operator: Operator; onCancel: () => void; onSaved: () => void }) {
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password.length < 8) return setError("Use at least 8 characters.");
+    if (password !== again) return setError("The two passwords don't match.");
+    if (!window.confirm(`Set this as ${operator.display_name}'s web password? Any password they had stops working.`)) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await send(`/organisations/api/operators/${encodeURIComponent(operator.id)}/password`, "POST", { password });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="mt-3 max-w-sm space-y-3" onSubmit={submit} aria-label={`Web password for ${operator.display_name}`}>
+      <Field label="New password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} maxLength={128} required help="At least 8 characters. Tell them it yourself." />
+      <Field label="Type it again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" maxLength={128} required />
+      {error ? <Notice tone="red" icon="alert">{error}</Notice> : null}
+      <div className="flex flex-wrap gap-2">
+        <Pill type="submit" small busy={saving} disabled={saving || !password || !again}>{saving ? "Saving…" : "Save password"}</Pill>
+        <Pill variant="secondary" small onClick={onCancel} disabled={saving}>Cancel</Pill>
+      </div>
+    </form>
+  );
+}
+
 function AddOperator({ onAdded }: { onAdded: (data: AddOperatorResponse) => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [mobile, setMobile] = useState("");
   const [mobileError, setMobileError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -163,15 +226,22 @@ function AddOperator({ onAdded }: { onAdded: (data: AddOperatorResponse) => void
       return;
     }
     setMobileError(null);
+    if (password && password.length < 8) {
+      setPasswordError("Use at least 8 characters, or leave it empty.");
+      return;
+    }
+    setPasswordError(null);
     setSaving(true);
     try {
       const data = await send<AddOperatorResponse>("/organisations/api/operators", "POST", {
         display_name: name.trim(),
         email: email.trim(),
         ...(phone ? { phone_e164: phone } : {}),
+        ...(password ? { password } : {}),
       });
       setName("");
       setEmail("");
+      setPassword("");
       setMobile("");
       onAdded(data);
     } catch (e) {
@@ -185,7 +255,8 @@ function AddOperator({ onAdded }: { onAdded: (data: AddOperatorResponse) => void
     <Card aria-labelledby="add-operator-heading">
       <CardHeader id="add-operator-heading" title="Add an operator" />
       <p className="mt-1 text-sm text-fg2">
-        Use an email they don&apos;t already use for Newdryve. You get a WhatsApp link to send them.
+        Use an email they don&apos;t already use for Newdryve. You get a WhatsApp link to send them. With a web password
+        they can also sign in at newdryve.com/organisations, where they see only Calendar, Students and Packages.
       </p>
       <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="off" />
@@ -200,6 +271,17 @@ function AddOperator({ onAdded }: { onAdded: (data: AddOperatorResponse) => void
           error={mobileError}
           help="The phone they'll use for the school."
           autoComplete="off"
+        />
+        <Field
+          label="Web password"
+          optional
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={passwordError}
+          help="At least 8 characters. Leave it empty for WhatsApp only; you can set one later."
+          autoComplete="new-password"
+          maxLength={128}
         />
         <div className="flex items-end">
           <Pill type="submit" busy={saving} disabled={saving || !name.trim() || !email.trim()}>

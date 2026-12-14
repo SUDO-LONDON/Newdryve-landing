@@ -5,14 +5,17 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import NotificationBell from "@/components/organisations/NotificationBell";
 import { Icon, PageHeading as UiPageHeading, Pill, Wordmark, type IconName } from "@/components/organisations/ui";
+import { OPERATOR_HOME, type PortalRole } from "@/lib/organisations/role";
+
+type NavItem = { href: string; label: string; icon: IconName };
 
 /** The portal's sections: the day's work first, the school's setup last. */
-export const NAV: Array<{ href: string; label: string; icon: IconName }> = [
+export const NAV: NavItem[] = [
   { href: "/organisations", label: "Overview", icon: "home" },
-  { href: "/organisations/desk", label: "Desk", icon: "phone" },
+  { href: "/organisations/students", label: "Students", icon: "phone" },
   { href: "/organisations/live", label: "Live", icon: "car" },
   { href: "/organisations/requests", label: "Requests", icon: "message" },
-  { href: "/organisations/diary", label: "Diary", icon: "calendar" },
+  { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/reassign", label: "Reassign", icon: "sync" },
   { href: "/organisations/learners", label: "Learners", icon: "users" },
   { href: "/organisations/packages", label: "Packages", icon: "gift" },
@@ -23,14 +26,25 @@ export const NAV: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
+/** An operator's portal (ADR-109): the school's calendar, its students and its packages, nothing else. */
+export const OPERATOR_NAV: NavItem[] = [
+  { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
+  { href: "/organisations/students", label: "Students", icon: "users" },
+  { href: "/organisations/packages", label: "Packages", icon: "gift" },
+];
+
+export function navFor(role: PortalRole): NavItem[] {
+  return role === "operator" ? OPERATOR_NAV : NAV;
+}
+
 export function isActive(pathname: string, href: string): boolean {
   return href === "/organisations" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
   return (
     <ul className="space-y-1">
-      {NAV.map((item) => {
+      {items.map((item) => {
         const on = isActive(pathname, item.href);
         return (
           <li key={item.href}>
@@ -83,29 +97,34 @@ function Account({ email, schoolChosen, pathname }: { email: string | null; scho
 export default function PortalShell({
   email,
   schoolChosen = false,
+  role = "admin",
   children,
 }: {
   email: string | null;
   /** A school was chosen in the picker, so offer to change it. */
   schoolChosen?: boolean;
+  /** An operator sees Calendar, Students and Packages only, and no bell (ADR-109). */
+  role?: PortalRole;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/organisations";
+  const items = navFor(role);
+  const home = role === "operator" ? OPERATOR_HOME : "/organisations";
   // The phone menu is open on the page it was opened on: a new page closes it.
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
-  const current = NAV.find((item) => isActive(pathname, item.href));
+  const current = items.find((item) => isActive(pathname, item.href));
 
   return (
     <div className="min-h-screen bg-paper text-fg1 lg:flex">
       <aside className="hidden w-64 shrink-0 border-r-[1.5px] border-line print:hidden lg:block">
         <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-y-auto px-4 py-6">
-          <Link href="/organisations" className="flex min-h-11 items-center gap-2 rounded-inner px-4">
+          <Link href={home} className="flex min-h-11 items-center gap-2 rounded-inner px-4">
             <Wordmark size={24} />
-            <span className="sr-only">school portal, overview</span>
+            <span className="sr-only">school portal, home</span>
           </Link>
           <nav aria-label="Portal sections" className="flex-1">
-            <NavList pathname={pathname} />
+            <NavList items={items} pathname={pathname} />
           </nav>
           <div className="px-4">
             <Account email={email} schoolChosen={schoolChosen} pathname={pathname} />
@@ -117,14 +136,14 @@ export default function PortalShell({
         <header className="sticky top-0 z-20 border-b-[1.5px] border-line bg-paper print:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
-              <Link href="/organisations" className="flex min-h-11 items-center rounded-inner lg:hidden">
+              <Link href={home} className="flex min-h-11 items-center rounded-inner lg:hidden">
                 <Wordmark size={22} />
-                <span className="sr-only">school portal, overview</span>
+                <span className="sr-only">school portal, home</span>
               </Link>
               <p className="hidden truncate text-[15px] font-semibold text-fg2 lg:block">School portal</p>
             </div>
             <div className="flex items-center gap-2">
-              <NotificationBell />
+              {role === "admin" ? <NotificationBell /> : null}
               <button
                 type="button"
                 aria-expanded={menuOpen}
@@ -140,7 +159,7 @@ export default function PortalShell({
           {menuOpen ? (
             <div id="portal-menu" className="max-h-[calc(100vh-61px)] overflow-y-auto border-t-[1.5px] border-line px-4 py-4 lg:hidden">
               <nav aria-label="Portal sections">
-                <NavList pathname={pathname} onNavigate={() => setMenuOpenOn(null)} />
+                <NavList items={items} pathname={pathname} onNavigate={() => setMenuOpenOn(null)} />
               </nav>
               <div className="mt-6 border-t-[1.5px] border-line px-4 pt-4">
                 <Account email={email} schoolChosen={schoolChosen} pathname={pathname} />
@@ -148,7 +167,8 @@ export default function PortalShell({
             </div>
           ) : null}
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</main>
+        {/* The calendar takes the whole width, as a desktop calendar does. */}
+        <main className={`mx-auto ${pathname.startsWith("/organisations/calendar") ? "max-w-none" : "max-w-6xl"} px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0`}>{children}</main>
       </div>
     </div>
   );

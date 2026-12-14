@@ -1,15 +1,33 @@
 import type { Metadata } from "next";
 import LearnerHoursPanel from "@/components/organisations/LearnerHoursPanel";
+import OperatorPackages from "@/components/organisations/OperatorPackages";
 import PackagesPanel from "@/components/organisations/PackagesPanel";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import { orgRead } from "@/lib/organisations/portal";
+import type { DeskPackagesResponse, SoldHoursResponse } from "@/lib/organisations/desk";
 import type { LearnerHoursResponse, PackagesResponse } from "@/lib/organisations/packages";
+import { getPortalRole } from "@/lib/organisations/role-server";
 
 export const metadata: Metadata = { title: "Packages" };
 export const dynamic = "force-dynamic";
 
 export default async function PackagesPage() {
   const returnTo = "/organisations/packages";
+  // ADR-109: an operator reads the school's packages and who has which; admins change them.
+  if ((await getPortalRole()) === "operator") {
+    const [list, sold] = await Promise.all([
+      orgRead<DeskPackagesResponse>("/v1/school-desk/packages", { returnTo }),
+      orgRead<SoldHoursResponse>("/v1/school-desk/learner-packages", { returnTo }),
+    ]);
+    return (
+      <>
+        <PageHeading title="Packages">
+          The packages your school sells, and each learner&apos;s hours left. Sell one to a learner from Students.
+        </PageHeading>
+        <OperatorPackages packages={list.packages ?? []} sold={sold.items ?? []} />
+      </>
+    );
+  }
   // One after the other: the first settles sign-in and which school before the second is asked.
   const list = await orgRead<PackagesResponse>("/v1/organisations/me/packages", { returnTo });
   const hours = await orgRead<LearnerHoursResponse>("/v1/organisations/me/learner-packages", { returnTo });

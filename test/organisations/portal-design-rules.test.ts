@@ -47,6 +47,8 @@ const RULES: Array<{ name: string; pattern: RegExp }> = [
   { name: "a radius outside 12/16/20/24 (rounded-inner, -field, -tile, -card, -full)", pattern: /\brounded-(sm|md|lg|xl|2xl|3xl)\b|\brounded(?=["'`\s])/ },
   { name: "an eyebrow label", pattern: /\beyebrow=/ },
   { name: "an emoji", pattern: /\p{Extended_Pictographic}/u },
+  // The portal is light only (the owner's decision of 14 Dec 2026).
+  { name: "a dark-mode variant (the portal is light only)", pattern: /\bdark:|nd-light/ },
 ];
 
 describe("school portal design rules", () => {
@@ -100,9 +102,12 @@ describe("school portal design rules", () => {
     expect(twice).toEqual([]);
   });
 
-  it("takes every colour in the token sheet from the app's scheme, light and dark", () => {
+  it("takes every colour in the token sheet from the app's light scheme, with no dark mode", () => {
     const css = readFileSync(join(ROOT, "app/organisations/portal.css"), "utf8");
-    expect(css).toMatch(/prefers-color-scheme: dark/);
+    expect(css).not.toMatch(/prefers-color-scheme/);
+    expect(css).not.toMatch(/nd-light|color-scheme: dark/);
+    expect(css).toMatch(/--nd-paper: #FBFAF6;/);
+    expect(css).toMatch(/--nd-card: #FFFFFF;/);
     expect(css).not.toMatch(/box-shadow|gradient|backdrop-filter/);
   });
 });

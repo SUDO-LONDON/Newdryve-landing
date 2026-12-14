@@ -115,11 +115,11 @@ function Legend() {
   );
 }
 
-// Four steps that stay apart on paper and on deep forest, where the tints turn dark.
+// Four steps that stay apart on paper.
 function shade(minutes: number): string {
   if (minutes <= 0) return "bg-grey";
-  if (minutes <= 60) return "bg-mint dark:bg-toggle-off";
-  if (minutes <= 120) return "bg-fg3 dark:bg-mint";
+  if (minutes <= 60) return "bg-mint";
+  if (minutes <= 120) return "bg-fg3";
   return "bg-fg1";
 }
 
