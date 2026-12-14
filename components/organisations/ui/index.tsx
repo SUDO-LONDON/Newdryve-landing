@@ -9,6 +9,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export { Icon, type IconName } from "./Icon";
+export { Sheet } from "./Sheet";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
@@ -466,3 +467,5 @@ export function Checkbox({ label, hint, className, id, ...rest }: Omit<Component
     </div>
   );
 }
+
+// ── Panels ───────────────────────────────────────────────────────────────────

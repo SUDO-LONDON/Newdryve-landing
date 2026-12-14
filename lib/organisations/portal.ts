@@ -5,6 +5,8 @@ import { NEWDRYVE_API_ORIGIN, assertOrganisationPortalEnv } from "@/lib/organisa
 import { getOrganisationAccessToken } from "@/lib/organisations/supabase-server";
 import { OrganisationPortalApiError } from "@/lib/organisations/api";
 import { apiError } from "@/lib/organisations/http";
+import { OPERATOR_HOME } from "@/lib/organisations/role";
+import { getPortalRole } from "@/lib/organisations/role-server";
 import { getChosenSchool } from "@/lib/organisations/school";
 import { portalReadOutcome, safePortalNext, withSchool, withSchoolBody } from "@/lib/organisations/scope";
 
@@ -38,6 +40,8 @@ export async function orgRead<T>(path: string, { returnTo = "/organisations" }: 
   const error = apiError(body, response.status, "Could not load this page.");
   const outcome = portalReadOutcome(response.status, error, school);
   if (outcome.kind === "login") redirect("/organisations/login");
+  // ADR-109: an operator who opens an admin page goes to their calendar, not "no access".
+  if ((outcome.kind === "denied" || outcome.kind === "choose") && (await getPortalRole()) === "operator") redirect(OPERATOR_HOME);
   if (outcome.kind === "denied") redirect(outcome.reason ? `/organisations/denied?reason=${outcome.reason}` : "/organisations/denied");
   if (outcome.kind === "choose") {
     redirect(`/organisations/choose?reason=${outcome.reason}&next=${encodeURIComponent(safePortalNext(returnTo))}`);
@@ -87,6 +91,8 @@ export async function orgProxy(
   const school = await getChosenSchool();
   const body = method === "GET" ? "" : withSchoolBody(await request.text(), method === "DELETE" ? null : school);
   const hasBody = body.trim().length > 0;
+  const rawKey = method === "GET" ? null : request.headers.get("idempotency-key");
+  const idempotencyKey = rawKey && /^[A-Za-z0-9_:-]{8,255}$/.test(rawKey) ? rawKey : null;
 
   let upstream: Response;
   try {
@@ -95,6 +101,8 @@ export async function orgProxy(
       headers: {
         authorization: `Bearer ${token}`,
         ...(hasBody ? { "content-type": "application/json" } : {}),
+        // A form's retry key, so a write sent twice is done once.
+        ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
       },
       body: hasBody ? body : undefined,
       cache: "no-store",

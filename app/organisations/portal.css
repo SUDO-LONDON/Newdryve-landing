@@ -1,16 +1,14 @@
 /*
  * The school portal's tokens (/organisations), the only colours in the
  * portal. They are the app's own (Newdryve src/native/v2/theme2.js, KIT,
- * LIGHT and DARK) by value, as DESIGN.md asks of pages outside the app: warm
- * paper, forest ink, mint and pink tints, hot pink for a dot only. Dark mode
- * is the same scheme on deep forest, never grey or black.
+ * LIGHT) by value, as DESIGN.md asks of pages outside the app: warm paper,
+ * white cards, forest ink, mint and pink tints, hot pink for a dot only. The
+ * portal is light only, whatever the computer's setting (the owner's decision
+ * of 14 Dec 2026).
  *
  * The portal follows the app's tool look (flat cards, 1.5px hairlines, radii
  * 12/16/20/24), not the marketing site's colour bands, Caveat lettering or
  * 2px borders. test/organisations/portal-design-rules.test.ts checks it.
- *
- * `.nd-light` keeps an island light: a portal panel shown inside a page that
- * has no dark mode of its own (ops shows the promotions panel).
  */
 
 .nd-portal {
@@ -38,46 +36,15 @@
   --nd-on-tint: #0A3B2C;
   --nd-success: #14503D;
   --nd-toggle-off: #C7C4BA;
+  /* The app's map greens: the calendar's fourth instructor tint (ADR-109). */
+  --nd-map-ground: #DCEBDD;
+  --nd-map-block: #C7E2CB;
   --nd-scrim: rgba(10, 59, 44, 0.45);
 
   color-scheme: light;
   background-color: var(--nd-paper);
   color: var(--nd-fg1);
   font-family: var(--nd-font-instrument), sans-serif;
-}
-
-/* Screens only: a printed invoice is always the light look. */
-@media screen and (prefers-color-scheme: dark) {
-  .nd-portal:not(.nd-light) {
-    --nd-paper: #0B1F18;
-    --nd-card: #10281F;
-    --nd-fg1: #FBFAF6;
-    --nd-fg2: #C4D3CA;
-    --nd-fg3: #ABBFB4;
-    --nd-placeholder: #93AA9F;
-    --nd-line: #2C4A3E;
-    --nd-grey: #163027;
-    --nd-grey2: #1C3A2F;
-    /* Strong tints keep their light fill and ink text; soft tints go deep. */
-    --nd-mint: #A5F0BC;
-    --nd-mint-soft: #173F2F;
-    --nd-pink-tint: #FFC4DC;
-    --nd-pink-soft: #3B1F2C;
-    --nd-hot: #FF6FA8;
-    --nd-amber-soft: #3A2D10;
-    --nd-amber-ink: #F4C36F;
-    --nd-red-soft: #3E1A23;
-    --nd-red-ink: #FF9DB2;
-    --nd-primary: #A5F0BC;
-    --nd-on-primary: #0A3B2C;
-    --nd-on-primary-muted: #14503D;
-    --nd-on-tint: #0A3B2C;
-    --nd-success: #A5F0BC;
-    --nd-toggle-off: #5C786C;
-    --nd-scrim: rgba(0, 0, 0, 0.6);
-
-    color-scheme: dark;
-  }
 }
 
 /* One focus ring for every control: an outline, never a shadow. */

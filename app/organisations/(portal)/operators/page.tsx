@@ -12,8 +12,9 @@ export default async function OperatorsPage() {
   return (
     <>
       <PageHeading title="Operators">
-        The people who answer your school&apos;s phone. On WhatsApp they find a caller the earliest free times, hold one,
-        and text the caller a link to confirm. They see your diary and who is out now, but not money or reports.
+        The people who answer your school&apos;s phone. On WhatsApp, or here with a web password, they find a caller the
+        earliest free times, hold one and text the caller a link to confirm. Here they see only Calendar, Students and
+        Packages, never money or reports.
       </PageHeading>
       <OperatorsPanel operators={list.items ?? []} />
     </>

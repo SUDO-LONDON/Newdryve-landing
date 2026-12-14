@@ -11,6 +11,12 @@
  *   GET    /v1/school-desk/holds?status=held  every time held at the school
  *   POST   /v1/school-desk/holds/:id/resend   a fresh link, texted again
  *   DELETE /v1/school-desk/holds/:id          let the time go
+ *   GET    /v1/school-desk/calendar?from=&days=  the school's day or week (ADR-109)
+ *   GET    /v1/school-desk/learners[?q=]     the school's learners, or a search
+ *   POST   /v1/school-desk/learners          add a caller to the school's list
+ *   DELETE /v1/school-desk/learners/:id      take them off it
+ *   POST   /v1/school-desk/learner-packages  sell hours with no lesson held
+ *   GET    /v1/school-desk/learner-packages  the hours sold, read only
  */
 
 export const LESSON_TYPE_LABELS: Record<string, string> = {
@@ -53,6 +59,11 @@ export interface DeskPackage {
   id: string;
   name: string;
   hours_label?: string;
+  category_label?: string;
+  transmission?: "manual" | "auto" | null;
+  lesson_times_label?: string | null;
+  price_pence?: number | null;
+  valid_months?: number;
 }
 
 export interface DeskBalance {
@@ -95,6 +106,59 @@ export interface DeskHoldMade {
   texted: boolean;
   price_pence: number;
   package: { name: string; hours_left_label: string } | null;
+}
+
+/** One of the school's learners (ADR-109): an account or a caller, with what is booked, held and left. */
+export interface DeskLearner {
+  key: string;
+  name: string;
+  has_account: boolean;
+  phone_last_digits: string | null;
+  phone_e164: string | null;
+  pickup_postcode: string | null;
+  transmission: "manual" | "auto" | null;
+  last_activity_at: string | null;
+  upcoming: Array<{ booking_id: string; starts_at: string; when_label: string; instructor_first_name: string; status: string }>;
+  waiting_to_confirm: Array<{ hold_id: string; starts_at: string; when_label: string; instructor_first_name: string; expires_at: string }>;
+  hours: Array<{ name: string; hours_left_label: string; expires_at: string | null }>;
+}
+
+export interface DeskLearnersResponse {
+  items: DeskLearner[];
+}
+
+/** A learner added to the school's list. */
+export interface DeskLearnerAdded {
+  learner: { id: string; key: string; name: string; phone_e164: string; pickup_postcode: string | null; transmission: "manual" | "auto" | null };
+  already_listed: boolean;
+}
+
+/** Hours the school sold, as the operator's Packages page reads them (no price). */
+export interface SoldHours {
+  id: string;
+  name: string;
+  category_label: string;
+  learner_name: string;
+  has_account: boolean;
+  phone_last_digits: string | null;
+  hours_total_label: string;
+  hours_left_label: string;
+  minutes_left: number;
+  expires_at: string | null;
+  state: "active" | "used_up" | "expired" | "voided";
+  sold_on: string;
+}
+
+export interface SoldHoursResponse {
+  items: SoldHours[];
+}
+
+/** A UK mobile as the office would say it: 07700 900123. */
+export function nationalMobile(e164: string | null | undefined): string {
+  if (!e164) return "";
+  if (!e164.startsWith("+44")) return e164;
+  const national = `0${e164.slice(3)}`;
+  return `${national.slice(0, 5)} ${national.slice(5)}`;
 }
 
 /** The preferences a caller gives, as the slots query and the hold body take them. */

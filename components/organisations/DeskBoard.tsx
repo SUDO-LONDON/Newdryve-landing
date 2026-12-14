@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Card, CardHeader, Checkbox, EmptyCopy, Field, Notice, Pill, Row, Segmented, Select, StatusPill } from "@/components/organisations/ui";
+import { call, errorMessage as message } from "@/lib/organisations/call";
 import { gbp, shortDate, time } from "@/lib/organisations/format";
 import {
   DESK_LESSON_TIMES,
@@ -21,20 +22,15 @@ import {
 
 type Caller = { name: string; mobile: string; prefs: CallerPreferences };
 /** How the caller pays: by card when they confirm, with hours they have, or with a package bought now. */
-type PaidWith = "card" | `hours:${string}` | `package:${string}`;
+export type PaidWith = "card" | `hours:${string}` | `package:${string}`;
 
-async function call<T>(url: string, init?: { method: "POST" | "DELETE"; body?: unknown }): Promise<T> {
-  const res = await fetch(url, init ? {
-    method: init.method,
-    headers: init.body === undefined ? undefined : { "content-type": "application/json" },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  } : undefined);
-  const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!res.ok) throw new Error(data?.error || "Something went wrong. Try again.");
-  return data as T;
+/** A learner the office already has, to start the caller's details from (ADR-109). */
+export interface CallerPrefill {
+  name?: string;
+  mobile?: string;
+  postcode?: string | null;
+  transmission?: "manual" | "auto" | null;
 }
-
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
 /**
  * The desk in the portal (ADR-108): a new caller's details and preferences,
@@ -44,36 +40,46 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "Something wen
  */
 export default function DeskBoard({ school, holds }: { school: DeskSchool; holds: DeskHold[] }) {
   const router = useRouter();
-  const [caller, setCaller] = useState<Caller | null>(null);
-  const [made, setMade] = useState<DeskHoldMade | null>(null);
-
   return (
     <div className="space-y-6">
-      {made ? (
-        <HeldCard made={made} onNext={() => { setMade(null); setCaller(null); }} />
-      ) : caller ? (
-        <Times
-          school={school}
-          caller={caller}
-          onBack={() => setCaller(null)}
-          onHeld={(result) => { setMade(result); router.refresh(); }}
-        />
-      ) : (
-        <NewCaller school={school} onSearch={setCaller} />
-      )}
+      <HoldFlow school={school} />
       <Waiting holds={holds} onChange={() => router.refresh()} />
     </div>
   );
 }
 
-function NewCaller({ school, onSearch }: { school: DeskSchool; onSearch: (caller: Caller) => void }) {
+/**
+ * Holding a first lesson: the caller's details and preferences, the earliest
+ * free times, a hold with a confirm step, and the link that was texted.
+ * `initial` starts from a learner the office already has (ADR-109).
+ */
+export function HoldFlow({ school, initial, onClose }: { school: DeskSchool; initial?: CallerPrefill; onClose?: () => void }) {
+  const router = useRouter();
+  const [caller, setCaller] = useState<Caller | null>(null);
+  const [made, setMade] = useState<DeskHoldMade | null>(null);
+
+  return made ? (
+    <HeldCard made={made} onNext={() => { setMade(null); setCaller(null); }} onClose={onClose} />
+  ) : caller ? (
+    <Times
+      school={school}
+      caller={caller}
+      onBack={() => setCaller(null)}
+      onHeld={(result) => { setMade(result); router.refresh(); }}
+    />
+  ) : (
+    <NewCaller school={school} initial={initial} onSearch={setCaller} onClose={onClose} />
+  );
+}
+
+function NewCaller({ school, initial, onSearch, onClose }: { school: DeskSchool; initial?: CallerPrefill; onSearch: (caller: Caller) => void; onClose?: () => void }) {
   const codes = school.lesson_type_codes.length ? school.lesson_type_codes : ["1h"];
-  const [name, setName] = useState("");
-  const [mobile, setMobile] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [mobile, setMobile] = useState(initial?.mobile ?? "");
   const [mobileError, setMobileError] = useState<string | null>(null);
-  const [postcode, setPostcode] = useState("");
+  const [postcode, setPostcode] = useState(initial?.postcode ?? "");
   const [lessonType, setLessonType] = useState(codes[0]!);
-  const [transmission, setTransmission] = useState<"any" | "manual" | "auto">("any");
+  const [transmission, setTransmission] = useState<"any" | "manual" | "auto">(initial?.transmission ?? "any");
   const [instructor, setInstructor] = useState("");
   const [times, setTimes] = useState<DeskLessonTime[]>([]);
   const both = school.transmissions.includes("manual") && school.transmissions.includes("auto");
@@ -108,7 +114,11 @@ function NewCaller({ school, onSearch }: { school: DeskSchool; onSearch: (caller
 
   return (
     <Card aria-labelledby="caller-heading">
-      <CardHeader id="caller-heading" title="New caller" />
+      <CardHeader
+        id="caller-heading"
+        title={initial?.name ? `A lesson for ${initial.name}` : "New caller"}
+        action={onClose ? <Pill variant="secondary" small icon="x" onClick={onClose}>Close</Pill> : undefined}
+      />
       <form className="mt-4 space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="off" />
@@ -305,7 +315,7 @@ function Times({
   );
 }
 
-function HeldCard({ made, onNext }: { made: DeskHoldMade; onNext: () => void }) {
+export function HeldCard({ made, onNext, onClose }: { made: DeskHoldMade; onNext?: () => void; onClose?: () => void }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const { hold } = made;
 
@@ -334,14 +344,15 @@ function HeldCard({ made, onNext }: { made: DeskHoldMade; onNext: () => void }) 
       <p className="mt-3 rounded-field bg-card px-4 py-3 text-sm [overflow-wrap:anywhere]">{made.claim_url}</p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Pill small icon={copied === "yes" ? "check" : "copy"} onClick={copy}>{copied === "yes" ? "Copied" : "Copy link"}</Pill>
-        <Pill variant="outline" small icon="plus" onClick={onNext}>New caller</Pill>
+        {onNext ? <Pill variant="outline" small icon="plus" onClick={onNext}>New caller</Pill> : null}
+        {onClose ? <Pill variant="outline" small onClick={onClose}>Done</Pill> : null}
       </div>
       {copied === "failed" ? <p className="mt-2 text-sm text-red-ink" role="alert">Couldn&apos;t copy. Select the link and copy it.</p> : null}
     </Card>
   );
 }
 
-function Waiting({ holds, onChange }: { holds: DeskHold[]; onChange: () => void }) {
+export function Waiting({ holds, onChange }: { holds: DeskHold[]; onChange: () => void }) {
   const live = holds.filter((h) => h.status === "held");
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ tone: "mint" | "red"; text: string } | null>(null);

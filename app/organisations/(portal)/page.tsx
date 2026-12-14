@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import OrganisationPortalClient from "@/components/organisations/OrganisationPortalClient";
 import { OrganisationPortalApiError, loadOrganisationPortal } from "@/lib/organisations/api";
 import { assertOrganisationPortalEnv } from "@/lib/organisations/env";
+import { OPERATOR_HOME } from "@/lib/organisations/role";
+import { getPortalRole } from "@/lib/organisations/role-server";
 import { getChosenSchool } from "@/lib/organisations/school";
 import { getOrganisationAccessToken } from "@/lib/organisations/supabase-server";
 
@@ -11,6 +13,8 @@ export default async function OrganisationsPage() {
   assertOrganisationPortalEnv();
   const token = await getOrganisationAccessToken();
   if (!token) redirect("/organisations/login");
+  // ADR-109: an operator's portal starts at the school's calendar.
+  if ((await getPortalRole()) === "operator") redirect(OPERATOR_HOME);
 
   let data;
   try {
