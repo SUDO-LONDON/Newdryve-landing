@@ -167,7 +167,29 @@ export interface CallerPreferences {
   transmission?: "manual" | "auto";
   instructor_id?: string;
   pickup_postcode?: string;
+  /** Where the lesson starts, in full. Sent with the hold, never in the slots query. */
+  pickup_address?: string;
   lesson_times: DeskLessonTime[];
+}
+
+/** What the office is told when the pickup is not a full address. */
+export const PICKUP_ADDRESS_HELP = "Type the full address with the postcode, like 12 Unthank Road, Norwich NR2 2PA.";
+
+/**
+ * Where a lesson starts: a full address with a whole UK postcode in it (the
+ * owner's decision, 15 Dec 2026), as WhatsApp reads it (`pickupAddressOf` in
+ * the API's assistant). The postcode finds instructors near it; the address
+ * becomes the booking's pickup. Null for a postcode alone or no postcode.
+ */
+export function pickupAddressOf(value: string): { address: string; postcode: string } | null {
+  const address = value.replace(/\s+/g, " ").trim().replace(/[,\s]+$/, "");
+  if (address.length > 300) return null;
+  const match = /\b([A-Z]{1,2}[0-9][A-Z0-9]?) ?([0-9][A-Z]{2})\b/i.exec(address);
+  if (!match) return null;
+  const before = address.slice(0, match.index).replace(/[,\s]+$/, "");
+  if (before.replace(/[^a-z0-9]/gi, "").length < 4) return null;
+  const postcode = `${match[1]!.toUpperCase()} ${match[2]!.toUpperCase()}`;
+  return { address: `${address.slice(0, match.index)}${postcode}${address.slice(match.index + match[0].length)}`, postcode };
 }
 
 /** The query string for the earliest times. Only these keys ever reach the API. */

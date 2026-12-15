@@ -223,7 +223,12 @@ describe("the school's calendar", () => {
     fireEvent.mouseDown(within(within(panel).getByRole("listbox", { name: "Your learners" })).getByRole("option", { name: /Maya Patel/ }));
     expect((within(panel).getByLabelText("Name") as HTMLInputElement).value).toBe("Maya Patel");
     expect((within(panel).getByLabelText("Mobile") as HTMLInputElement).value).toBe("07700 900222");
-    expect((within(panel).getByLabelText(/Pickup postcode/) as HTMLInputElement).value).toBe("N22 6PE");
+    // The list keeps a postcode at most: where this lesson starts is typed in full.
+    expect((within(panel).getByLabelText(/Pickup address/) as HTMLInputElement).value).toBe("");
+    fireEvent.change(within(panel).getByLabelText(/Pickup address/), { target: { value: "N22 6PE" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
+    expect(within(panel).getByText("Type the full address with the postcode, like 12 Unthank Road, Norwich NR2 2PA.")).toBeTruthy();
+    fireEvent.change(within(panel).getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London n226pe" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
     // Nothing is sent until the portal's own question is answered.
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
@@ -232,7 +237,7 @@ describe("the school's calendar", () => {
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Held" })).toBeTruthy());
     const post = fetchMock.mock.calls.find(([url, init]) => url === "/organisations/api/desk/holds" && init?.method === "POST")!;
     expect(JSON.parse(String(post[1]!.body))).toMatchObject({
-      starts_at: "2026-12-16T09:00:00.000Z", instructor_id: ANNA, learner_name: "Maya Patel", learner_phone: "07700 900222", pickup_postcode: "N22 6PE", lesson_type_code: "1h", transmission: "manual",
+      starts_at: "2026-12-16T09:00:00.000Z", instructor_id: ANNA, learner_name: "Maya Patel", learner_phone: "07700 900222", pickup_postcode: "N22 6PE", pickup_address: "8 Station Road, London N22 6PE", lesson_type_code: "1h", transmission: "manual",
     });
     expect((post[1]!.headers as Record<string, string>)["idempotency-key"]).toMatch(/^calendar-hold-/);
     expect(screen.getByText(/We texted them a link to confirm/)).toBeTruthy();
@@ -249,6 +254,7 @@ describe("the school's calendar", () => {
     const panel = screen.getByRole("dialog", { name: "New lesson" });
     fireEvent.change(within(panel).getByLabelText("Name"), { target: { value: "Sam" } });
     fireEvent.change(within(panel).getByLabelText("Mobile"), { target: { value: "07700 900333" } });
+    fireEvent.change(within(panel).getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
     await answer("Hold this time for Sam?", "Cancel");
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -267,6 +273,7 @@ describe("the school's calendar", () => {
     const panel = screen.getByRole("dialog", { name: "New lesson" });
     fireEvent.change(within(panel).getByLabelText("Name"), { target: { value: "Sam" } });
     fireEvent.change(within(panel).getByLabelText("Mobile"), { target: { value: "07700 900333" } });
+    fireEvent.change(within(panel).getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
     await answer("Hold this time for Sam?", "Hold it");
     expect(await within(panel).findByText("That time is too soon for the caller to confirm. Choose a later one.")).toBeTruthy();

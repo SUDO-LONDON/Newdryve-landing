@@ -18,6 +18,8 @@ import {
   type DeskSchool,
   type DeskSlot,
   type DeskSlotsResponse,
+  PICKUP_ADDRESS_HELP,
+  pickupAddressOf,
 } from "@/lib/organisations/desk";
 
 type Caller = { name: string; mobile: string; prefs: CallerPreferences };
@@ -92,7 +94,8 @@ function NewCaller({ school, initial, onSearch, onClose, flat = false }: { schoo
   const [name, setName] = useState(initial?.name ?? "");
   const [mobile, setMobile] = useState(initial?.mobile ?? "");
   const [mobileError, setMobileError] = useState<string | null>(null);
-  const [postcode, setPostcode] = useState(initial?.postcode ?? "");
+  const [address, setAddress] = useState("");
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [lessonType, setLessonType] = useState(codes[0]!);
   const [transmission, setTransmission] = useState<"any" | "manual" | "auto">(initial?.transmission ?? "any");
   const [instructor, setInstructor] = useState("");
@@ -106,6 +109,12 @@ function NewCaller({ school, initial, onSearch, onClose, flat = false }: { schoo
       return;
     }
     setMobileError(null);
+    const pickup = pickupAddressOf(address);
+    if (!pickup) {
+      setAddressError(PICKUP_ADDRESS_HELP);
+      return;
+    }
+    setAddressError(null);
     onSearch({
       name: name.trim(),
       mobile: mobile.trim(),
@@ -113,7 +122,8 @@ function NewCaller({ school, initial, onSearch, onClose, flat = false }: { schoo
         lesson_type_code: lessonType,
         ...(transmission !== "any" ? { transmission } : {}),
         ...(instructor ? { instructor_id: instructor } : {}),
-        ...(postcode.trim() ? { pickup_postcode: postcode.trim() } : {}),
+        pickup_postcode: pickup.postcode,
+        pickup_address: pickup.address,
         lesson_times: times,
       },
     });
@@ -149,7 +159,16 @@ function NewCaller({ school, initial, onSearch, onClose, flat = false }: { schoo
             required
             autoComplete="off"
           />
-          <Field label="Pickup postcode" optional value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={10} autoComplete="off" />
+          <Field
+            label="Pickup address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            error={addressError}
+            help="Where the lesson starts, with the postcode."
+            required
+            maxLength={300}
+            autoComplete="off"
+          />
           <Select label="Lesson" value={lessonType} onChange={(e) => setLessonType(e.target.value)}>
             {codes.map((code) => <option key={code} value={code}>{LESSON_TYPE_LABELS[code] ?? code}</option>)}
           </Select>
@@ -240,7 +259,7 @@ function Times({
   async function hold(slot: DeskSlot) {
     const ok = await ask({
       title: `Hold this time for ${caller.name}?`,
-      body: `${slot.when_label} with ${slot.instructor_first_name}. We text them a link to confirm, and it's booked once they do.`,
+      body: `${slot.when_label} with ${slot.instructor_first_name}${caller.prefs.pickup_address ? `, from ${caller.prefs.pickup_address}` : ""}. We text them a link to confirm, and it's booked once they do.`,
       yes: "Hold it",
     });
     if (!ok) return;
@@ -253,6 +272,7 @@ function Times({
           lesson_type_code: caller.prefs.lesson_type_code,
           ...(caller.prefs.transmission ? { transmission: caller.prefs.transmission } : {}),
           ...(caller.prefs.pickup_postcode ? { pickup_postcode: caller.prefs.pickup_postcode } : {}),
+          ...(caller.prefs.pickup_address ? { pickup_address: caller.prefs.pickup_address } : {}),
           ...(caller.prefs.lesson_times.length ? { lesson_times: caller.prefs.lesson_times } : {}),
           learner_name: caller.name,
           learner_phone: caller.mobile,
@@ -282,7 +302,7 @@ function Times({
         action={<Pill variant="secondary" small icon="back" onClick={onBack}>Change details</Pill>}
       />
       <p className="mt-1 text-sm text-fg2">
-        {lesson}{named ? ` with ${named}` : ""}{caller.prefs.pickup_postcode ? `, picked up in ${caller.prefs.pickup_postcode.toUpperCase()}` : ""}
+        {lesson}{named ? ` with ${named}` : ""}{caller.prefs.pickup_address ? `, from ${caller.prefs.pickup_address}` : caller.prefs.pickup_postcode ? `, picked up in ${caller.prefs.pickup_postcode.toUpperCase()}` : ""}
       </p>
 
       {paying.balances.length || paying.packages.length ? (

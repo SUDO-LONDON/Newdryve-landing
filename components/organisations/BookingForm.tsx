@@ -13,6 +13,8 @@ import {
   type DeskLearner,
   type DeskPackagesResponse,
   type DeskSchool,
+  PICKUP_ADDRESS_HELP,
+  pickupAddressOf,
 } from "@/lib/organisations/desk";
 import type { PaidWith } from "@/components/organisations/DeskBoard";
 
@@ -67,7 +69,8 @@ export default function BookingForm({
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [mobileError, setMobileError] = useState<string | null>(null);
-  const [postcode, setPostcode] = useState("");
+  const [address, setAddress] = useState("");
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [lessonType, setLessonType] = useState(codes[0]!);
   const [transmission, setTransmission] = useState<"manual" | "auto" | null>(null);
   const [paying, setPaying] = useState<DeskPackagesResponse>({ packages: [], balances: [] });
@@ -115,7 +118,6 @@ export default function BookingForm({
     setName(learner.name);
     setMobile(nationalMobile(learner.phone_e164));
     setMobileError(null);
-    setPostcode(learner.pickup_postcode ?? "");
     setTransmission(learner.transmission);
     setPaidWith("card");
   }
@@ -138,9 +140,15 @@ export default function BookingForm({
       return;
     }
     setMobileError(null);
+    const pickup = pickupAddressOf(address);
+    if (!pickup) {
+      setAddressError(PICKUP_ADDRESS_HELP);
+      return;
+    }
+    setAddressError(null);
     const yes = await ask({
       title: `Hold this time for ${name.trim()}?`,
-      body: `${day(slot.date)}, ${time(slot.starts_at)} with ${instructorName}. We text them a link to confirm, and it's booked once they do.`,
+      body: `${day(slot.date)}, ${time(slot.starts_at)} with ${instructorName}, from ${pickup.address}. We text them a link to confirm, and it's booked once they do.`,
       yes: "Hold it",
     });
     if (!yes) return;
@@ -153,7 +161,8 @@ export default function BookingForm({
         body: {
           lesson_type_code: lessonType,
           ...(gearbox ? { transmission: gearbox } : {}),
-          ...(postcode.trim() ? { pickup_postcode: postcode.trim() } : {}),
+          pickup_address: pickup.address,
+          pickup_postcode: pickup.postcode,
           learner_name: name.trim(),
           learner_phone: mobile.trim(),
           starts_at: slot.starts_at,
@@ -239,7 +248,17 @@ export default function BookingForm({
           />
         </Line>
         <Line icon="pin">
-          <Field compact label="Pickup postcode" optional value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={10} autoComplete="off" />
+          <Field
+            compact
+            label="Pickup address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            error={addressError}
+            help="Where the lesson starts, with the postcode."
+            required
+            maxLength={300}
+            autoComplete="off"
+          />
         </Line>
         <Line icon="car">
           <div className="space-y-2.5">

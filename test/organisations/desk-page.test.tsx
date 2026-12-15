@@ -88,6 +88,7 @@ describe("the desk page (ADR-108)", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya Shah" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700 900123" } });
+    fireEvent.change(screen.getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.change(screen.getByLabelText("Lesson"), { target: { value: "1h" } });
     fireEvent.click(screen.getByRole("button", { name: "Find times" }));
 
@@ -97,7 +98,7 @@ describe("the desk page (ADR-108)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Hold Wed 16 Dec 10am with Anna" }));
     const box = await answer("Hold this time for Priya Shah?", "Hold it");
-    expect(box.textContent).toContain("Wed 16 Dec 10am with Anna. We text them a link to confirm, and it's booked once they do.");
+    expect(box.textContent).toContain("Wed 16 Dec 10am with Anna, from 8 Station Road, London N22 6PE. We text them a link to confirm, and it's booked once they do.");
     expect(await screen.findByRole("heading", { name: "Held for Priya Shah" })).toBeTruthy();
     expect(screen.getByText("https://newdryve.com/claim/abc")).toBeTruthy();
     expect(document.body.textContent).toContain("We texted them a link to confirm.");
@@ -105,6 +106,8 @@ describe("the desk page (ADR-108)", () => {
     const holdCall = fetchMock.mock.calls.find(([url]) => url === "/organisations/api/desk/holds") as unknown as [string, RequestInit];
     expect(JSON.parse(String(holdCall[1].body))).toEqual({
       lesson_type_code: "1h",
+      pickup_postcode: "N22 6PE",
+      pickup_address: "8 Station Road, London N22 6PE",
       learner_name: "Priya Shah",
       learner_phone: "07700 900123",
       starts_at: slot.starts_at,
@@ -122,6 +125,7 @@ describe("the desk page (ADR-108)", () => {
     render(<DeskBoard school={school} holds={[]} />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700900123" } });
+    fireEvent.change(screen.getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.click(screen.getByRole("button", { name: "Find times" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hold Wed 16 Dec 10am with Anna" }));
     await answer("Hold this time for Priya?", "Cancel");
@@ -135,8 +139,21 @@ describe("the desk page (ADR-108)", () => {
     render(<DeskBoard school={school} holds={[]} />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "020 7946 0000" } });
+    fireEvent.change(screen.getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.click(screen.getByRole("button", { name: "Find times" }));
     expect(screen.getByText("Type a UK mobile, like 07700 900123.")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks where the lesson starts in full before searching", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DeskBoard school={school} holds={[]} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700 900123" } });
+    fireEvent.change(screen.getByLabelText(/Pickup address/), { target: { value: "N22 6PE" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find times" }));
+    expect(screen.getByText("Type the full address with the postcode, like 12 Unthank Road, Norwich NR2 2PA.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -150,6 +167,7 @@ describe("the desk page (ADR-108)", () => {
     render(<DeskBoard school={school} holds={[]} />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700900123" } });
+    fireEvent.change(screen.getByLabelText(/Pickup address/), { target: { value: "8 Station Road, London N22 6PE" } });
     fireEvent.click(screen.getByRole("button", { name: "Find times" }));
     const paying = await screen.findByLabelText("How they're paying");
     fireEvent.change(paying, { target: { value: "hours:44444444-4444-4444-8444-444444444444" } });

@@ -1149,7 +1149,7 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'How do we book a caller from WhatsApp?',
-          a: 'Choose New caller and answer a few questions: their name, mobile, pickup postcode and what they have paid for. You get the earliest free times among your instructors, or type a day, like Friday or 18 Dec, to look from then. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
+          a: 'Choose New caller and answer a few questions: their name, mobile, the full address the lesson starts from (with the postcode) and what they have paid for. You get the earliest free times among your instructors, or type a day, like Friday or 18 Dec, to look from then. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
         },
         {
           q: 'Does the assistant change anything without asking?',

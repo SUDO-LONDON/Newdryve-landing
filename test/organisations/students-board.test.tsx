@@ -134,7 +134,8 @@ describe("Students", () => {
     fireEvent.click(screen.getByRole("button", { name: "Book a lesson for Maya Patel" }));
     const card = screen.getByRole("dialog", { name: "A lesson for Maya Patel" });
     expect((within(card).getByLabelText("Mobile") as HTMLInputElement).value).toBe("07700 900222");
-    expect((within(card).getByLabelText(/Pickup postcode/) as HTMLInputElement).value).toBe("N22 6PE");
+    // Where this lesson starts is asked in full; the list only keeps a postcode.
+    expect((within(card).getByLabelText(/Pickup address/) as HTMLInputElement).value).toBe("");
     expect(within(card).getByRole("radio", { name: "Automatic" }).getAttribute("aria-checked")).toBe("true");
   });
 });
