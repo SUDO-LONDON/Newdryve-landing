@@ -4,7 +4,7 @@ import OperatorPackages from "@/components/organisations/OperatorPackages";
 import PackagesPanel from "@/components/organisations/PackagesPanel";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import { orgRead } from "@/lib/organisations/portal";
-import type { DeskPackagesResponse, SoldHoursResponse } from "@/lib/organisations/desk";
+import type { DeskLearnersResponse, DeskPackagesResponse, DeskSchool, SoldHoursResponse } from "@/lib/organisations/desk";
 import type { LearnerHoursResponse, PackagesResponse } from "@/lib/organisations/packages";
 import { getPortalRole } from "@/lib/organisations/role-server";
 
@@ -15,18 +15,14 @@ export default async function PackagesPage() {
   const returnTo = "/organisations/packages";
   // ADR-109: an operator reads the school's packages and who has which; admins change them.
   if ((await getPortalRole()) === "operator") {
-    const [list, sold] = await Promise.all([
+    // The first settles sign-in and which school; the rest are asked together.
+    const school = await orgRead<DeskSchool>("/v1/school-desk/me", { returnTo });
+    const [list, sold, learners] = await Promise.all([
       orgRead<DeskPackagesResponse>("/v1/school-desk/packages", { returnTo }),
       orgRead<SoldHoursResponse>("/v1/school-desk/learner-packages", { returnTo }),
+      orgRead<DeskLearnersResponse>("/v1/school-desk/learners", { returnTo }),
     ]);
-    return (
-      <>
-        <PageHeading title="Packages">
-          The packages your school sells, and each learner&apos;s hours left. Sell one to a learner from Students.
-        </PageHeading>
-        <OperatorPackages packages={list.packages ?? []} sold={sold.items ?? []} />
-      </>
-    );
+    return <OperatorPackages school={school} packages={list.packages ?? []} sold={sold.items ?? []} learners={learners.items ?? []} />;
   }
   // One after the other: the first settles sign-in and which school before the second is asked.
   const list = await orgRead<PackagesResponse>("/v1/organisations/me/packages", { returnTo });

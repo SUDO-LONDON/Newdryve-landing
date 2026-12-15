@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Card, CardHeader, Checkbox, EmptyCopy, Field, Notice, Pill, Row, Segmented, Select, StatusPill } from "@/components/organisations/ui";
+import { Card, CardHeader, Checkbox, EmptyCopy, Field, Icon, Notice, Pill, Row, Segmented, Select, StatusPill, useConfirm } from "@/components/organisations/ui";
 import { call, errorMessage as message } from "@/lib/organisations/call";
 import { gbp, shortDate, time } from "@/lib/organisations/format";
 import {
@@ -53,26 +53,41 @@ export default function DeskBoard({ school, holds }: { school: DeskSchool; holds
  * free times, a hold with a confirm step, and the link that was texted.
  * `initial` starts from a learner the office already has (ADR-109).
  */
-export function HoldFlow({ school, initial, onClose }: { school: DeskSchool; initial?: CallerPrefill; onClose?: () => void }) {
+export function HoldFlow({
+  school,
+  initial,
+  onClose,
+  onHeld,
+  flat = false,
+}: {
+  school: DeskSchool;
+  initial?: CallerPrefill;
+  onClose?: () => void;
+  /** Told when a time is held, so a calendar behind it can draw it in. */
+  onHeld?: () => void;
+  /** Inside a pop-up, which is the frame already. */
+  flat?: boolean;
+}) {
   const router = useRouter();
   const [caller, setCaller] = useState<Caller | null>(null);
   const [made, setMade] = useState<DeskHoldMade | null>(null);
 
   return made ? (
-    <HeldCard made={made} onNext={() => { setMade(null); setCaller(null); }} onClose={onClose} />
+    <HeldCard flat={flat} made={made} onNext={() => { setMade(null); setCaller(null); }} onClose={onClose} />
   ) : caller ? (
     <Times
+      flat={flat}
       school={school}
       caller={caller}
       onBack={() => setCaller(null)}
-      onHeld={(result) => { setMade(result); router.refresh(); }}
+      onHeld={(result) => { setMade(result); router.refresh(); onHeld?.(); }}
     />
   ) : (
-    <NewCaller school={school} initial={initial} onSearch={setCaller} onClose={onClose} />
+    <NewCaller flat={flat} school={school} initial={initial} onSearch={setCaller} onClose={onClose} />
   );
 }
 
-function NewCaller({ school, initial, onSearch, onClose }: { school: DeskSchool; initial?: CallerPrefill; onSearch: (caller: Caller) => void; onClose?: () => void }) {
+function NewCaller({ school, initial, onSearch, onClose, flat = false }: { school: DeskSchool; initial?: CallerPrefill; onSearch: (caller: Caller) => void; onClose?: () => void; flat?: boolean }) {
   const codes = school.lesson_type_codes.length ? school.lesson_type_codes : ["1h"];
   const [name, setName] = useState(initial?.name ?? "");
   const [mobile, setMobile] = useState(initial?.mobile ?? "");
@@ -113,12 +128,13 @@ function NewCaller({ school, initial, onSearch, onClose }: { school: DeskSchool;
   }
 
   return (
-    <Card aria-labelledby="caller-heading">
+    <Card flat={flat} aria-labelledby="caller-heading">
       <CardHeader
         id="caller-heading"
-        title={initial?.name ? `A lesson for ${initial.name}` : "New caller"}
-        action={onClose ? <Pill variant="secondary" small icon="x" onClick={onClose}>Close</Pill> : undefined}
+        title={initial?.name ? `A lesson for ${initial.name}` : flat ? "Book a lesson" : "New caller"}
+        action={onClose && !flat ? <Pill variant="secondary" small icon="x" onClick={onClose}>Close</Pill> : undefined}
       />
+      {flat ? <p className="mt-1 text-sm text-fg2">Their details and what suits them, then the earliest free times.</p> : null}
       <form className="mt-4 space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="off" />
@@ -178,12 +194,15 @@ function Times({
   caller,
   onBack,
   onHeld,
+  flat = false,
 }: {
   school: DeskSchool;
   caller: Caller;
   onBack: () => void;
   onHeld: (made: DeskHoldMade) => void;
+  flat?: boolean;
 }) {
+  const [ask, confirmBox] = useConfirm();
   const [slots, setSlots] = useState<DeskSlot[] | null>(null);
   const [more, setMore] = useState(true);
   const [paying, setPaying] = useState<DeskPackagesResponse>({ packages: [], balances: [] });
@@ -219,9 +238,11 @@ function Times({
   }
 
   async function hold(slot: DeskSlot) {
-    const ok = window.confirm(
-      `Hold ${slot.when_label} with ${slot.instructor_first_name} for ${caller.name}? We text them a link to confirm.`
-    );
+    const ok = await ask({
+      title: `Hold this time for ${caller.name}?`,
+      body: `${slot.when_label} with ${slot.instructor_first_name}. We text them a link to confirm, and it's booked once they do.`,
+      yes: "Hold it",
+    });
     if (!ok) return;
     setBusy(`hold:${slot.starts_at}:${slot.instructor_id}`);
     setError(null);
@@ -253,7 +274,8 @@ function Times({
   const named = caller.prefs.instructor_id ? school.instructors.find((i) => i.id === caller.prefs.instructor_id)?.first_name : null;
 
   return (
-    <Card aria-labelledby="times-heading">
+    <Card flat={flat} aria-labelledby="times-heading">
+      {confirmBox}
       <CardHeader
         id="times-heading"
         title={`Times for ${caller.name}`}
@@ -271,7 +293,7 @@ function Times({
               <option key={b.id} value={`hours:${b.id}`}>Their hours: {b.name}{b.hours_left_label ? `, ${b.hours_left_label} left` : ""}</option>
             ))}
             {paying.packages.map((p) => (
-              <option key={p.id} value={`package:${p.id}`}>Paid you for: {p.name}{p.hours_label ? `, ${p.hours_label}` : ""}</option>
+              <option key={p.id} value={`package:${p.id}`}>Paid you for: {p.name}{p.hours_label && p.hours_label !== p.name ? `, ${p.hours_label}` : ""}</option>
             ))}
           </Select>
         </div>
@@ -315,7 +337,7 @@ function Times({
   );
 }
 
-export function HeldCard({ made, onNext, onClose }: { made: DeskHoldMade; onNext?: () => void; onClose?: () => void }) {
+export function HeldCard({ made, onNext, onClose, flat = false }: { made: DeskHoldMade; onNext?: () => void; onClose?: () => void; flat?: boolean }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const { hold } = made;
 
@@ -329,7 +351,12 @@ export function HeldCard({ made, onNext, onClose }: { made: DeskHoldMade; onNext
   }
 
   return (
-    <Card tone="mint" aria-labelledby="held-heading" role="status">
+    <Card flat={flat} tone="mint" aria-labelledby="held-heading" role="status">
+      {flat ? (
+        <span aria-hidden className="mb-3 inline-flex size-11 items-center justify-center rounded-full bg-mint text-on-tint">
+          <Icon name="check" size={22} />
+        </span>
+      ) : null}
       <CardHeader id="held-heading" title={`Held for ${hold.learner_name}`} />
       <p className="mt-2 text-[15px] leading-[22px]">
         {hold.when_label}{hold.instructor_first_name ? ` with ${hold.instructor_first_name}` : ""}.{" "}
@@ -341,7 +368,7 @@ export function HeldCard({ made, onNext, onClose }: { made: DeskHoldMade; onNext
       {made.package ? (
         <p className="mt-2 text-sm text-on-tint">Paid with {made.package.name}: {made.package.hours_left_label} left after this.</p>
       ) : null}
-      <p className="mt-3 rounded-field bg-card px-4 py-3 text-sm [overflow-wrap:anywhere]">{made.claim_url}</p>
+      <p className={`mt-3 rounded-field px-4 py-3 text-sm [overflow-wrap:anywhere] ${flat ? "bg-grey" : "bg-card"}`}>{made.claim_url}</p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Pill small icon={copied === "yes" ? "check" : "copy"} onClick={copy}>{copied === "yes" ? "Copied" : "Copy link"}</Pill>
         {onNext ? <Pill variant="outline" small icon="plus" onClick={onNext}>New caller</Pill> : null}
@@ -356,6 +383,7 @@ export function Waiting({ holds, onChange }: { holds: DeskHold[]; onChange: () =
   const live = holds.filter((h) => h.status === "held");
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ tone: "mint" | "red"; text: string } | null>(null);
+  const [ask, confirmBox] = useConfirm();
 
   async function resend(hold: DeskHold) {
     setBusy(`resend:${hold.id}`);
@@ -374,7 +402,13 @@ export function Waiting({ holds, onChange }: { holds: DeskHold[]; onChange: () =
   }
 
   async function letGo(hold: DeskHold) {
-    if (!window.confirm(`Let go of ${hold.when_label} for ${hold.learner_name}? The time is free again and their link stops working.`)) return;
+    const yes = await ask({
+      title: `Let go of ${hold.learner_name}'s time?`,
+      body: `${hold.when_label}. The time is free again and their link stops working.`,
+      yes: "Let go",
+      danger: true,
+    });
+    if (!yes) return;
     setBusy(`release:${hold.id}`);
     setNote(null);
     try {
@@ -389,6 +423,7 @@ export function Waiting({ holds, onChange }: { holds: DeskHold[]; onChange: () =
 
   return (
     <Card aria-labelledby="waiting-heading">
+      {confirmBox}
       <CardHeader id="waiting-heading" title="Waiting to confirm" note={live.length ? `${live.length} held` : undefined} />
       {note ? (
         <Notice tone={note.tone} icon={note.tone === "red" ? "alert" : "check"} role={note.tone === "red" ? "alert" : "status"} className="mt-4">

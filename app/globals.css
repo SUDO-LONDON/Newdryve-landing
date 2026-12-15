@@ -25,7 +25,7 @@
   --radius-3xl: calc(var(--radius) * 2.2);
 
   /* The school portal (/organisations): the app's look, from theme2.js. The
-     values live in app/organisations/portal.css, light and dark; nothing
+     values live in app/organisations/portal.css, light only; nothing
      outside .nd-portal uses these. */
   --font-heading: var(--nd-font-bricolage), sans-serif;
   --font-body: var(--nd-font-instrument), sans-serif;
@@ -56,6 +56,18 @@
   --color-map-ground: var(--nd-map-ground);
   --color-map-block: var(--nd-map-block);
   --color-scrim: var(--nd-scrim);
+  --color-cal-1: var(--nd-cal-1);
+  --color-cal-2: var(--nd-cal-2);
+  --color-cal-3: var(--nd-cal-3);
+  --color-cal-4: var(--nd-cal-4);
+  --color-cal-5: var(--nd-cal-5);
+  --color-cal-6: var(--nd-cal-6);
+  --color-cal-7: var(--nd-cal-7);
+  --color-cal-8: var(--nd-cal-8);
+  --color-on-cal: var(--nd-on-cal);
+  --shadow-pop: var(--nd-lift-pop);
+  --shadow-raise: var(--nd-lift-raise);
+  --radius-event: 8px;
   --radius-inner: 12px;
   --radius-field: 16px;
   --radius-tile: 20px;

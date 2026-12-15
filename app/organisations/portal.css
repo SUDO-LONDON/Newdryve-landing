@@ -9,6 +9,11 @@
  * The portal follows the app's tool look (flat cards, 1.5px hairlines, radii
  * 12/16/20/24), not the marketing site's colour bands, Caveat lettering or
  * 2px borders. test/organisations/portal-design-rules.test.ts checks it.
+ *
+ * The calendar looks like a desktop calendar (the owner's decision of 15 Dec
+ * 2026), which adds three things and no more: one strong colour per
+ * instructor, each dark enough for white text; a soft shadow under pop-ups
+ * and the Create button; and 8px corners on a lesson.
  */
 
 .nd-portal {
@@ -40,6 +45,19 @@
   --nd-map-ground: #DCEBDD;
   --nd-map-block: #C7E2CB;
   --nd-scrim: rgba(10, 59, 44, 0.45);
+  /* The calendar: an instructor's colour, in the roster's order. */
+  --nd-cal-1: #0A3B2C;
+  --nd-cal-2: #1967D2;
+  --nd-cal-3: #C2185B;
+  --nd-cal-4: #8E24AA;
+  --nd-cal-5: #C2410C;
+  --nd-cal-6: #00796B;
+  --nd-cal-7: #3F51B5;
+  --nd-cal-8: #6D4C41;
+  --nd-on-cal: #FFFFFF;
+  /* The only two shadows: under a pop-up, and under the Create button. */
+  --nd-lift-pop: 0 12px 32px rgba(10, 59, 44, 0.18), 0 2px 6px rgba(10, 59, 44, 0.1);
+  --nd-lift-raise: 0 1px 3px rgba(10, 59, 44, 0.2), 0 4px 10px rgba(10, 59, 44, 0.1);
 
   color-scheme: light;
   background-color: var(--nd-paper);

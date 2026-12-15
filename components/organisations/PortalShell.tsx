@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import AppBar from "@/components/organisations/AppBar";
 import NotificationBell from "@/components/organisations/NotificationBell";
 import { Icon, PageHeading as UiPageHeading, Pill, Wordmark, type IconName } from "@/components/organisations/ui";
 import { OPERATOR_HOME, type PortalRole } from "@/lib/organisations/role";
@@ -26,12 +27,27 @@ export const NAV: NavItem[] = [
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
-/** An operator's portal (ADR-109): the school's calendar, its students and its packages, nothing else. */
+/** An operator's portal (ADR-109): the school's calendar, its students and its packages, nothing else. Tabs in the top bar. */
 export const OPERATOR_NAV: NavItem[] = [
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/students", label: "Students", icon: "users" },
   { href: "/organisations/packages", label: "Packages", icon: "gift" },
 ];
+
+/** Who is signed in, for the parts of a page that differ by it. */
+export interface PortalInfo {
+  email: string | null;
+  schoolChosen: boolean;
+  role: PortalRole;
+  /** A page's own top bar says it is there, so the frame adds no second one. */
+  register: () => () => void;
+}
+
+const PortalContext = createContext<PortalInfo>({ email: null, schoolChosen: false, role: "admin", register: () => () => {} });
+
+export function usePortal(): PortalInfo {
+  return useContext(PortalContext);
+}
 
 export function navFor(role: PortalRole): NavItem[] {
   return role === "operator" ? OPERATOR_NAV : NAV;
@@ -114,8 +130,36 @@ export default function PortalShell({
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
   const current = items.find((item) => isActive(pathname, item.href));
+  // An operator's pages bring their own top bar (the calendar's controls sit
+  // in it); a page without one, such as an error, gets a plain one.
+  const [bars, setBars] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const register = useCallback(() => {
+    setBars((n) => n + 1);
+    return () => setBars((n) => n - 1);
+  }, []);
+  useEffect(() => {
+    // Known only once the page's own effects have run.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+  const info = useMemo<PortalInfo>(() => ({ email, schoolChosen, role, register }), [email, schoolChosen, role, register]);
+
+  // An operator's portal is one calendar app (the owner's decision of 15 Dec
+  // 2026): no side menu, a top bar like a desktop calendar's, the page under it.
+  if (role === "operator") {
+    return (
+      <PortalContext.Provider value={info}>
+        <div className="min-h-dvh bg-paper text-fg1">
+          {mounted && bars === 0 ? <AppBar fallback /> : null}
+          {children}
+        </div>
+      </PortalContext.Provider>
+    );
+  }
 
   return (
+    <PortalContext.Provider value={info}>
     <div className="min-h-screen bg-paper text-fg1 lg:flex">
       <aside className="hidden w-64 shrink-0 border-r-[1.5px] border-line print:hidden lg:block">
         <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-y-auto px-4 py-6">
@@ -171,6 +215,7 @@ export default function PortalShell({
         <main className={`mx-auto ${pathname.startsWith("/organisations/calendar") ? "max-w-none" : "max-w-6xl"} px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0`}>{children}</main>
       </div>
     </div>
+    </PortalContext.Provider>
   );
 }
 

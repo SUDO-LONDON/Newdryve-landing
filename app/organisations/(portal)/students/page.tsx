@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PageHeading } from "@/components/organisations/PortalShell";
 import StudentsBoard from "@/components/organisations/StudentsBoard";
 import type { DeskHoldsResponse, DeskLearnersResponse, DeskPackagesResponse, DeskSchool } from "@/lib/organisations/desk";
 import { orgRead } from "@/lib/organisations/portal";
@@ -17,13 +16,5 @@ export default async function StudentsPage() {
     orgRead<DeskHoldsResponse>("/v1/school-desk/holds?status=held&scope=school", { returnTo }),
     orgRead<DeskPackagesResponse>("/v1/school-desk/packages", { returnTo }),
   ]);
-  return (
-    <>
-      <PageHeading title="Students">
-        Find a learner, add a new one, hold their first lesson or sell them a package. A held time is texted to them to
-        confirm, and it&apos;s booked once they do.
-      </PageHeading>
-      <StudentsBoard school={school} learners={learners.items ?? []} packages={packages.packages ?? []} holds={holds.items ?? []} />
-    </>
-  );
+  return <StudentsBoard school={school} learners={learners.items ?? []} packages={packages.packages ?? []} holds={holds.items ?? []} />;
 }

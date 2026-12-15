@@ -10,12 +10,22 @@ import {
   isWaiting,
   londonInstant,
   londonMinutes,
+  addMonths,
+  colourFor,
+  datesFor,
+  INSTRUCTOR_COLOURS,
+  isBusyTime,
+  joinCalendars,
+  monthOf,
   placeItems,
-  tintFor,
+  shortClock,
+  shortRange,
+  stepAnchor,
+  titleFor,
   weekOf,
   type CalendarDay,
+  type SchoolCalendar,
 } from "@/lib/organisations/calendar";
-import { rangeLabel } from "@/components/organisations/CalendarBoard";
 import type { DeskHold } from "@/lib/organisations/desk";
 
 const lesson = (starts_at: string, ends_at: string, extra: Partial<CalendarDay["items"][number]> = {}) => ({
@@ -38,9 +48,48 @@ describe("calendar: London time", () => {
     expect(clockLabel(0)).toBe("12:00am");
     expect(weekOf("2026-12-16")).toEqual(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]);
     expect(weekOf("2026-12-20")[0]).toBe("2026-12-14");
-    expect(rangeLabel(weekOf("2026-12-16"))).toBe("14 to 20 Dec 2026");
-    expect(rangeLabel(weekOf("2026-12-31"))).toBe("28 Dec 2026 to 3 Jan 2027");
-    expect(rangeLabel(["2026-12-16"])).toBe("Wed 16 Dec 2026");
+    expect(shortClock(9 * 60)).toBe("9am");
+    expect(shortClock(12 * 60)).toBe("12pm");
+    expect(shortClock(14 * 60 + 30)).toBe("2:30pm");
+    expect(shortRange("2026-12-16T10:00:00.000Z", "2026-12-16T11:00:00.000Z")).toBe("10 to 11am");
+    expect(shortRange("2026-12-16T11:00:00.000Z", "2026-12-16T12:30:00.000Z")).toBe("11am to 12:30pm");
+  });
+
+  it("titles the calendar as a desktop calendar does", () => {
+    expect(titleFor("week", "2026-12-16")).toBe("December 2026");
+    expect(titleFor("week", "2026-12-02")).toBe("Nov to Dec 2026");
+    expect(titleFor("week", "2026-12-31")).toBe("Dec 2026 to Jan 2027");
+    expect(titleFor("month", "2026-12-16")).toBe("December 2026");
+    expect(titleFor("day", "2026-12-16")).toBe("Wednesday 16 December 2026");
+  });
+
+  it("lays a month out as six weeks from a Monday, and steps each view by its own length", () => {
+    const december = monthOf("2026-12-16");
+    expect(december).toHaveLength(42);
+    expect(december[0]).toBe("2026-11-30");
+    expect(december[41]).toBe("2027-01-10");
+    expect(datesFor("month", "2026-12-16")).toEqual(december);
+    expect(datesFor("week", "2026-12-16")).toEqual(weekOf("2026-12-16"));
+    expect(datesFor("day", "2026-12-16")).toEqual(["2026-12-16"]);
+    expect(addMonths("2026-12-16", 1)).toBe("2027-01-01");
+    expect(addMonths("2026-01-31", -1)).toBe("2025-12-01");
+    expect(stepAnchor("month", "2026-12-16", 1)).toBe("2027-01-01");
+    expect(stepAnchor("week", "2026-12-16", -1)).toBe("2026-12-09");
+    expect(stepAnchor("day", "2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("joins the weeks of a month into one calendar, in date order", () => {
+    const part = (from: string, to: string, days: string[]): SchoolCalendar => ({
+      from,
+      to,
+      organisation: { id: "org", name: "Chilled Driving" },
+      instructors: [{ instructor_id: "i1", name: "Ben", days: days.map((date) => ({ date, working_hours: [], items: [] })) }],
+    } as unknown as SchoolCalendar);
+    const joined = joinCalendars([part("2026-12-07", "2026-12-13", ["2026-12-07"]), part("2026-11-30", "2026-12-06", ["2026-11-30"])]);
+    expect(joined.from).toBe("2026-11-30");
+    expect(joined.to).toBe("2026-12-13");
+    expect(joined.instructors).toHaveLength(1);
+    expect(joined.instructors[0]!.days.map((day) => day.date)).toEqual(["2026-11-30", "2026-12-07"]);
   });
 });
 
@@ -87,13 +136,17 @@ describe("calendar: the grid", () => {
     expect(isFreeSlot(held, 9 * 60, before)).toBe(false);
   });
 
-  it("draws waiting things dashed, takes each instructor's tint in turn, and keeps the view in the address", () => {
+  it("draws waiting things outlined, gives each instructor a colour in turn, and keeps the view in the address", () => {
     expect(isWaiting(lesson("a", "b"))).toBe(false);
     expect(isWaiting(lesson("a", "b", { status: "pending" }))).toBe(true);
     expect(isWaiting({ ...lesson("a", "b"), kind: "hold" })).toBe(true);
     expect(isWaiting({ ...lesson("a", "b"), kind: "request" })).toBe(true);
-    expect(tintFor(0).fill).toBe("bg-mint-soft");
-    expect(tintFor(5)).toEqual(tintFor(0));
+    expect(colourFor(0)).toEqual({ fill: "bg-cal-1", edge: "border-cal-1", ink: "text-cal-1", token: "var(--nd-cal-1)" });
+    expect(colourFor(INSTRUCTOR_COLOURS.length)).toEqual(colourFor(0));
+    expect(new Set(INSTRUCTOR_COLOURS.map((colour) => colour.fill)).size).toBe(8);
+    expect(isBusyTime({ ...lesson("a", "b"), kind: "block" })).toBe(true);
+    expect(isBusyTime({ ...lesson("a", "b"), kind: "private" })).toBe(true);
+    expect(isBusyTime(lesson("a", "b"))).toBe(false);
     expect(initials("Anna Smith")).toBe("AS");
     expect(initials("Cher")).toBe("C");
     expect(calendarHref("day", "2026-12-16", ["a", "b"])).toBe("/organisations/calendar?view=day&date=2026-12-16&hide=a%2Cb");

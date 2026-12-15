@@ -10,6 +10,7 @@ import { Icon, type IconName } from "./Icon";
 
 export { Icon, type IconName } from "./Icon";
 export { Sheet } from "./Sheet";
+export { anchorOf, CloseButton, Dialog, Menu, MenuItem, overlayOpen, Popover, Toast, useConfirm, type Anchor, type Question } from "./Overlay";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
@@ -162,12 +163,20 @@ export function Card({
   as: Tag = "section",
   radius = "card",
   pad = "p-5",
+  flat = false,
   className,
   children,
   ...rest
-}: Omit<ComponentProps<"section">, "ref"> & { tone?: CardTone; as?: "section" | "div" | "article" | "li"; radius?: "card" | "tile"; pad?: string }) {
+}: Omit<ComponentProps<"section">, "ref"> & {
+  tone?: CardTone;
+  as?: "section" | "div" | "article" | "li";
+  radius?: "card" | "tile";
+  pad?: string;
+  /** Inside a pop-up, which is the frame already: no border, tint or padding. */
+  flat?: boolean;
+}) {
   return (
-    <Tag className={cx(HAIRLINE, radius === "card" ? "rounded-card" : "rounded-tile", pad, CARD_TONES[tone], className)} {...rest}>
+    <Tag className={flat ? className : cx(HAIRLINE, radius === "card" ? "rounded-card" : "rounded-tile", pad, CARD_TONES[tone], className)} {...rest}>
       {children}
     </Tag>
   );
@@ -320,6 +329,8 @@ export function PageHeading({ title, children, action }: { title: string; childr
 // ── Inputs ───────────────────────────────────────────────────────────────────
 
 const FIELD_BOX = cx("w-full rounded-field bg-card px-4 text-base text-fg1", HAIRLINE, "border-line focus-visible:border-fg1 disabled:opacity-55");
+/** In a pop-up: 44px, filled grey, its label read out and shown as the placeholder. */
+const COMPACT_BOX = cx("w-full rounded-inner bg-grey px-3 text-[15px] text-fg1", HAIRLINE, "border-grey hover:border-line focus-visible:border-fg1 focus-visible:bg-card disabled:opacity-55");
 
 /** A labelled text field. `help` sits under it; `error` replaces it in red. */
 export function Field({
@@ -327,16 +338,17 @@ export function Field({
   help,
   error,
   optional,
+  compact = false,
   className,
   id,
   ...rest
-}: ComponentProps<"input"> & { label: string; help?: ReactNode; error?: string | null; optional?: boolean }) {
+}: ComponentProps<"input"> & { label: string; help?: ReactNode; error?: string | null; optional?: boolean; compact?: boolean }) {
   const auto = useId();
   const fieldId = id ?? auto;
   const helpId = `${fieldId}-help`;
   return (
-    <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={fieldId} className="block text-[15px] font-semibold">
+    <div className={cx(compact ? "space-y-1" : "space-y-1.5", className)}>
+      <label htmlFor={fieldId} className={compact ? "sr-only" : "block text-[15px] font-semibold"}>
         {label}
         {optional ? <span className="font-normal text-fg2"> (optional)</span> : null}
       </label>
@@ -344,7 +356,8 @@ export function Field({
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={help || error ? helpId : undefined}
-        className={cx(FIELD_BOX, "min-h-[52px]", error && "border-red-ink")}
+        placeholder={compact ? `${label}${optional ? " (optional)" : ""}` : undefined}
+        className={cx(compact ? COMPACT_BOX : FIELD_BOX, compact ? "min-h-11" : "min-h-[52px]", error && "border-red-ink")}
         {...rest}
       />
       {error ? <p id={helpId} className="text-sm text-red-ink">{error}</p> : help ? <p id={helpId} className="text-sm text-fg2">{help}</p> : null}
@@ -352,25 +365,31 @@ export function Field({
   );
 }
 
+/** The first line of a new lesson's pop-up: the learner's name, larger than the fields under it. */
+export function TitleField({ label, className, ...rest }: ComponentProps<"input"> & { label: string }) {
+  return <input aria-label={label} placeholder={label} className={cx(COMPACT_BOX, "min-h-[52px] text-[20px] font-semibold placeholder:font-normal", className)} {...rest} />;
+}
+
 /** A labelled native select, styled as a field. */
 export function Select({
   label,
   help,
+  compact = false,
   className,
   id,
   children,
   ...rest
-}: ComponentProps<"select"> & { label: string; help?: ReactNode }) {
+}: ComponentProps<"select"> & { label: string; help?: ReactNode; compact?: boolean }) {
   const auto = useId();
   const fieldId = id ?? auto;
   return (
-    <div className={cx("space-y-1.5", className)}>
-      <label htmlFor={fieldId} className="block text-[15px] font-semibold">{label}</label>
+    <div className={cx(compact ? "space-y-1" : "space-y-1.5", className)}>
+      <label htmlFor={fieldId} className={compact ? "sr-only" : "block text-[15px] font-semibold"}>{label}</label>
       <div className="relative">
-        <select id={fieldId} className={cx(FIELD_BOX, "min-h-[52px] appearance-none pr-10")} {...rest}>
+        <select id={fieldId} className={cx(compact ? COMPACT_BOX : FIELD_BOX, compact ? "min-h-11 appearance-none pr-9" : "min-h-[52px] appearance-none pr-10")} {...rest}>
           {children}
         </select>
-        <Icon name="down" size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-fg2" />
+        <Icon name="down" size={18} className={cx("pointer-events-none absolute top-1/2 -translate-y-1/2 text-fg2", compact ? "right-3" : "right-4")} />
       </div>
       {help ? <p className="text-sm text-fg2">{help}</p> : null}
     </div>

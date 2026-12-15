@@ -69,6 +69,13 @@ describe("desk helpers", () => {
   });
 });
 
+/** Answers the question the portal asks in its own box. */
+async function answer(title: string | RegExp, button: string) {
+  const box = await screen.findByRole("alertdialog", { name: title });
+  fireEvent.click(within(box).getByRole("button", { name: button }));
+  return box;
+}
+
 describe("the desk page (ADR-108)", () => {
   it("finds times for a caller, holds one after a confirm, and shows the link it texted", async () => {
     const fetchMock = routed({
@@ -77,7 +84,6 @@ describe("the desk page (ADR-108)", () => {
       "/organisations/api/desk/holds": () => respond({ hold: hold({ held_by_you: true }), claim_url: "https://newdryve.com/claim/abc", texted: true, price_pence: 4200, package: null }, 201),
     });
     vi.stubGlobal("fetch", fetchMock);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<DeskBoard school={school} holds={[]} />);
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya Shah" } });
@@ -90,8 +96,9 @@ describe("the desk page (ADR-108)", () => {
     expect(within(times).getByText("With Anna, £42.00")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Hold Wed 16 Dec 10am with Anna" }));
+    const box = await answer("Hold this time for Priya Shah?", "Hold it");
+    expect(box.textContent).toContain("Wed 16 Dec 10am with Anna. We text them a link to confirm, and it's booked once they do.");
     expect(await screen.findByRole("heading", { name: "Held for Priya Shah" })).toBeTruthy();
-    expect(confirm).toHaveBeenCalledWith("Hold Wed 16 Dec 10am with Anna for Priya Shah? We text them a link to confirm.");
     expect(screen.getByText("https://newdryve.com/claim/abc")).toBeTruthy();
     expect(document.body.textContent).toContain("We texted them a link to confirm.");
 
@@ -112,12 +119,13 @@ describe("the desk page (ADR-108)", () => {
       "/organisations/api/desk/packages": () => respond({ packages: [], balances: [] }),
     });
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<DeskBoard school={school} holds={[]} />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700900123" } });
     fireEvent.click(screen.getByRole("button", { name: "Find times" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hold Wed 16 Dec 10am with Anna" }));
+    await answer("Hold this time for Priya?", "Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(fetchMock.mock.calls.some(([url]) => url === "/organisations/api/desk/holds")).toBe(false);
   });
 
@@ -139,7 +147,6 @@ describe("the desk page (ADR-108)", () => {
       "/organisations/api/desk/holds": () => respond({ hold: hold(), claim_url: "https://newdryve.com/claim/x", texted: true, price_pence: 0, package: { name: "10 hours manual", hours_left_label: "5 hours" } }, 201),
     });
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<DeskBoard school={school} holds={[]} />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priya" } });
     fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "07700900123" } });
@@ -147,6 +154,7 @@ describe("the desk page (ADR-108)", () => {
     const paying = await screen.findByLabelText("How they're paying");
     fireEvent.change(paying, { target: { value: "hours:44444444-4444-4444-8444-444444444444" } });
     fireEvent.click(screen.getByRole("button", { name: "Hold Wed 16 Dec 10am with Anna" }));
+    await answer("Hold this time for Priya?", "Hold it");
     expect(await screen.findByText("Paid with 10 hours manual: 5 hours left after this.")).toBeTruthy();
     const holdCall = fetchMock.mock.calls.find(([url]) => url === "/organisations/api/desk/holds") as unknown as [string, RequestInit];
     expect(JSON.parse(String(holdCall[1].body)).learner_package_id).toBe("44444444-4444-4444-8444-444444444444");
@@ -158,7 +166,6 @@ describe("the desk page (ADR-108)", () => {
       "/organisations/api/desk/holds/33333333-3333-4333-8333-333333333333": () => respond({ released: true }),
     });
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<DeskBoard school={school} holds={[hold(), hold({ id: "55555555-5555-4555-8555-555555555555", learner_name: "Tom Reid", held_by_you: true, link_sent_at: null })]} />);
     const list = screen.getByRole("list", { name: "Held times" });
     expect(within(list).getByText("Held by Jo Office")).toBeTruthy();
@@ -169,6 +176,9 @@ describe("the desk page (ADR-108)", () => {
     expect((await screen.findByRole("status")).textContent).toContain("We texted Priya Shah a new link.");
 
     fireEvent.click(screen.getByRole("button", { name: "Let go of Priya Shah's time" }));
+    // Nothing is let go until the question is answered.
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "DELETE")).toBe(false);
+    await answer("Let go of Priya Shah's time?", "Let go");
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "DELETE")).toBe(true));
     expect(refresh).toHaveBeenCalled();
   });

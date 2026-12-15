@@ -1,12 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeskLearner, DeskPackage, DeskSchool, SoldHours } from "@/lib/organisations/desk";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }), usePathname: () => "/organisations/calendar" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }), usePathname: () => "/organisations/students" }));
 const { default: StudentsBoard } = await import("@/components/organisations/StudentsBoard");
 const { default: OperatorPackages } = await import("@/components/organisations/OperatorPackages");
 const { default: PortalShell } = await import("@/components/organisations/PortalShell");
+const { default: AppBar } = await import("@/components/organisations/AppBar");
 
 const school: DeskSchool = {
   organisation: { id: "org-1", name: "Chilled Driving" },
@@ -38,6 +39,13 @@ afterEach(() => {
 
 const students = () => render(<StudentsBoard school={school} learners={[maya, priya]} packages={packages} holds={[]} />);
 
+/** Answers the question the portal asks in its own box. */
+async function answer(title: string, button: string) {
+  const box = await screen.findByRole("alertdialog", { name: title });
+  fireEvent.click(within(box).getByRole("button", { name: button }));
+  return box;
+}
+
 describe("Students", () => {
   it("lists the school's learners with their mobile, next lesson and hours left", () => {
     students();
@@ -64,12 +72,14 @@ describe("Students", () => {
     vi.stubGlobal("fetch", fetchMock);
     students();
     fireEvent.click(screen.getByRole("button", { name: "Add a learner" }));
-    const form = screen.getByRole("region", { name: "Add a learner" });
+    const form = screen.getByRole("dialog", { name: "Add a learner" });
     fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Sam Lee" } });
     fireEvent.change(within(form).getByLabelText("Mobile"), { target: { value: "07700 900444" } });
     fireEvent.click(within(form).getByRole("radio", { name: "Manual" }));
     fireEvent.click(within(form).getByRole("button", { name: "Add learner" }));
     expect(await screen.findByText("Sam Lee is on your list.")).toBeTruthy();
+    // The box closes; what happened is said at the bottom of the page.
+    expect(screen.queryByRole("dialog", { name: "Add a learner" })).toBeNull();
     expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ name: "Sam Lee", mobile: "07700 900444", transmission: "manual" });
     expect(refresh).toHaveBeenCalled();
   });
@@ -79,7 +89,7 @@ describe("Students", () => {
     vi.stubGlobal("fetch", fetchMock);
     students();
     fireEvent.click(screen.getByRole("button", { name: "Add a learner" }));
-    const form = screen.getByRole("region", { name: "Add a learner" });
+    const form = screen.getByRole("dialog", { name: "Add a learner" });
     fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Sam" } });
     fireEvent.change(within(form).getByLabelText("Mobile"), { target: { value: "020 7946 0000" } });
     fireEvent.click(within(form).getByRole("button", { name: "Add learner" }));
@@ -88,16 +98,18 @@ describe("Students", () => {
   });
 
   it("sells a package to a learner from their row, once confirmed, with a retry key", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetchMock = vi.fn(async () => respond({ learner_package: { id: "lp1" } }, 201));
     vi.stubGlobal("fetch", fetchMock);
     students();
     fireEvent.click(screen.getByRole("button", { name: "Sell Maya Patel a package" }));
-    const form = screen.getByRole("region", { name: "Sell a package" });
+    const form = screen.getByRole("dialog", { name: "Sell a package" });
     expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("Maya Patel");
     expect(within(form).getByText("10 hours, Weekly manual, valid for 12 months")).toBeTruthy();
     fireEvent.click(within(form).getByRole("button", { name: "Record the sale" }));
-    expect(confirm).toHaveBeenCalledWith("Record that Maya Patel paid you for 10 hours (£300.00)? Nothing is charged through Newdryve.");
+    // Nothing is recorded until the question is answered.
+    expect(fetchMock).not.toHaveBeenCalled();
+    const box = await answer("Record this sale?", "Yes, record it");
+    expect(box.textContent).toContain("Maya Patel paid you for 10 hours (£300.00). Nothing is charged through Newdryve.");
     expect(await screen.findByText(/10 hours recorded for Maya Patel/)).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/organisations/api/desk/learner-packages");
@@ -105,10 +117,22 @@ describe("Students", () => {
     expect((init.headers as Record<string, string>)["idempotency-key"]).toMatch(/^sale-/);
   });
 
+  it("records no sale when the question is cancelled", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    students();
+    fireEvent.click(screen.getByRole("button", { name: "Sell Maya Patel a package" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Sell a package" })).getByRole("button", { name: "Record the sale" }));
+    await answer("Record this sale?", "Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Sell a package" })).toBeTruthy();
+  });
+
   it("books a lesson for a learner with their details already in", () => {
     students();
     fireEvent.click(screen.getByRole("button", { name: "Book a lesson for Maya Patel" }));
-    const card = screen.getByRole("region", { name: "A lesson for Maya Patel" });
+    const card = screen.getByRole("dialog", { name: "A lesson for Maya Patel" });
     expect((within(card).getByLabelText("Mobile") as HTMLInputElement).value).toBe("07700 900222");
     expect((within(card).getByLabelText(/Pickup postcode/) as HTMLInputElement).value).toBe("N22 6PE");
     expect(within(card).getByRole("radio", { name: "Automatic" }).getAttribute("aria-checked")).toBe("true");
@@ -129,6 +153,20 @@ describe("Packages for an operator", () => {
     expect(screen.queryByRole("button", { name: /cancel|adjust|correct|edit/i })).toBeNull();
   });
 
+  it("sells a package from there too, when the school is known", async () => {
+    const fetchMock = vi.fn(async () => respond({ learner_package: { id: "lp3" } }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OperatorPackages school={school} packages={packages} sold={sold} learners={[maya]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sell a package" }));
+    const form = screen.getByRole("dialog", { name: "Sell a package" });
+    fireEvent.change(within(form).getByLabelText("Learner"), { target: { value: maya.key } });
+    fireEvent.click(within(form).getByRole("button", { name: "Record the sale" }));
+    await answer("Record this sale?", "Yes, record it");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ learner_name: "Maya Patel", mobile: "07700 900222", package_id: "pkg-10" });
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it("finds a learner's hours by name or the end of their mobile", () => {
     render(<OperatorPackages packages={packages} sold={sold} />);
     fireEvent.change(screen.getByLabelText("Find a learner"), { target: { value: "tom" } });
@@ -146,6 +184,25 @@ describe("the portal for an operator", () => {
     const nav = screen.getAllByRole("navigation", { name: "Portal sections" })[0]!;
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Calendar", "Students", "Packages"]);
     expect(screen.queryByRole("button", { name: /notifications/i })).toBeNull();
+  });
+
+  it("has the operator's own top bar: the three tabs, the page's controls and the account", () => {
+    render(
+      <PortalShell email="jo@school.test" role="operator">
+        <AppBar><button type="button">Today</button></AppBar>
+        <p>page</p>
+      </PortalShell>
+    );
+    // One bar, not the fallback and the page's own.
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    const students = within(screen.getAllByRole("navigation", { name: "Portal sections" })[0]!).getByRole("link", { name: "Students" });
+    expect(students.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Account, jo@school.test" }));
+    const menu = screen.getByRole("menu", { name: "Account" });
+    expect(within(menu).getByText("jo@school.test")).toBeTruthy();
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Link WhatsApp", "Sign out"]);
+    expect(within(menu).getByRole("menuitem", { name: "Sign out" }).closest("form")?.getAttribute("action")).toBe("/organisations/auth/signout");
   });
 
   it("an admin keeps the whole portal, with Students and Calendar in it", () => {

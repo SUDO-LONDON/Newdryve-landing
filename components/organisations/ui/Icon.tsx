@@ -41,6 +41,8 @@ const ICONS = {
   card: [["R", 3, 5.5, 18, 13, 3], ["P", "M3 10h18"], ["P", "M7 15h3"]],
   trending: [["P", "M3.5 17l5.5-5.5 4 4 7.5-8"], ["P", "M15 7.5h5.5V13"]],
   external: [["P", "M6 18L18 6"], ["P", "M9 6h9v9"]],
+  menu: [["P", "M4 7h16"], ["P", "M4 12h16"], ["P", "M4 17h16"]],
+  signout: [["P", "M14 4.5h3.5A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5H14"], ["P", "M10 8l-4 4 4 4"], ["P", "M6 12h9"]],
 } satisfies Record<string, Part[]>;
 
 export type IconName = keyof typeof ICONS;

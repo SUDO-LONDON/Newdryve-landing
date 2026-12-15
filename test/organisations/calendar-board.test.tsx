@@ -4,7 +4,7 @@ import type { SchoolCalendar } from "@/lib/organisations/calendar";
 import type { DeskHold, DeskLearner, DeskSchool } from "@/lib/organisations/desk";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }), usePathname: () => "/organisations/calendar" }));
 const { default: CalendarBoard } = await import("@/components/organisations/CalendarBoard");
 
 const ANNA = "11111111-1111-4111-8111-111111111111";
@@ -83,16 +83,32 @@ afterEach(() => {
   refresh.mockReset();
 });
 
+/** Answers the questions the portal asks in its own box. */
+async function answer(title: string | RegExp, button: string) {
+  const box = await screen.findByRole("alertdialog", { name: title });
+  fireEvent.click(within(box).getByRole("button", { name: button }));
+}
+
 describe("the school's calendar", () => {
-  it("shows a week from Monday with every instructor's lessons, requests, holds and sick days", () => {
+  it("shows a week from Monday under its month, with every instructor's lessons, requests, holds and sick days", () => {
     board();
-    expect(screen.getByRole("heading", { name: "14 to 20 Dec 2026" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("button", { name: /^Priya S\. with Anna Smith, 10:00am to 11:00am, Confirmed$/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Tom B\. with Ben Jones, 11:00am to 12:00pm, Waiting for the instructor$/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Held for Maya Patel with Anna Smith, 3:00pm to 4:00pm, Held/ })).toBeTruthy();
     expect(screen.getByText("Ben off sick")).toBeTruthy();
-    // The time now, on today's column.
+    // Today's number is marked, and the time now is drawn on its column.
+    expect(screen.getByRole("button", { name: "Open Mon 14 Dec" }).getAttribute("aria-current")).toBe("date");
     expect(document.querySelector(".bg-red-ink")).toBeTruthy();
+  });
+
+  it("gives each instructor their own colour: filled when booked, outlined when waiting", () => {
+    board();
+    expect(screen.getByRole("button", { name: /^Priya S\./ }).className).toMatch(/\bbg-cal-1\b/);
+    const waiting = screen.getByRole("button", { name: /^Tom B\./ }).className;
+    expect(waiting).toMatch(/\bborder-cal-2\b/);
+    expect(waiting).not.toMatch(/\bbg-cal-2\b/);
   });
 
   it("hides an instructor's lessons when they are unticked, and shows them again", () => {
@@ -108,27 +124,84 @@ describe("the school's calendar", () => {
   it("a day has a column per instructor, and moves a day at a time", () => {
     board();
     fireEvent.click(screen.getByRole("radio", { name: "Day" }));
-    expect(screen.getByRole("heading", { name: "Wed 16 Dec 2026" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Wednesday 16 December 2026" })).toBeTruthy();
     expect(screen.getAllByText("Anna Smith").length).toBeGreaterThan(1);
     expect(screen.getByRole("button", { name: "Hold 9:00am, Anna Smith, Wed 16 Dec" })).toBeTruthy();
     // Ben's request at 11 leaves him free only at 9 and 10.
     expect(screen.getByRole("button", { name: "Hold 10:30am, Ben Jones, Wed 16 Dec" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Hold 11:00am, Ben Jones, Wed 16 Dec" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Hold 10:00am, Anna Smith, Wed 16 Dec" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next day" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Thursday 17 December 2026" })).toBeTruthy();
   });
 
-  it("shows a lesson's details, view only", () => {
+  it("a month shows each day's lessons, asks for its six weeks, and opens a day from its number", async () => {
+    const empty = (from: string) => ({ ...calendar, from, to: from, instructors: calendar.instructors.map((i) => ({ ...i, days: [] })) });
+    const fetchMock = vi.fn(async (url: string) => {
+      const from = new URL(String(url), "https://portal.test").searchParams.get("from");
+      return respond(from === "2026-12-14" ? calendar : empty(from ?? ""));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    board();
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(screen.getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04",
+    ].map((from) => `/organisations/api/desk/calendar?from=${from}&days=7`));
+    expect(await screen.findByRole("button", { name: /^Priya S\. with Anna Smith, 10:00am to 11:00am, Confirmed$/ })).toBeTruthy();
+    expect(screen.getByText("Ben off sick")).toBeTruthy();
+    // A month has no times to hold; a day's number opens that day.
+    expect(screen.queryByRole("button", { name: /^Hold / })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Wed 16 Dec" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Wednesday 16 December 2026" })).toBeTruthy();
+  });
+
+  it("opens a bigger school on today, a column each, unless the address chose a view", () => {
+    const big: SchoolCalendar = {
+      ...calendar,
+      instructors: ["Anna Smith", "Ben Jones", "Cara Lee", "Dan Wood"].map((name, index) => ({ instructor_id: `${index}0000000-0000-4000-8000-000000000000`, name, days: calendar.instructors[0]!.days })),
+    };
+    const first = board({ initial: big, viewChosen: false });
+    expect(screen.getByRole("radio", { name: "Day" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("heading", { level: 1, name: "Wednesday 16 December 2026" })).toBeTruthy();
+    first.unmount();
+    board({ initial: big, viewChosen: true });
+    expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("takes a desktop calendar's keys, but not while typing", () => {
+    board();
+    fireEvent.keyDown(window, { key: "d" });
+    expect(screen.getByRole("heading", { level: 1, name: "Wednesday 16 December 2026" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "j" });
+    expect(screen.getByRole("heading", { level: 1, name: "Thursday 17 December 2026" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "k" });
+    fireEvent.keyDown(window, { key: "t" });
+    expect(screen.getByRole("heading", { level: 1, name: "Monday 14 December 2026" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "w" });
+    expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
+    // With a pop-up open, a letter is a letter.
+    fireEvent.click(screen.getByRole("button", { name: "Hold 9:00am, Wed 16 Dec" }));
+    const name = within(screen.getByRole("dialog", { name: "New lesson" })).getByLabelText("Name");
+    fireEvent.keyDown(name, { key: "d" });
+    expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("shows a lesson's details beside it, view only", () => {
     board();
     fireEvent.click(screen.getByRole("button", { name: /^Priya S\./ }));
     const panel = screen.getByRole("dialog", { name: "Priya S." });
     expect(within(panel).getByText("Anna Smith")).toBeTruthy();
     expect(within(panel).getByText("Wed 16 Dec, 10:00am to 11:00am")).toBeTruthy();
     expect(within(panel).getByText("N22")).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: /cancel|move|delete/i })).toBeNull();
+    expect(within(panel).getByText("Confirmed")).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: /cancel|move|delete|let go/i })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Priya S." })).toBeNull();
   });
 
-  it("a free time opens the booking panel for it; a known learner fills the form; holding it texts them", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("a free time opens a new lesson for it; typing a known learner's name fills the form; holding it texts them", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).startsWith("/organisations/api/desk/packages")) return respond({ packages: [], balances: [] });
       if (String(url) === "/organisations/api/desk/holds" && init?.method === "POST") {
@@ -141,15 +214,20 @@ describe("the school's calendar", () => {
     vi.stubGlobal("fetch", fetchMock);
     board();
     fireEvent.click(screen.getByRole("button", { name: "Hold 9:00am, Wed 16 Dec" }));
-    const panel = screen.getByRole("dialog", { name: "Hold this time" });
+    const panel = screen.getByRole("dialog", { name: "New lesson" });
+    expect(within(panel).getByText("Wednesday 16 December, 9:00am")).toBeTruthy();
     // Anna and Ben are both free at 9.
     expect(within(panel).getByRole("option", { name: "Anna Smith" })).toBeTruthy();
     expect(within(panel).getByRole("option", { name: "Ben Jones" })).toBeTruthy();
-    fireEvent.change(within(panel).getByLabelText("Learner"), { target: { value: "n:+447700900222" } });
+    fireEvent.change(within(panel).getByLabelText("Name"), { target: { value: "may" } });
+    fireEvent.mouseDown(within(within(panel).getByRole("listbox", { name: "Your learners" })).getByRole("option", { name: /Maya Patel/ }));
     expect((within(panel).getByLabelText("Name") as HTMLInputElement).value).toBe("Maya Patel");
     expect((within(panel).getByLabelText("Mobile") as HTMLInputElement).value).toBe("07700 900222");
     expect((within(panel).getByLabelText(/Pickup postcode/) as HTMLInputElement).value).toBe("N22 6PE");
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
+    // Nothing is sent until the portal's own question is answered.
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    await answer("Hold this time for Maya Patel?", "Hold it");
 
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Held" })).toBeTruthy());
     const post = fetchMock.mock.calls.find(([url, init]) => url === "/organisations/api/desk/holds" && init?.method === "POST")!;
@@ -160,8 +238,25 @@ describe("the school's calendar", () => {
     expect(screen.getByText(/We texted them a link to confirm/)).toBeTruthy();
   });
 
+  it("holds nothing when the question is cancelled", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).startsWith("/organisations/api/desk/packages")) return respond({ packages: [], balances: [] });
+      throw new Error(`unexpected ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    board();
+    fireEvent.click(screen.getByRole("button", { name: "Hold 9:00am, Wed 16 Dec" }));
+    const panel = screen.getByRole("dialog", { name: "New lesson" });
+    fireEvent.change(within(panel).getByLabelText("Name"), { target: { value: "Sam" } });
+    fireEvent.change(within(panel).getByLabelText("Mobile"), { target: { value: "07700 900333" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
+    await answer("Hold this time for Sam?", "Cancel");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "New lesson" })).toBeTruthy();
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith("/organisations/api/desk/packages"))).toBe(true);
+  });
+
   it("says why a time can't be held, in the API's words", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).startsWith("/organisations/api/desk/packages")) return respond({ packages: [], balances: [] });
       if (init?.method === "POST") return respond({ error: "That time is too soon for the caller to confirm. Choose a later one.", code: "hold_too_soon" }, 422);
@@ -169,20 +264,60 @@ describe("the school's calendar", () => {
     }));
     board();
     fireEvent.click(screen.getByRole("button", { name: "Hold 9:00am, Wed 16 Dec" }));
-    const panel = screen.getByRole("dialog", { name: "Hold this time" });
+    const panel = screen.getByRole("dialog", { name: "New lesson" });
     fireEvent.change(within(panel).getByLabelText("Name"), { target: { value: "Sam" } });
     fireEvent.change(within(panel).getByLabelText("Mobile"), { target: { value: "07700 900333" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
+    await answer("Hold this time for Sam?", "Hold it");
     expect(await within(panel).findByText("That time is too soon for the caller to confirm. Choose a later one.")).toBeTruthy();
   });
 
-  it("fetches the next week when moving on, and says when there are no instructors", async () => {
-    const fetchMock = vi.fn(async () => respond({ ...calendar, from: "2026-12-21", to: "2026-12-27", instructors: calendar.instructors.map((i) => ({ ...i, days: [] })) }));
+  it("opens a held time from the side list, and lets it go once confirmed", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url) === `/organisations/api/desk/holds/${hold.id}` && init?.method === "DELETE") return respond({ ok: true });
+      if (String(url).startsWith("/organisations/api/desk/calendar")) return respond(calendar);
+      if (String(url) === "/organisations/api/desk/holds") return respond({ items: [] });
+      throw new Error(`unexpected ${url}`);
+    });
     vi.stubGlobal("fetch", fetchMock);
     board();
+    fireEvent.click(within(screen.getByRole("list", { name: "Held times" })).getByRole("button", { name: /Maya Patel/ }));
+    const panel = screen.getByRole("dialog", { name: "Held for Maya Patel" });
+    expect(within(panel).getByRole("button", { name: "Resend the link" })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Let go" }));
+    await answer("Let go of Maya Patel's time?", "Let go");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`/organisations/api/desk/holds/${hold.id}`, expect.objectContaining({ method: "DELETE" })));
+    expect(await screen.findByText("Maya Patel's time is free again.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Held times" })).toBeNull());
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("Create offers the three jobs, each in its own box", () => {
+    board();
+    fireEvent.click(screen.getAllByRole("button", { name: "Create" })[0]!);
+    const menu = screen.getByRole("menu", { name: "Create" });
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Book a lesson", "Add a learner", "Sell a package"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Add a learner" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    const box = screen.getByRole("dialog", { name: "Add a learner" });
+    expect(within(box).getByLabelText("Name")).toBeTruthy();
+    expect(within(box).getByLabelText("Mobile")).toBeTruthy();
+  });
+
+  it("fetches the next week when moving on, titles a week that runs over two months, and says when there are no instructors", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const from = new URL(String(url), "https://portal.test").searchParams.get("from")!;
+      return respond({ ...calendar, from, to: from, instructors: calendar.instructors.map((i) => ({ ...i, days: [] })) });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const first = board();
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/organisations/api/desk/calendar?from=2026-12-21&days=7", undefined));
-    expect(screen.getByRole("heading", { name: "21 to 27 Dec 2026" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Dec 2026 to Jan 2027" })).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/organisations/api/desk/calendar?from=2026-12-28&days=7", undefined));
+    first.unmount();
 
     board({ initial: { ...calendar, instructors: [] } });
     expect(screen.getByText("No instructors yet")).toBeTruthy();

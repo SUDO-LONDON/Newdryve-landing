@@ -7,6 +7,11 @@ import { describe, expect, it } from "vitest";
  * colours only from the portal's tokens (app/organisations/portal.css), the
  * app's two fonts, sentence case, flat cards with hairlines, and hot pink only
  * for the wordmark's y and an unread dot. Comments are left out of the check.
+ *
+ * Three things differ from the app, by the owner's decision of 15 Dec 2026 so
+ * the calendar reads as a desktop calendar: a soft lift under pop-ups and the
+ * Create button (two tokens, nowhere else), one strong colour per instructor
+ * (eight tokens, on the calendar only), and 8px corners on a lesson.
  */
 
 const ROOT = join(__dirname, "..", "..");
@@ -35,7 +40,8 @@ const RULES: Array<{ name: string; pattern: RegExp }> = [
   { name: "a colour literal (use a token)", pattern: /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/ },
   { name: "an old font", pattern: /font-display|font-serif|Fraunces|DM_Sans|DM Sans/ },
   { name: "an uppercase or tracked label", pattern: /\buppercase\b|tracking-(wide|wider|widest)\b|tracking-\[(?!-)/ },
-  { name: "a shadow, gradient, blur or glass", pattern: /\bshadow(-[a-z0-9[]|\b)|bg-gradient|bg-linear|bg-radial|\bblur\b|blur-|backdrop-/ },
+  // shadow-pop and shadow-raise are the two lifts the owner allowed; where they may be used is checked below.
+  { name: "a shadow, gradient, blur or glass", pattern: /\bshadow(?!-(?:pop|raise)\b)(-[a-z0-9[]|\b)|bg-gradient|bg-linear|bg-radial|\bblur\b|blur-|backdrop-/ },
   {
     name: "an old portal colour",
     pattern: /racing-green|deep-rose|blush-|\b(bg|text|border)-canvas\b|ink-secondary|ink-muted|\b(text|bg)-ink\b|(border|divide)-border\b|\b(bg|text)-(white|black)\b/,
@@ -70,6 +76,23 @@ describe("school portal design rules", () => {
     expect(hot).toEqual(["components/organisations/NotificationBell.tsx", "components/organisations/ui/index.tsx"]);
     const bell = SOURCES.find(({ file }) => file.endsWith("NotificationBell.tsx"))!.code;
     expect(bell.match(/\b(bg|text|border)-hot\b/g)).toEqual(["bg-hot"]);
+  });
+
+  const using = (pattern: RegExp) => SOURCES.filter(({ code }) => pattern.test(code)).map(({ file }) => file).sort();
+
+  it("keeps the two lifts to pop-ups and the Create button", () => {
+    expect(using(/\bshadow-(pop|raise)\b/)).toEqual([
+      "components/organisations/BookingForm.tsx",
+      "components/organisations/CalendarBoard.tsx",
+      "components/organisations/ui/Overlay.tsx",
+    ]);
+    // The raised lift is the Create button's alone.
+    expect(using(/\bshadow-raise\b/)).toEqual(["components/organisations/CalendarBoard.tsx"]);
+  });
+
+  it("keeps a lesson's 8px corners and the instructor colours to the calendar", () => {
+    expect(using(/\brounded-event\b/)).toEqual(["components/organisations/CalendarBoard.tsx"]);
+    expect(using(/\b(bg|text|border)-cal-\d\b|\bon-cal\b/)).toEqual(["components/organisations/CalendarBoard.tsx"]);
   });
 
   it("loads only the app's fonts for the portal", () => {
@@ -109,5 +132,22 @@ describe("school portal design rules", () => {
     expect(css).toMatch(/--nd-paper: #FBFAF6;/);
     expect(css).toMatch(/--nd-card: #FFFFFF;/);
     expect(css).not.toMatch(/box-shadow|gradient|backdrop-filter/);
+    // The 15 Dec 2026 allowances, and no more of them.
+    expect(css.match(/--nd-lift-[a-z]+(?=:)/g)).toEqual(["--nd-lift-pop", "--nd-lift-raise"]);
+    expect(css.match(/--nd-cal-\d+(?=:)/g)).toHaveLength(8);
+  });
+
+  it("gives every instructor colour enough contrast for white text (4.5:1)", () => {
+    const css = readFileSync(join(ROOT, "app/organisations/portal.css"), "utf8");
+    const luminance = (hex: string) => {
+      const [r, g, b] = [0, 2, 4].map((at) => {
+        const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const colours = [...css.matchAll(/--nd-cal-\d+: #([0-9A-Fa-f]{6});/g)].map((match) => match[1]!);
+    expect(colours).toHaveLength(8);
+    for (const hex of colours) expect(1.05 / (luminance(hex) + 0.05), `#${hex} with white`).toBeGreaterThanOrEqual(4.5);
   });
 });
