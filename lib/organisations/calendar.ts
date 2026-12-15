@@ -19,6 +19,10 @@ export interface CalendarItem {
   status?: string | null;
   pickup_label?: string | null;
   held_by_school?: boolean;
+  /** Busy time from the instructor's Google Calendar, with the event's place and notes (Newdryve ADR-113). */
+  source?: "google_calendar";
+  location?: string | null;
+  notes?: string | null;
   /** A time held at the desk: when the caller's link runs out. */
   expires_at?: string;
 }
@@ -352,6 +356,7 @@ export function itemStatusLabel(item: CalendarItem): string {
   if (item.kind === "hold") return "Held, waiting for the caller to confirm";
   if (item.kind === "request") return item.held_by_school ? "Waiting for the school" : "Waiting for the instructor";
   if (item.kind === "private") return "The instructor's own lesson";
+  if (item.source === "google_calendar") return "From Google Calendar";
   if (item.kind === "block" || item.kind === "event" || item.kind === "routine") return "Busy";
   switch (item.status) {
     case "confirmed":

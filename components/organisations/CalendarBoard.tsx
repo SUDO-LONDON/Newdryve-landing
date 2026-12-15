@@ -801,7 +801,7 @@ function Column({
         const over = Date.parse(owned.ends_at) < now;
         return (
           <button
-            key={`${owned.kind}:${owned.id ?? owned.starts_at}:${owned.owner}`}
+            key={`${owned.kind}:${owned.id ?? `${owned.starts_at}:${owned.ends_at}:${owned.title}`}:${owned.owner}`}
             type="button"
             onClick={(e) => onItem(owned, e.currentTarget)}
             title={`${owned.title}${who ? `, ${who}` : ""}`}
@@ -996,6 +996,8 @@ function ItemCard({
         </div>
         <Detail icon="user">{instructor || "Instructor"}</Detail>
         {item.pickup_label ? <Detail icon="pin">{item.pickup_label}</Detail> : null}
+        {item.location ? <Detail icon="pin"><span className="break-words">{item.location}</span></Detail> : null}
+        {item.notes ? <Detail icon="doc"><span className="whitespace-pre-line break-words">{item.notes}</span></Detail> : null}
         <Detail icon="info">{itemStatusLabel(item)}</Detail>
         {item.kind === "hold" && item.expires_at ? (
           <Detail icon="clock">Held until {time(item.expires_at)}, {shortDate(item.expires_at)}</Detail>
@@ -1011,7 +1013,11 @@ function ItemCard({
             </Pill>
           </div>
         ) : item.kind !== "hold" ? (
-          <p className="text-[13px] leading-[18px] text-fg2">Lessons are changed by the instructor or the learner in the Newdryve app.</p>
+          <p className="text-[13px] leading-[18px] text-fg2">
+            {item.source === "google_calendar"
+              ? "This is changed in the instructor's Google Calendar."
+              : "Lessons are changed by the instructor or the learner in the Newdryve app."}
+          </p>
         ) : null}
       </div>
       {confirmBox}
