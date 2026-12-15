@@ -92,6 +92,18 @@ describe("PackagesPanel", () => {
     expect(screen.getByText(/12 hours · manual/)).toBeTruthy();
   });
 
+  it("shows a package's postcodes in its box, and saves a change to them", async () => {
+    const calls = stubFetch(() => ({ status: 200, body: { package: pkg({ postcode_areas: "NR8 to NR29" }) } }));
+    render(<PackagesPanel organisationId={ORG} packages={[pkg({ postcode_areas: "NR1 to NR7, NR13" })]} />);
+    expect(screen.getByText("Postcodes")).toBeTruthy();
+    expect(screen.getByText("NR1 to NR7, NR13")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change 10 hours intro daytime" }));
+    fireEvent.change(field(/Postcodes/), { target: { value: "NR8 to NR29" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.getByText("NR8 to NR29")).toBeTruthy());
+    expect(calls.map((c) => c.body)).toEqual([{ organisation_id: ORG, postcode_areas: "NR8 to NR29" }]);
+  });
+
   it("takes a package off sale and puts it back", async () => {
     const calls = stubFetch((call) => ({ status: 200, body: { package: pkg({ is_active: call.body?.is_active === true }) } }));
     render(<PackagesPanel organisationId={ORG} packages={[pkg()]} />);
