@@ -8,6 +8,11 @@
  *   DELETE /v1/organisations/me/operators/:id             remove them
  */
 
+import { SITE_URL } from "@/lib/env";
+
+/** The questions and answers on the school desk on WhatsApp, in the public FAQ (newdryve.com/faq). */
+export const WHATSAPP_FAQ_URL = `${SITE_URL}/faq#schools-whatsapp-desk`;
+
 export interface Operator {
   id: string;
   organisation_id: string;

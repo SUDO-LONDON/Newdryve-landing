@@ -1081,7 +1081,7 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'Can our office staff use the app?',
-          a: 'Admin logins are for the portal only; the app tells admins to use the portal. Where WhatsApp is switched on for your school, office staff can take phone bookings from WhatsApp.',
+          a: 'Admin logins are for the portal only; the app tells admins to use the portal. Where WhatsApp is switched on for your school, office staff can run the desk from WhatsApp: see The school desk on WhatsApp below.',
         },
         {
           q: 'How do we change our logo, colours or description?',
@@ -1128,6 +1128,60 @@ const SCHOOLS: Draft = {
         {
           q: 'How do we remove an instructor or pause their seat?',
           a: 'From the portal. Removing an instructor ends your access to their data straight away, and they cannot use your code again until they are invited back: email hello@newdryve.com to arrange it. Pausing a seat lasts one calendar month and ends by itself.',
+        },
+      ],
+    },
+    {
+      id: 'whatsapp-desk',
+      title: 'The school desk on WhatsApp',
+      items: [
+        {
+          q: 'What is the school desk on WhatsApp?',
+          a: 'An assistant that lets your office staff run the desk from WhatsApp, as they would in the school portal: book a caller into the earliest free time, see who is waiting to confirm, see each instructor’s day and who is out now, find or add a learner, sell a package and check learners’ hours. Newdryve switches it on school by school.',
+        },
+        {
+          q: 'Who can use the school desk on WhatsApp?',
+          a: 'Operators: the people who answer your phone, added by your school admin on the Operators page of the school portal. Each operator links their own phone, and only ever sees your school. Admin logins use the portal rather than WhatsApp.',
+        },
+        {
+          q: 'How does an operator link their WhatsApp?',
+          a: 'Your admin adds them on the Operators page and gets a link to send them, or makes a New link for them later; it works once and lasts 7 days. An operator with a web password can also sign in at newdryve.com/organisations and choose Link WhatsApp in their account menu. Open the link (or scan the QR code) on the phone they will use for the school and send the message WhatsApp fills in. Then message MENU to start.',
+        },
+        {
+          q: 'How do we book a caller from WhatsApp?',
+          a: 'Choose New caller and answer a few questions: their name, mobile, pickup postcode and what they have paid for. You get the earliest free times among your instructors, or type a day, like Friday or 18 Dec, to look from then. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
+        },
+        {
+          q: 'Does the assistant change anything without asking?',
+          a: 'No. Holding a time, letting one go and recording a package sale each ask Yes first, and a Yes counts only within 15 minutes. Adding a learner saves them when you answer the last question and sends them nothing. Sending a caller their link again is one tap.',
+        },
+        {
+          q: 'Can operators sell packages from WhatsApp?',
+          a: 'Yes. Choose Sell a package, pick the learner and the package, and the assistant shows its hours and price before asking Yes. Your school takes the payment itself; nothing is charged through Newdryve. The hours are used the next time the learner is booked. Voiding a package or correcting hours stays with admins in the portal.',
+        },
+        {
+          q: 'What can operators see on WhatsApp?',
+          a: 'Each instructor’s day, from 30 days back to 60 ahead, with Google Calendar time shown as busy; who is out now; every hold waiting to confirm at your school and who made it; your learners, their lessons and hours left; and the packages you sell. They never see your takings, invoices, reports or instructors’ notes.',
+        },
+        {
+          q: 'Can operators see every hold, or only their own?',
+          a: 'Every hold at your school. A colleague’s shows who held it, and any operator can send the caller their link again or let the time go.',
+        },
+        {
+          q: 'What happens on WhatsApp when an instructor is off sick?',
+          a: 'The operator who held one of that day’s times is told it was let go, and every linked operator gets the lessons the school lost with the colleagues free to cover each one. Nothing is rebooked automatically: you book cover as you would for any caller.',
+        },
+        {
+          q: 'Can we type instead of tapping buttons?',
+          a: 'Yes. Type MENU for the menu, or words like new caller, add a learner, sell a package, packages, hours, diary, out now or find. Where buttons do not show, the options are numbered: reply with the number.',
+        },
+        {
+          q: 'What happens to learners’ details on WhatsApp?',
+          a: 'Messages show a learner’s name and only the last 3 digits of their mobile; the whole number stays with Newdryve. Meta, which runs WhatsApp, and Anthropic, which runs the assistant, process the messages, and we keep them for 90 days.',
+        },
+        {
+          q: 'How do we stop an operator using WhatsApp?',
+          a: 'Remove them on the Operators page: WhatsApp stops answering them as your school straight away, and any link they have not used stops working. An operator can also send STOP from their phone to unlink it.',
         },
       ],
     },

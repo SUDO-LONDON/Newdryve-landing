@@ -201,8 +201,9 @@ describe("the portal for an operator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account, jo@school.test" }));
     const menu = screen.getByRole("menu", { name: "Account" });
     expect(within(menu).getByText("jo@school.test")).toBeTruthy();
-    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Link WhatsApp", "Sign out"]);
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Link WhatsApp", "WhatsApp questions", "Sign out"]);
     expect(within(menu).getByRole("menuitem", { name: "Sign out" }).closest("form")?.getAttribute("action")).toBe("/organisations/auth/signout");
+    expect(within(menu).getByRole("menuitem", { name: "WhatsApp questions" }).getAttribute("href")).toBe("https://newdryve.com/faq#schools-whatsapp-desk");
   });
 
   it("an admin keeps the whole portal, with Students and Calendar in it", () => {

@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { OPERATOR_NAV, isActive, usePortal } from "@/components/organisations/PortalShell";
 import { Icon, Menu, MenuItem, Wordmark } from "@/components/organisations/ui";
 import WhatsAppLink from "@/components/organisations/WhatsAppLink";
+import { WHATSAPP_FAQ_URL } from "@/lib/organisations/operators";
 import { OPERATOR_HOME } from "@/lib/organisations/role";
 
 /**
@@ -69,6 +70,9 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
             ) : null}
             <MenuItem icon="message" onClick={() => { setAccount(false); setWhatsapp(true); }}>
               Link WhatsApp
+            </MenuItem>
+            <MenuItem icon="info" href={WHATSAPP_FAQ_URL} onClick={() => setAccount(false)}>
+              WhatsApp questions
             </MenuItem>
             {schoolChosen ? (
               <MenuItem icon="building" href={`/organisations/choose?next=${encodeURIComponent(pathname)}`} onClick={() => setAccount(false)}>

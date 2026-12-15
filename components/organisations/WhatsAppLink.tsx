@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Dialog, Icon, Notice, Pill, PillLink } from "@/components/organisations/ui";
 import { call, errorMessage } from "@/lib/organisations/call";
 import { longDate } from "@/lib/organisations/format";
-import type { OperatorWhatsAppLink } from "@/lib/organisations/operators";
+import { WHATSAPP_FAQ_URL, type OperatorWhatsAppLink } from "@/lib/organisations/operators";
 
 /** Whether this login's WhatsApp is linked, as GET /v1/school-desk/whatsapp answers. */
 export interface WhatsAppStatus {
@@ -115,6 +115,11 @@ export default function WhatsAppLink({ onClose }: { onClose: () => void }) {
               {status.number_e164 ? ` Message ${status.number_e164} and type MENU.` : ""}
             </Notice>
           ) : null}
+          <p className="mt-4 text-sm text-fg2">
+            <a href={WHATSAPP_FAQ_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-fg1 underline underline-offset-4">
+              Questions about WhatsApp
+            </a>
+          </p>
           {error ? <Notice tone="red" icon="alert" className="mt-4">{error}</Notice> : null}
           <div className="mt-5 flex justify-end">
             <Pill small variant={status.linked ? "secondary" : "primary"} busy={busy} disabled={busy} onClick={make}>
