@@ -90,6 +90,34 @@ async function answer(title: string | RegExp, button: string) {
 }
 
 describe("the school's calendar", () => {
+  it("says what a Google Calendar event is, with its place and notes", () => {
+    const google = { kind: "block" as const, id: null, source: "google_calendar" as const, starts_at: "2026-12-16T13:00:00.000Z", ends_at: "2026-12-16T14:00:00.000Z" };
+    const [anna, ben] = calendar.instructors;
+    board({
+      initial: {
+        ...calendar,
+        instructors: [{
+          ...anna!,
+          days: anna!.days.map((d) => d.date === "2026-12-16" ? {
+            ...d,
+            items: [
+              ...d.items,
+              { ...google, title: "Dentist", location: "1 High St, Leeds", notes: "Bring the form\nBack by 2" },
+              { ...google, title: "Busy in Google Calendar", location: null, notes: null },
+            ],
+          } : d),
+        }, ben!],
+      },
+    });
+    expect(screen.getByRole("button", { name: /^Busy in Google Calendar with Anna Smith/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dentist with Anna Smith, 1:00pm to 2:00pm, From Google Calendar" }));
+    const panel = screen.getByRole("dialog", { name: "Dentist" });
+    expect(within(panel).getByText("1 High St, Leeds")).toBeTruthy();
+    expect(within(panel).getByText(/Bring the form\s+Back by 2/)).toBeTruthy();
+    expect(within(panel).getByText("This is changed in the instructor's Google Calendar.")).toBeTruthy();
+    expect(within(panel).queryByText(/Lessons are changed by/)).toBeNull();
+  });
+
   it("shows a week from Monday under its month, with every instructor's lessons, requests, holds and sick days", () => {
     board();
     expect(screen.getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
