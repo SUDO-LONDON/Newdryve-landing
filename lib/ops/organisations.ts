@@ -260,7 +260,8 @@ export async function regenerateOrganisationCode(
 
 /**
  * Create a school admin login, or add this school to an existing one
- * (`existing_login: true`). A blank password is left out of the request: the
+ * (`existing_login: true`): another school's admin, or an instructor of this
+ * school, who keeps teaching with the same login (Newdryve ADR-111). A blank password is left out of the request: the
  * API wants none for an existing login and answers 422 `password_required`
  * when the email is new.
  */

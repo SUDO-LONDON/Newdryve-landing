@@ -54,6 +54,9 @@ function adminErrorMessage(code: string | null, message: string): string {
   if (code === "email_in_use") {
     return "That email already has a Newdryve account that is not a school admin login. Use a different email.";
   }
+  if (code === "instructor_not_in_school") {
+    return "That email belongs to an instructor who isn't in this school. Add them to the school first, then make them an admin.";
+  }
   return message;
 }
 
@@ -271,7 +274,7 @@ export default function OrganisationDetailClient({
       }
       setSuccess(
         body.existing_login
-          ? `${adminForm.email.trim()} already had a school admin login, so ${organisation.name} was added to it. They sign in with their current password.`
+          ? `${adminForm.email.trim()} already had a login, so it can now run ${organisation.name} too. They sign in with their current password.`
           : "Organisation admin login created."
       );
       setAdminForm({ email: "", password: "", display_name: "" });
@@ -889,8 +892,8 @@ export default function OrganisationDetailClient({
         <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
           Create an email/password login for this organisation. They will sign in at
           newdryve.com/organisations and only see their own linked instructors. For someone who
-          already runs another school, leave the password blank: this school is added to their
-          existing login.
+          already runs another school, or who teaches for this one, leave the password blank: this
+          school is added to their existing login, and an instructor keeps teaching with it.
         </p>
         <form onSubmit={createAdmin} className="mt-4 grid gap-4 md:grid-cols-3">
           <label className="text-sm font-medium text-ink">

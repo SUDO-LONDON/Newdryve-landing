@@ -47,7 +47,7 @@ describe("ops organisation admin login", () => {
     fireEvent.change(form.email, { target: { value: "ana@other-school.test" } });
     fireEvent.click(form.submit);
 
-    await waitFor(() => expect(screen.getByText(/already had a school admin login/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/already had a login, so it can now run .* too\. They sign in with their current password\./)).toBeTruthy());
     expect(calls[0]).toEqual({
       url: "/ops/api/organisations/11111111-2222-4333-8444-555555555555/admins",
       method: "POST",
@@ -67,6 +67,19 @@ describe("ops organisation admin login", () => {
     fireEvent.change(form.email, { target: { value: "new@acme.test" } });
     fireEvent.click(form.submit);
     await waitFor(() => expect(screen.getByText("That email has no login yet. Set a temporary password to create one.")).toBeTruthy());
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says to add an instructor to the school first when they aren't in it", async () => {
+    stubFetch(() => ({
+      status: 409,
+      body: { error: "That email is an instructor who is not in this school. Add them to the school first.", code: "instructor_not_in_school" },
+    }));
+    render(<OrganisationDetailClient organisation={opsOrganisation()} />);
+    const form = adminForm();
+    fireEvent.change(form.email, { target: { value: "teacher@elsewhere.test" } });
+    fireEvent.click(form.submit);
+    await waitFor(() => expect(screen.getByText("That email belongs to an instructor who isn't in this school. Add them to the school first, then make them an admin.")).toBeTruthy());
     expect(refresh).not.toHaveBeenCalled();
   });
 
