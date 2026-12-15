@@ -45,6 +45,8 @@ export interface SchoolPackage {
   /** What the school charges: its own record. Newdryve never charges it and learners never see it. */
   price_pence: number | null;
   valid_months: number;
+  /** Where it is sold, in the school's words ("NR1 to NR7, NR13"). Absent before the 15 Dec API release. */
+  postcode_areas?: string | null;
   is_active: boolean;
   sort_order: number;
 }
@@ -98,6 +100,8 @@ export interface PackageInput {
   lesson_times: LessonTime[];
   price_pence: number | null;
   valid_months: number;
+  /** Left out when none is typed, so an API without the field still takes the package. */
+  postcode_areas?: string | null;
 }
 
 /** The form's values as typed. */
@@ -109,14 +113,16 @@ export interface PackageDraft {
   lesson_times: LessonTime[];
   price: string;
   valid_months: string;
+  postcode_areas: string;
 }
 
 export const PACKAGE_NAME_MAX = 60;
+export const PACKAGE_AREAS_MAX = 60;
 export const PACKAGE_MAX_HOURS = 1000;
 export const PACKAGE_MAX_MONTHS = 60;
 
 export function emptyPackageDraft(): PackageDraft {
-  return { category: "weekly_manual", name: "", hours: "", transmission: "", lesson_times: [], price: "", valid_months: "12" };
+  return { category: "weekly_manual", name: "", hours: "", transmission: "", lesson_times: [], price: "", valid_months: "12", postcode_areas: "" };
 }
 
 /** "10", "4.5", "1.25": hours as a school types them. */
@@ -156,6 +162,7 @@ export function draftFromPackage(p: SchoolPackage): PackageDraft {
     lesson_times: [...p.lesson_times],
     price: p.price_pence === null ? "" : pounds(p.price_pence),
     valid_months: String(p.valid_months),
+    postcode_areas: p.postcode_areas ?? "",
   };
 }
 
@@ -183,6 +190,8 @@ export function packageInputFromDraft(draft: PackageDraft): PackageCheck {
   if (!Number.isInteger(months) || months < 1 || months > PACKAGE_MAX_MONTHS) {
     return { ok: false, error: `Say how many months the hours last, from 1 to ${PACKAGE_MAX_MONTHS}.` };
   }
+  const areas = draft.postcode_areas.trim();
+  if (areas.length > PACKAGE_AREAS_MAX) return { ok: false, error: `Keep the postcodes to ${PACKAGE_AREAS_MAX} characters, for example NR1 to NR7, NR13.` };
   return {
     ok: true,
     input: {
@@ -194,6 +203,7 @@ export function packageInputFromDraft(draft: PackageDraft): PackageCheck {
       lesson_times: LESSON_TIMES.map((t) => t.value).filter((t) => draft.lesson_times.includes(t)),
       price_pence: price,
       valid_months: months,
+      ...(areas ? { postcode_areas: areas } : {}),
     },
   };
 }
@@ -208,6 +218,7 @@ export function packagePatch(current: SchoolPackage, input: PackageInput): Parti
   if (input.lesson_times.join(",") !== current.lesson_times.join(",")) patch.lesson_times = input.lesson_times;
   if (input.price_pence !== current.price_pence) patch.price_pence = input.price_pence;
   if (input.valid_months !== current.valid_months) patch.valid_months = input.valid_months;
+  if ((input.postcode_areas ?? null) !== (current.postcode_areas ?? null)) patch.postcode_areas = input.postcode_areas ?? null;
   return patch;
 }
 

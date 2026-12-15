@@ -75,6 +75,19 @@ describe("a package from the form", () => {
     expect(error({ valid_months: "1.5" })).toMatch(/how many months/);
   });
 
+  it("keeps the postcodes as typed, sends none when empty, and clears them with null", () => {
+    const typed = packageInputFromDraft(draft({ postcode_areas: " NR1 to NR7, NR13 " }));
+    expect(typed.ok && typed.input.postcode_areas).toBe("NR1 to NR7, NR13");
+    const none = packageInputFromDraft(draft());
+    expect(none.ok && "postcode_areas" in none.input).toBe(false);
+    expect(packageInputFromDraft(draft({ postcode_areas: "x".repeat(61) })).ok).toBe(false);
+    const saved = pkg({ postcode_areas: "NR1 to NR7, NR13" });
+    const same = packageInputFromDraft(draftFromPackage(saved));
+    expect(same.ok && packagePatch(saved, same.input)).toEqual({});
+    const cleared = packageInputFromDraft({ ...draftFromPackage(saved), postcode_areas: "" });
+    expect(cleared.ok && packagePatch(saved, cleared.input)).toEqual({ postcode_areas: null });
+  });
+
   it("round-trips a saved package, and patches only what changed", () => {
     const saved = pkg();
     const same = packageInputFromDraft(draftFromPackage(saved));

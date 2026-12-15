@@ -4,6 +4,7 @@ import { useState } from "react";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
   LESSON_TIMES,
+  PACKAGE_AREAS_MAX,
   PACKAGE_CATEGORIES,
   PACKAGE_MAX_MONTHS,
   PACKAGE_NAME_MAX,
@@ -20,6 +21,7 @@ import {
   type Transmission,
 } from "@/lib/organisations/packages";
 import { hourly } from "@/lib/organisations/promotions";
+import PackageAreas from "@/components/organisations/PackageAreas";
 import { Card, CardHeader, Checkbox, Field, Notice, Pill, Select, StatusPill } from "@/components/organisations/ui";
 
 export interface PackagesPanelProps {
@@ -205,6 +207,16 @@ export default function PackagesPanel({ organisationId, packages }: PackagesPane
             value={draft.valid_months}
             onChange={(e) => setDraft((d) => ({ ...d, valid_months: e.target.value }))}
           />
+          <div className="sm:col-span-2">
+            <Field
+              label="Postcodes (optional)"
+              value={draft.postcode_areas}
+              maxLength={PACKAGE_AREAS_MAX}
+              placeholder="NR1 to NR7, NR13"
+              onChange={(e) => setDraft((d) => ({ ...d, postcode_areas: e.target.value }))}
+              help="Where you sell it, so your office picks the right one. Newdryve does not check a learner's postcode against it."
+            />
+          </div>
           <div className="flex flex-wrap gap-3 sm:col-span-2">
             <Pill type="submit" disabled={busy !== null} busy={busy === "save"}>
               {busy === "save" ? "Saving…" : editingExisting ? "Save changes" : "Add package"}
@@ -235,6 +247,7 @@ export default function PackagesPanel({ organisationId, packages }: PackagesPane
                         {describePackage(pkg)}
                         {pkg.price_pence === null ? "" : ` · ${hourly(pkg.price_pence)}`}
                       </p>
+                      <PackageAreas areas={pkg.postcode_areas} />
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Pill variant="secondary" small onClick={() => open(pkg)} disabled={busy !== null} aria-label={`Change ${pkg.name}`}>
