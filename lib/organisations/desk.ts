@@ -64,6 +64,8 @@ export interface DeskPackage {
   lesson_times_label?: string | null;
   price_pence?: number | null;
   valid_months?: number;
+  /** Where it is sold, in the school's words. */
+  postcode_areas?: string | null;
 }
 
 export interface DeskBalance {

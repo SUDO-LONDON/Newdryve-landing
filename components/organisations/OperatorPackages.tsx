@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AppBar, { PageBody, SearchBox } from "@/components/organisations/AppBar";
 import DeskDialogs, { type DeskJob } from "@/components/organisations/DeskDialogs";
+import PackageAreas from "@/components/organisations/PackageAreas";
 import { EmptyCopy, Pill, StatusPill, Toast } from "@/components/organisations/ui";
 import { initials } from "@/lib/organisations/calendar";
 import type { DeskLearner, DeskPackage, DeskSchool, SoldHours } from "@/lib/organisations/desk";
@@ -67,12 +68,13 @@ export default function OperatorPackages({
               {packages.map((p) => (
                 <li key={p.id} className="rounded-tile border border-line bg-card p-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 truncate text-base font-semibold">{p.name}</p>
+                    <p className="min-w-0 text-base font-semibold">{p.name}</p>
                     {p.price_pence != null ? <p className="shrink-0 font-heading text-xl leading-none tracking-[-0.02em]">{gbp(p.price_pence)}</p> : null}
                   </div>
                   <p className="mt-1.5 text-sm text-fg2">
                     {[p.hours_label, p.category_label, p.lesson_times_label, p.valid_months ? `valid for ${p.valid_months} months` : null].filter(Boolean).join(", ")}
                   </p>
+                  <PackageAreas areas={p.postcode_areas} />
                 </li>
               ))}
             </ul>

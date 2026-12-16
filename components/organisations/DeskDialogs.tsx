@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { HoldFlow, type CallerPrefill } from "@/components/organisations/DeskBoard";
+import PackageAreas from "@/components/organisations/PackageAreas";
 import { Dialog, EmptyCopy, Field, Notice, Pill, Segmented, Select, useConfirm } from "@/components/organisations/ui";
 import { call, errorMessage, retryKey } from "@/lib/organisations/call";
 import { nationalMobile, ukMobile, type DeskLearner, type DeskLearnerAdded, type DeskPackage, type DeskSchool } from "@/lib/organisations/desk";
@@ -209,7 +210,7 @@ function SellPackage({
           </div>
           <Select label="Package" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
             {packages.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}{p.hours_label && p.hours_label !== p.name ? `, ${p.hours_label}` : ""}{p.price_pence != null ? `, ${gbp(p.price_pence)}` : ""}</option>
+              <option key={p.id} value={p.id}>{p.name}{p.hours_label && p.hours_label !== p.name ? `, ${p.hours_label}` : ""}{p.price_pence != null ? `, ${gbp(p.price_pence)}` : ""}{p.postcode_areas ? `, ${p.postcode_areas}` : ""}</option>
             ))}
           </Select>
           {chosen ? (
@@ -217,6 +218,7 @@ function SellPackage({
               {[chosen.hours_label, chosen.category_label, chosen.lesson_times_label, chosen.valid_months ? `valid for ${chosen.valid_months} months` : null].filter(Boolean).join(", ")}
             </p>
           ) : null}
+          {chosen ? <PackageAreas areas={chosen.postcode_areas} /> : null}
           {error ? <Notice tone="red" icon="alert">{error}</Notice> : null}
           <div className="flex justify-end pt-1">
             <Pill type="submit" small busy={busy} disabled={busy || !name.trim() || !mobile.trim() || !chosen}>{busy ? "Recording…" : "Record the sale"}</Pill>

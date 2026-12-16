@@ -313,7 +313,7 @@ function Times({
               <option key={b.id} value={`hours:${b.id}`}>Their hours: {b.name}{b.hours_left_label ? `, ${b.hours_left_label} left` : ""}</option>
             ))}
             {paying.packages.map((p) => (
-              <option key={p.id} value={`package:${p.id}`}>Paid you for: {p.name}{p.hours_label && p.hours_label !== p.name ? `, ${p.hours_label}` : ""}</option>
+              <option key={p.id} value={`package:${p.id}`}>Paid you for: {p.name}{p.hours_label && p.hours_label !== p.name ? `, ${p.hours_label}` : ""}{p.postcode_areas ? `, ${p.postcode_areas}` : ""}</option>
             ))}
           </Select>
         </div>

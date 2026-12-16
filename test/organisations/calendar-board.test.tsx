@@ -90,6 +90,34 @@ async function answer(title: string | RegExp, button: string) {
 }
 
 describe("the school's calendar", () => {
+  it("says what a Google Calendar event is, with its place and notes", () => {
+    const google = { kind: "block" as const, id: null, source: "google_calendar" as const, starts_at: "2026-12-16T13:00:00.000Z", ends_at: "2026-12-16T14:00:00.000Z" };
+    const [anna, ben] = calendar.instructors;
+    board({
+      initial: {
+        ...calendar,
+        instructors: [{
+          ...anna!,
+          days: anna!.days.map((d) => d.date === "2026-12-16" ? {
+            ...d,
+            items: [
+              ...d.items,
+              { ...google, title: "Dentist", location: "1 High St, Leeds", notes: "Bring the form\nBack by 2" },
+              { ...google, title: "Busy in Google Calendar", location: null, notes: null },
+            ],
+          } : d),
+        }, ben!],
+      },
+    });
+    expect(screen.getByRole("button", { name: /^Busy in Google Calendar with Anna Smith/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dentist with Anna Smith, 1:00pm to 2:00pm, From Google Calendar" }));
+    const panel = screen.getByRole("dialog", { name: "Dentist" });
+    expect(within(panel).getByText("1 High St, Leeds")).toBeTruthy();
+    expect(within(panel).getByText(/Bring the form\s+Back by 2/)).toBeTruthy();
+    expect(within(panel).getByText("This is changed in the instructor's Google Calendar.")).toBeTruthy();
+    expect(within(panel).queryByText(/Lessons are changed by/)).toBeNull();
+  });
+
   it("shows a week from Monday under its month, with every instructor's lessons, requests, holds and sick days", () => {
     board();
     expect(screen.getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
@@ -277,6 +305,76 @@ describe("the school's calendar", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Hold this time" }));
     await answer("Hold this time for Sam?", "Hold it");
     expect(await within(panel).findByText("That time is too soon for the caller to confirm. Choose a later one.")).toBeTruthy();
+  });
+
+  describe("a Google event the office marks Cancelled or Rescheduled (Newdryve ADR-120)", () => {
+    const BLOCK = "44444444-4444-4444-8444-444444444444";
+    function withGoogleLesson() {
+      const [anna, ben] = calendar.instructors;
+      const item = { kind: "block" as const, id: BLOCK, source: "google_calendar" as const, title: "Lesson Priya", starts_at: "2026-12-16T13:00:00.000Z", ends_at: "2026-12-16T14:00:00.000Z", location: null, notes: null };
+      return { ...calendar, instructors: [{ ...anna!, days: anna!.days.map((d) => d.date === "2026-12-16" ? { ...d, items: [...d.items, item] } : d) }, ben!] };
+    }
+    const openIt = () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Lesson Priya with Anna Smith/ }));
+      return screen.getByRole("dialog", { name: "Lesson Priya" });
+    };
+
+    it("Cancelled deletes it in Google and texts the learner when their mobile is typed", async () => {
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url) === `/organisations/api/desk/google-blocks/${BLOCK}/cancel`) {
+          return respond({ outcome: "cancelled", instructor_first_name: "Anna", instructor_told: true, learner_texted: JSON.parse(String(init?.body)).learner_mobile ? true : null });
+        }
+        if (String(url).startsWith("/organisations/api/desk/calendar")) return respond(calendar);
+        if (String(url) === "/organisations/api/desk/holds") return respond({ items: [] });
+        throw new Error(`unexpected ${url}`);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      board({ initial: withGoogleLesson() });
+      const panel = openIt();
+      fireEvent.click(within(panel).getByRole("button", { name: "Cancelled" }));
+      fireEvent.change(within(panel).getByLabelText(/Learner's mobile/), { target: { value: "07700 900123" } });
+      fireEvent.click(within(panel).getByRole("button", { name: "Cancel it" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+        `/organisations/api/desk/google-blocks/${BLOCK}/cancel`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ learner_mobile: "07700 900123" }) }),
+      ));
+      expect(await screen.findByText("Cancelled. The time is free now. Anna has been told. The learner has been texted.")).toBeTruthy();
+    });
+
+    it("Rescheduled offers the instructor's next free times, or a picked day's, and moves it to the one chosen", async () => {
+      const fetchMock = vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.startsWith(`/organisations/api/desk/google-blocks/${BLOCK}/free-times`)) {
+          const date = new URL(u, "https://x.test").searchParams.get("date");
+          return respond({
+            event: { instructor_first_name: "Anna", when_label: "Wed 16 Dec 1pm" },
+            slots: date === "2026-12-18"
+              ? [{ starts_at: "2026-12-18T10:00:00.000Z", ends_at: "2026-12-18T11:00:00.000Z", when_label: "Fri 18 Dec 10am" }]
+              : [{ starts_at: "2026-12-16T14:00:00.000Z", ends_at: "2026-12-16T15:00:00.000Z", when_label: "Wed 16 Dec 2pm" }],
+          });
+        }
+        if (u === `/organisations/api/desk/google-blocks/${BLOCK}/reschedule`) {
+          return respond({ outcome: "rescheduled", instructor_first_name: "Anna", instructor_told: true, learner_texted: null, new_when_label: "Fri 18 Dec 10am" });
+        }
+        if (u.startsWith("/organisations/api/desk/calendar")) return respond(calendar);
+        if (u === "/organisations/api/desk/holds") return respond({ items: [] });
+        throw new Error(`unexpected ${u}`);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      board({ initial: withGoogleLesson() });
+      const panel = openIt();
+      fireEvent.click(within(panel).getByRole("button", { name: "Rescheduled" }));
+      expect(await within(panel).findByRole("radio", { name: "Wed 16 Dec 2pm" })).toBeTruthy();
+      expect(within(panel).getByText("Anna's next free times")).toBeTruthy();
+      fireEvent.change(within(panel).getByLabelText("Another day"), { target: { value: "2026-12-18" } });
+      fireEvent.click(await within(panel).findByRole("radio", { name: "Fri 18 Dec 10am" }));
+      fireEvent.click(within(panel).getByRole("button", { name: "Move to Fri 18 Dec 10am" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+        `/organisations/api/desk/google-blocks/${BLOCK}/reschedule`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ starts_at: "2026-12-18T10:00:00.000Z" }) }),
+      ));
+      expect(await screen.findByText("Moved to Fri 18 Dec 10am. Anna has been told.")).toBeTruthy();
+    });
   });
 
   it("opens a held time from the side list, and lets it go once confirmed", async () => {
