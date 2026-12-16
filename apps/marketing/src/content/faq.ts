@@ -1149,7 +1149,7 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'How do we book a caller from WhatsApp?',
-          a: 'Choose New caller and answer a few questions: their name, mobile, the full address the lesson starts from (with the postcode) and what they have paid for. Then choose when they want it: ASAP for the earliest free times among your instructors, Next week, Pick a day, or Later times; you can also type a day, like Friday or 18 Dec. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
+          a: 'Choose New caller and answer a few questions: their name, mobile, the full address the lesson starts from (with the postcode) and what they have paid for. Then say when they want to start: tap ASAP for the earliest free times among your instructors, Next week, Pick a day or Later times, or just type it, like tomorrow, Friday, next week, next month or 18 Jan. You can book up to 90 days ahead. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
         },
         {
           q: 'Does the assistant change anything without asking?',
@@ -1173,7 +1173,7 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'Can we type instead of tapping buttons?',
-          a: 'Yes. Type MENU for the menu, or words like new caller, add a learner, sell a package, packages, hours, diary, out now or find. When booking, type ASAP, next week, later or a day. Where buttons do not show, the options are numbered: reply with the number.',
+          a: 'Yes. Type MENU for the menu, or words like new caller, add a learner, sell a package, packages, hours, diary, out now or find. When booking, type when they want to start, like ASAP, tomorrow, next week, in 3 weeks or next month. Where buttons do not show, the options are numbered: reply with the number.',
         },
         {
           q: 'What happens to learners’ details on WhatsApp?',
