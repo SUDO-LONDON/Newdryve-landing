@@ -6,6 +6,7 @@ import AppBar from "@/components/organisations/AppBar";
 import BookingForm, { type CalendarSlot } from "@/components/organisations/BookingForm";
 import { HeldCard } from "@/components/organisations/DeskBoard";
 import DeskDialogs, { type DeskJob } from "@/components/organisations/DeskDialogs";
+import GoogleEventActions from "@/components/organisations/GoogleEventActions";
 import { usePortal } from "@/components/organisations/PortalShell";
 import {
   anchorOf,
@@ -631,6 +632,7 @@ export default function CalendarBoard({
             date={open.date}
             instructor={roster[open.item.owner]?.name ?? ""}
             hold={open.item.kind === "hold" ? holds.find((h) => h.id === open.item.id) ?? null : null}
+            now={now}
             onClose={close}
             onLetGo={(text) => { close(); changed(text); }}
           />
@@ -932,6 +934,7 @@ function ItemCard({
   date,
   instructor,
   hold,
+  now,
   onClose,
   onLetGo,
 }: {
@@ -939,6 +942,7 @@ function ItemCard({
   date: string;
   instructor: string;
   hold: DeskHold | null;
+  now: number;
   onClose: () => void;
   onLetGo: (text: string) => void;
 }) {
@@ -1012,6 +1016,9 @@ function ItemCard({
               {busy === "release" ? "Letting go…" : "Let go"}
             </Pill>
           </div>
+        ) : item.source === "google_calendar" && item.id && Date.parse(item.ends_at) > now ? (
+          // Newdryve ADR-120: the office marks it Cancelled or Rescheduled, and the change goes to Google.
+          <GoogleEventActions blockId={item.id} onDone={onLetGo} />
         ) : item.kind !== "hold" ? (
           <p className="text-[13px] leading-[18px] text-fg2">
             {item.source === "google_calendar"
