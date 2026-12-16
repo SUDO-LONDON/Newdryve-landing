@@ -39,8 +39,8 @@ describe("LessonOverlapsNotice", () => {
     expect(within(notice).getByText("1 learner has two lessons at the same time")).toBeTruthy();
     expect(within(notice).getByText("Still to come")).toBeTruthy();
     expect(within(notice).getByText("Ella Learner: 15 minutes overlap")).toBeTruthy();
-    expect(within(notice).getByText("Thu 10 Dec, 18:45 to 19:45 with Beth Instructor (Confirmed)")).toBeTruthy();
-    expect(within(notice).getByText("Thu 10 Dec, 19:30 to 20:30 with Aaron Instructor (Requested)")).toBeTruthy();
+    expect(within(notice).getByText("Thu 10 Dec, 6:45pm to 7:45pm with Beth Instructor (Confirmed)")).toBeTruthy();
+    expect(within(notice).getByText("Thu 10 Dec, 7:30pm to 8:30pm with Aaron Instructor (Requested)")).toBeTruthy();
     expect(within(notice).queryByText("Already taught")).toBeNull();
   });
 
@@ -50,7 +50,7 @@ describe("LessonOverlapsNotice", () => {
     expect(within(notice).getByText("2 pairs of lessons overlap")).toBeTruthy();
     expect(within(notice).getByText("Already taught")).toBeTruthy();
     expect(within(notice).getByText("Noah Learner: 1 minute overlap")).toBeTruthy();
-    expect(within(notice).getByText("Wed 1 Jul, 10:00 to 11:00 with Beth Instructor (Completed)")).toBeTruthy();
+    expect(within(notice).getByText("Wed 1 Jul, 10:00am to 11:00am with Beth Instructor (Completed)")).toBeTruthy();
     // It offers nothing that changes a lesson.
     expect(within(notice).queryAllByRole("button")).toHaveLength(0);
     expect(within(notice).queryAllByRole("link")).toHaveLength(0);
