@@ -14,8 +14,6 @@ interface Props {
   jsonLd?: object[];
   /** Which audience the nav should present. */
   audience?: 'learner' | 'instructor';
-  /** Point the nav's "Get the app" at an in-page anchor instead of the store hand-off. */
-  appHref?: string;
   noindex?: boolean;
   /** Colour of the band the footer follows, drawn as a scalloped edge into it. */
   footerEdge?: 'mint' | 'pink' | 'paper' | 'chip';
@@ -27,7 +25,6 @@ const {
   path,
   jsonLd = [],
   audience = 'learner',
-  appHref,
   noindex = false,
   footerEdge,
 } = Astro.props;
@@ -131,7 +128,7 @@ const ogImage = new URL('/og.png', SITE_URL).href;
       Skip to content
     </a>
 
-    <SiteNav audience={audience} appHref={appHref} />
+    <SiteNav audience={audience} />
 
     <main id="main" class="flex-1">
       <slot />

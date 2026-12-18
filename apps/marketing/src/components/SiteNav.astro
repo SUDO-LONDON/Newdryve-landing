@@ -3,21 +3,20 @@
  * Site header: a paper pill on a mint band. Every page's first section is
  * mint too, so the band runs straight into the page hero.
  *
- * Learner pages get "Get the app"; instructor pages get "Apply". Pass
- * `appHref` to point "Get the app" at an anchor on the page (the home page
- * sends it to its #get-the-app band); otherwise it uses GetAppButton, which
- * routes to the right store per device and opens the QR hand-off on desktop.
+ * Learner pages get "Get the app"; instructor pages get "Apply".
+ * "Get the app" is a plain link to /app, which sends an iPhone to the App
+ * Store, an Android phone to Google Play and anything else to the home page's
+ * get-the-app band. It works with JavaScript off, and every tap shows up as a
+ * /app request in the server's HTTP logs.
  */
 import Logo from './Logo.astro';
-import GetAppButton from './GetAppButton.astro';
 import { NAV_LINKS, INSTRUCTOR_NAV_LINKS } from '../config/site';
 
 interface Props {
   audience?: 'learner' | 'instructor';
-  appHref?: string;
 }
 
-const { audience = 'learner', appHref } = Astro.props;
+const { audience = 'learner' } = Astro.props;
 
 const links = audience === 'instructor' ? INSTRUCTOR_NAV_LINKS : NAV_LINKS;
 const ctaClass = 'nd-btn shrink-0 px-5 sm:px-6';
@@ -49,12 +48,10 @@ const ctaClass = 'nd-btn shrink-0 px-5 sm:px-6';
             <a href="/instructors/apply" class={ctaClass}>
               Apply
             </a>
-          ) : appHref ? (
-            <a href={appHref} class={ctaClass}>
+          ) : (
+            <a href="/app" class={ctaClass}>
               Get the app
             </a>
-          ) : (
-            <GetAppButton class={ctaClass}>Get the app</GetAppButton>
           )
         }
 
