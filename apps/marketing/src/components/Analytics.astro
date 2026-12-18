@@ -1,0 +1,70 @@
+---
+/**
+ * PostHog product analytics for the marketing site, rendered once in
+ * BaseLayout. It does nothing until PUBLIC_POSTHOG_KEY is set at build time.
+ *
+ * Cookieless: PostHog sets no cookies and uses no browser storage, and visitors
+ * are counted by a privacy-preserving hash on PostHog's servers, so the site
+ * needs no cookie banner. Cookieless mode must also be switched on in the
+ * PostHog project's settings, or PostHog drops these events.
+ *
+ * Captured: page views (with the UTM tags and ad click ids PostHog reads from
+ * the URL), PostHog's automatic click capture, and one named event,
+ * `get_app_clicked`, whenever a visitor taps a way to the app: the nav button
+ * (/app), any GetAppButton, or a store badge.
+ *
+ * The /l and /i link pages do not use BaseLayout and run under a strict
+ * Content-Security-Policy, so they stay analytics-free.
+ */
+const key = import.meta.env.PUBLIC_POSTHOG_KEY as string | undefined;
+const host = (import.meta.env.PUBLIC_POSTHOG_HOST as string | undefined) || 'https://eu.i.posthog.com';
+---
+
+{key && <div hidden data-posthog data-key={key} data-host={host}></div>}
+
+<script>
+  import posthog from 'posthog-js';
+
+  const config = document.querySelector<HTMLElement>('[data-posthog]');
+  const key = config?.dataset.key;
+
+  if (key) {
+    posthog.init(key, {
+      api_host: config.dataset.host,
+      defaults: '2026-08-30',
+      cookieless_mode: 'always',
+      person_profiles: 'never',
+      disable_session_recording: true,
+    });
+
+    const platform = /Android/i.test(navigator.userAgent)
+      ? 'android'
+      : /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+        ? 'ios'
+        : 'desktop';
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const link = (event.target as Element | null)?.closest?.('a');
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        const store = /apps\.apple\.com/.test(href)
+          ? 'app_store'
+          : /play\.google\.com/.test(href)
+            ? 'google_play'
+            : null;
+        const isAppLink = href === '/app' || link.hasAttribute('data-get-app') || store;
+        if (!isAppLink) return;
+        posthog.capture('get_app_clicked', {
+          platform,
+          destination: store ?? (href === '/app' ? 'app_redirect' : 'get_app_button'),
+          link_text: link.textContent?.trim().slice(0, 60) || null,
+          page: location.pathname,
+        });
+      },
+      { capture: true },
+    );
+  }
+</script>
