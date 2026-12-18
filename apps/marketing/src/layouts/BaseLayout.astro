@@ -3,6 +3,7 @@ import '../styles/global.css';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import AppHandoffModal from '../components/AppHandoffModal.astro';
+import Analytics from '../components/Analytics.astro';
 import { SITE_URL, BRAND } from '../config/site';
 
 interface Props {
@@ -136,6 +137,7 @@ const ogImage = new URL('/og.png', SITE_URL).href;
 
     <SiteFooter edge={footerEdge} />
     <AppHandoffModal />
+    <Analytics />
 
     <script>
       // Scroll reveal. Runs only when the inline head script switched motion
