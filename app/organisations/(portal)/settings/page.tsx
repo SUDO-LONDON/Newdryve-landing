@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import BillingSettingsForm from "@/components/organisations/BillingSettingsForm";
 import CancellationPolicyForm, { type SchoolPolicy } from "@/components/organisations/CancellationPolicyForm";
+import PaymentsPanel, { type SchoolPaymentsRow } from "@/components/organisations/PaymentsPanel";
 import PromotionsForm, { type SchoolPromotions } from "@/components/organisations/PromotionsForm";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import { OrganisationPortalApiError } from "@/lib/organisations/api";
 import type { CancellationPolicyResponse } from "@/lib/organisations/cancellation-policy";
 import { orgRead } from "@/lib/organisations/portal";
+import type { SchoolPayments } from "@/lib/organisations/payments";
 import type { PromotionsResponse } from "@/lib/organisations/promotions";
 import type { BillingResponse } from "@/lib/organisations/types";
 
@@ -48,6 +50,21 @@ export default async function SettingsPage() {
       }
     })
   );
+  // The school's own Stripe account, read the same way.
+  const payments: SchoolPaymentsRow[] = await Promise.all(
+    billing.organisations.map(async (org) => {
+      try {
+        const data = await orgRead<SchoolPayments>(
+          `/v1/organisations/me/payments?organisation_id=${encodeURIComponent(org.id)}`,
+          { returnTo: "/organisations/settings" }
+        );
+        return { id: org.id, name: org.name, payments: data };
+      } catch (error) {
+        if (!(error instanceof OrganisationPortalApiError)) throw error;
+        return { id: org.id, name: org.name, payments: null, error: error.message };
+      }
+    })
+  );
   return (
     <>
       <PageHeading title="Invoicing, cancellations and offers">
@@ -59,6 +76,7 @@ export default async function SettingsPage() {
       <BillingSettingsForm data={billing} />
       <CancellationPolicyForm schools={schools} />
       <PromotionsForm schools={offers} />
+      <PaymentsPanel schools={payments} />
     </>
   );
 }
