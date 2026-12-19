@@ -20,6 +20,7 @@
  * keeps serving the last good answer.
  */
 import { PRODUCTION_API } from './app-links';
+import { submitToIndexNow } from './indexnow';
 
 export const CITY = 'Norwich';
 export const TIME_ZONE = 'Europe/London';
@@ -337,6 +338,30 @@ export async function fetchNorwichAvailability(
 let cached: { at: number; data: NorwichAvailability } | null = null;
 let inFlight: Promise<NorwichAvailability> | null = null;
 
+export const PAGE_PATH = '/driving-lessons/norwich/availability';
+/** At most one IndexNow ping an hour, however often the times change. */
+const INDEXNOW_MIN_INTERVAL_MS = 60 * 60_000;
+let lastPing: { at: number; fingerprint: string } | null = null;
+
+/** What a search engine would see change: who is listed and their next free times. */
+export function availabilityFingerprint(data: NorwichAvailability): string {
+  return JSON.stringify(
+    data.listings.map((l) => [l.id, l.nextFree.map((s) => s.startsAt), l.teachers.map((t) => [t.name, t.nextFree.map((s) => s.startsAt)])])
+  );
+}
+
+/**
+ * Asks IndexNow to recrawl the page when its content changed since the last
+ * ping, no more than hourly. Fire-and-forget: the page never waits for it.
+ */
+function pingIfChanged(data: NorwichAvailability): void {
+  const fingerprint = availabilityFingerprint(data);
+  const now = Date.now();
+  if (lastPing && (lastPing.fingerprint === fingerprint || now - lastPing.at < INDEXNOW_MIN_INTERVAL_MS)) return;
+  lastPing = { at: now, fingerprint };
+  void submitToIndexNow([PAGE_PATH]);
+}
+
 /**
  * The cached answer, refreshed when older than CACHE_MS. Concurrent requests
  * share one refresh. A failed refresh serves the last good answer; with none,
@@ -347,6 +372,7 @@ export async function getNorwichAvailability(): Promise<NorwichAvailability | nu
   inFlight ??= fetchNorwichAvailability()
     .then((data) => {
       cached = { at: Date.now(), data };
+      pingIfChanged(data);
       return data;
     })
     .finally(() => {

@@ -12,6 +12,7 @@ import { SITE_URL } from '../../../config/site';
 import { breadcrumbSchema } from '../../../lib/schema';
 import {
   CITY,
+  PAGE_PATH,
   TIME_ZONE,
   formatPrice,
   currentListings,
@@ -22,7 +23,7 @@ import {
 
 export const prerender = false;
 
-const path = '/driving-lessons/norwich/availability';
+const path = PAGE_PATH;
 const data = await getNorwichAvailability();
 const now = new Date();
 const listings = currentListings(data?.listings ?? [], now);

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const http = require("node:http");
 const { spawn } = require("node:child_process");
+const { submitSitemapAfterStart } = require("./indexnow.cjs");
 
 const PUBLIC_PORT = Number(process.env.PORT || 3000);
 const ASTRO_PORT = Number(process.env.ASTRO_INTERNAL_PORT || 4300);
@@ -140,6 +141,8 @@ const server = http.createServer((req, res) => {
 
 server.listen(PUBLIC_PORT, "0.0.0.0", () => {
   console.log(`Landing router listening on ${PUBLIC_PORT}; Astro:${ASTRO_PORT}, Next:${NEXT_PORT}`);
+  // Tell Bing and the other IndexNow engines what this deploy published.
+  submitSitemapAfterStart();
 });
 
 process.on("SIGINT", () => shutdown(0));
