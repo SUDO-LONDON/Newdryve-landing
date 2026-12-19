@@ -1,0 +1,361 @@
+/**
+ * Who teaches in Norwich and when they are next free, for the public page
+ * /driving-lessons/norwich/availability.
+ *
+ * Read server-side from the same public, unauthenticated API reads the app
+ * uses to browse before sign-in (Newdryve repo, backend/src/modules/
+ * instructors/index.ts and organisations/discovery.ts):
+ *
+ *   GET /v1/instructors?area=Norwich                    solo instructors, and school listings
+ *   GET /v1/instructors/:id/availability                a solo instructor's free slots
+ *   GET /v1/discovery/organisations/:id                 a school and the members who agreed to be named
+ *   GET /v1/discovery/organisations/:id/availability    a school's free slots, or one named member's
+ *
+ * Nothing here is new data: the page shows what the app shows anyone
+ * browsing. People are named by first name and last initial ("Sam Q."), as
+ * public reviews are; a school by its own name.
+ *
+ * The result is cached in memory for CACHE_MS, so the API sees about one
+ * refresh every five minutes however busy the page is, and a failed refresh
+ * keeps serving the last good answer.
+ */
+import { PRODUCTION_API } from './app-links';
+
+export const CITY = 'Norwich';
+export const TIME_ZONE = 'Europe/London';
+/** How far ahead the page looks. The API caps a school's window at 14 days. */
+export const WINDOW_DAYS = 14;
+export const CACHE_MS = 5 * 60_000;
+const REQUEST_TIMEOUT_MS = 8_000;
+/** Most solo instructors / schools the page asks about, to bound one refresh. */
+const MAX_INSTRUCTORS = 20;
+const MAX_SCHOOLS = 10;
+const MAX_MEMBERS_PER_SCHOOL = 12;
+/** Schools kept off the page by id, so a rename never brings one back. None today. */
+export const EXCLUDED_SCHOOL_IDS: ReadonlySet<string> = new Set<string>();
+
+export type Gearbox = 'manual' | 'auto';
+
+export type FreeSlot = { startsAt: string };
+
+export type TeacherCard = {
+  name: string | null;
+  gearboxes: Gearbox[];
+  pricePerHourPence: number | null;
+  nextFree: FreeSlot[];
+};
+
+export type ListingCard = {
+  kind: 'school' | 'instructor';
+  id: string;
+  name: string;
+  bio: string | null;
+  gearboxes: Gearbox[];
+  priceMinPence: number | null;
+  priceMaxPence: number | null;
+  areas: string[];
+  instructorCount: number;
+  ratingAvg: number | null;
+  ratingCount: number;
+  /** Free one-hour slots across the next WINDOW_DAYS, earliest first. */
+  freeSlotCount: number;
+  nextFree: FreeSlot[];
+  /** A school's named instructors; empty for a solo instructor. */
+  teachers: TeacherCard[];
+};
+
+export type NorwichAvailability = {
+  fetchedAt: string;
+  windowDays: number;
+  listings: ListingCard[];
+};
+
+/** First name and last initial: "Alan Brazewell" -> "Alan B.". Null when there is no usable name. */
+export function publicName(displayName: string | null | undefined): string | null {
+  const words = (displayName ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length || words[0].includes('@')) return null;
+  const first = words[0];
+  const last = words.length > 1 ? words[words.length - 1] : '';
+  return last ? `${first} ${last[0].toUpperCase()}.` : first;
+}
+
+function londonDayKey(iso: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(iso)
+  );
+}
+
+/**
+ * A short, spread-out preview of free times: the earliest slot of each of the
+ * first `days` days that have one, so a card reads "Sat 2pm, Mon 2:30pm, Tue
+ * 9am" rather than three half-hour steps on the same afternoon.
+ */
+export function previewSlots(startsAts: string[], days = 4): FreeSlot[] {
+  const sorted = [...new Set(startsAts)].sort();
+  const seen = new Set<string>();
+  const out: FreeSlot[] = [];
+  for (const startsAt of sorted) {
+    const key = londonDayKey(startsAt);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ startsAt });
+    if (out.length >= days) break;
+  }
+  return out;
+}
+
+/**
+ * "Sat 20 Dec, 2pm" in London time. Always the date, never "today": the page
+ * is cached, and search engines keep its text for days.
+ */
+export function formatSlot(iso: string): string {
+  const date = new Date(iso);
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(date)
+    .replace(':00', '')
+    .replace(/\s/g, '')
+    .toLowerCase();
+  const label = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }).format(date);
+  return `${label}, ${time}`;
+}
+
+/**
+ * The listings as they stand at `now`: slots that have started since the
+ * cached read are dropped, and whoever is free soonest leads (schools and
+ * their instructors alike).
+ */
+export function currentListings(listings: ListingCard[], now: Date): ListingCard[] {
+  const nowIso = now.toISOString();
+  const upcoming = (slots: FreeSlot[]) => slots.filter((s) => s.startsAt > nowIso);
+  const firstOf = (slots: FreeSlot[]) => slots[0]?.startsAt ?? '9999';
+  return listings
+    .map((l) => ({
+      ...l,
+      nextFree: upcoming(l.nextFree),
+      teachers: l.teachers
+        .map((t) => ({ ...t, nextFree: upcoming(t.nextFree) }))
+        .sort((a, b) => firstOf(a.nextFree).localeCompare(firstOf(b.nextFree)) || (a.name ?? '').localeCompare(b.name ?? '')),
+    }))
+    .sort((a, b) => firstOf(a.nextFree).localeCompare(firstOf(b.nextFree)) || a.name.localeCompare(b.name));
+}
+
+export function formatPrice(minPence: number | null, maxPence: number | null): string | null {
+  if (minPence == null) return null;
+  const pounds = (p: number) => `£${Number.isInteger(p / 100) ? p / 100 : (p / 100).toFixed(2)}`;
+  return maxPence != null && maxPence !== minPence ? `${pounds(minPence)}–${pounds(maxPence)}/hr` : `${pounds(minPence)}/hr`;
+}
+
+export function gearboxLabel(gearboxes: Gearbox[]): string {
+  const manual = gearboxes.includes('manual');
+  const auto = gearboxes.includes('auto');
+  if (manual && auto) return 'Manual & automatic';
+  if (auto) return 'Automatic';
+  if (manual) return 'Manual';
+  return '';
+}
+
+// ---------------------------------------------------------------- API reads
+
+type ApiInstructor = {
+  id: string;
+  display_name?: string | null;
+  bio?: string | null;
+  price_per_hour_pence?: number | null;
+  transmissions?: string[] | null;
+  service_city?: string | null;
+  service_areas?: string[] | null;
+  rating_avg?: number | null;
+  rating_count?: number | null;
+};
+
+type ApiOrganisation = {
+  id: string;
+  name: string;
+  bio?: string | null;
+  instructor_count?: number | null;
+  transmissions?: string[] | null;
+  service_cities?: string[] | null;
+  service_areas?: string[] | null;
+  price_per_hour_pence_min?: number | null;
+  price_per_hour_pence_max?: number | null;
+  rating_avg?: number | null;
+  rating_count?: number | null;
+};
+
+type ApiMember = {
+  instructor_id: string;
+  display_name?: string | null;
+  price_per_hour_pence?: number | null;
+  transmissions?: string[] | null;
+};
+
+type ApiSlots = { slots?: Array<{ starts_at: string }> };
+
+export type Fetcher = (url: string) => Promise<unknown>;
+
+function apiOrigin(env: Record<string, string | undefined>): string {
+  const raw = (env.NEWDRYVE_API_ORIGIN ?? '').trim().replace(/\/+$/, '');
+  return /^https?:\/\/[^/\s]+$/i.test(raw) ? raw : PRODUCTION_API;
+}
+
+const defaultFetcher: Fetcher = async (url) => {
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json', 'User-Agent': 'newdryve-marketing/availability' },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${res.status} from ${new URL(url).pathname}`);
+  return res.json();
+};
+
+const gearboxesOf = (values: string[] | null | undefined): Gearbox[] =>
+  (['manual', 'auto'] as const).filter((g) => (values ?? []).includes(g));
+
+const isNorwich = (values: Array<string | null | undefined>) =>
+  values.some((v) => (v ?? '').trim().toLowerCase() === CITY.toLowerCase());
+
+/** Runs `fn` over `items`, at most `limit` at a time. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/** Slot start times, or an empty list when the read fails: one bad grid never blanks the page. */
+async function slotStarts(fetcher: Fetcher, url: string): Promise<string[] | null> {
+  try {
+    const body = (await fetcher(url)) as ApiSlots;
+    return (body.slots ?? []).map((s) => s.starts_at).filter((s): s is string => typeof s === 'string');
+  } catch {
+    return null;
+  }
+}
+
+/** Fetches the page's data straight from the API. Throws only if the listing itself cannot be read. */
+export async function fetchNorwichAvailability(
+  options: { fetcher?: Fetcher; env?: Record<string, string | undefined>; now?: Date } = {}
+): Promise<NorwichAvailability> {
+  const fetcher = options.fetcher ?? defaultFetcher;
+  const origin = apiOrigin(options.env ?? process.env);
+  const now = options.now ?? new Date();
+  // From the next half hour, so the API never sees a `from` in the past.
+  const from = new Date(Math.ceil((now.getTime() + 60_000) / 1_800_000) * 1_800_000);
+  const to = new Date(from.getTime() + WINDOW_DAYS * 86_400_000);
+  const range = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+
+  const listing = (await fetcher(`${origin}/v1/instructors?area=${CITY}&limit=${MAX_INSTRUCTORS}`)) as {
+    items?: ApiInstructor[];
+    organisations?: ApiOrganisation[];
+  };
+
+  const solo = (listing.items ?? []).slice(0, MAX_INSTRUCTORS);
+  const schools = (listing.organisations ?? [])
+    .filter((o) => !EXCLUDED_SCHOOL_IDS.has(o.id))
+    .filter((o) => isNorwich([...(o.service_cities ?? []), ...(o.service_areas ?? [])]))
+    .slice(0, MAX_SCHOOLS);
+
+  const soloCards = await mapLimit(solo, 4, async (inst): Promise<ListingCard | null> => {
+    const name = publicName(inst.display_name);
+    if (!name) return null;
+    const starts = await slotStarts(
+      fetcher,
+      `${origin}/v1/instructors/${inst.id}/availability?${range}&duration_minutes=60&step_minutes=30`
+    );
+    return {
+      kind: 'instructor',
+      id: inst.id,
+      name,
+      bio: inst.bio ?? null,
+      gearboxes: gearboxesOf(inst.transmissions),
+      priceMinPence: inst.price_per_hour_pence ?? null,
+      priceMaxPence: inst.price_per_hour_pence ?? null,
+      areas: (inst.service_areas ?? []).filter((a) => !/\(.*\)/.test(a)),
+      instructorCount: 1,
+      ratingAvg: inst.rating_avg ?? null,
+      ratingCount: inst.rating_count ?? 0,
+      freeSlotCount: starts?.length ?? 0,
+      nextFree: previewSlots(starts ?? []),
+      teachers: [],
+    };
+  });
+
+  const schoolCards = await mapLimit(schools, 2, async (org): Promise<ListingCard> => {
+    const base = `${origin}/v1/discovery/organisations/${org.id}`;
+    const [starts, detail] = await Promise.all([
+      slotStarts(fetcher, `${base}/availability?${range}&lesson_type_code=1h`),
+      fetcher(base).catch(() => null) as Promise<{ members?: ApiMember[] } | null>,
+    ]);
+    const members = (detail?.members ?? []).slice(0, MAX_MEMBERS_PER_SCHOOL);
+    const teachers = (
+      await mapLimit(members, 3, async (m): Promise<TeacherCard | null> => {
+        const name = publicName(m.display_name);
+        if (!name) return null;
+        const own = await slotStarts(fetcher, `${base}/availability?${range}&lesson_type_code=1h&instructor_id=${m.instructor_id}`);
+        return {
+          name,
+          gearboxes: gearboxesOf(m.transmissions),
+          pricePerHourPence: m.price_per_hour_pence ?? null,
+          nextFree: previewSlots(own ?? [], 3),
+        };
+      })
+    ).filter((t): t is TeacherCard => t !== null);
+    return {
+      kind: 'school',
+      id: org.id,
+      name: org.name,
+      bio: org.bio ?? null,
+      gearboxes: gearboxesOf(org.transmissions),
+      priceMinPence: org.price_per_hour_pence_min ?? null,
+      priceMaxPence: org.price_per_hour_pence_max ?? null,
+      areas: (org.service_areas ?? []).filter((a) => !/\(.*\)/.test(a)),
+      instructorCount: org.instructor_count ?? members.length,
+      ratingAvg: org.rating_avg ?? null,
+      ratingCount: org.rating_count ?? 0,
+      freeSlotCount: starts?.length ?? 0,
+      nextFree: previewSlots(starts ?? []),
+      teachers,
+    };
+  });
+
+  const listings = [...schoolCards, ...soloCards.filter((c): c is ListingCard => c !== null)].sort(
+    (a, b) =>
+      // Whoever is free soonest first; nobody free goes last.
+      (a.nextFree[0]?.startsAt ?? '9999').localeCompare(b.nextFree[0]?.startsAt ?? '9999') || a.name.localeCompare(b.name)
+  );
+
+  return { fetchedAt: now.toISOString(), windowDays: WINDOW_DAYS, listings };
+}
+
+// ---------------------------------------------------------------- cache
+
+let cached: { at: number; data: NorwichAvailability } | null = null;
+let inFlight: Promise<NorwichAvailability> | null = null;
+
+/**
+ * The cached answer, refreshed when older than CACHE_MS. Concurrent requests
+ * share one refresh. A failed refresh serves the last good answer; with none,
+ * it returns null and the page shows its "open the app" fallback.
+ */
+export async function getNorwichAvailability(): Promise<NorwichAvailability | null> {
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
+  inFlight ??= fetchNorwichAvailability()
+    .then((data) => {
+      cached = { at: Date.now(), data };
+      return data;
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+  try {
+    return await inFlight;
+  } catch (err) {
+    console.error('[availability] refresh failed:', err instanceof Error ? err.message : err);
+    return cached?.data ?? null;
+  }
+}

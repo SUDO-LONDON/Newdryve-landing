@@ -192,6 +192,11 @@ const basePages: readonly SeoPage[] = [
         ],
         items: [
           {
+            title: 'See who is free this week',
+            body: 'Our live list shows which Norwich instructors have free lessons in the next two weeks, with their prices and next free times.',
+            href: '/driving-lessons/norwich/availability',
+          },
+          {
             title: 'Check fit before you book',
             body: 'Look for transmission type, lesson location, rate, availability, and whether the instructor knows the test centre you expect to use.',
             href: '/guides/how-to-find-a-driving-instructor',

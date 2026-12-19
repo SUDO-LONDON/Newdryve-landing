@@ -1,0 +1,263 @@
+---
+/**
+ * Driving instructors free in Norwich, from the live API (src/lib/
+ * norwich-availability.ts). Server-rendered on request, not prerendered, so
+ * search engines and assistants read real free times as plain HTML; the data
+ * is cached for five minutes and the response for one (five at a CDN).
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import GetAppButton from '../../../components/GetAppButton.astro';
+import Scallop from '../../../components/Scallop.astro';
+import { SITE_URL } from '../../../config/site';
+import { breadcrumbSchema } from '../../../lib/schema';
+import {
+  CITY,
+  TIME_ZONE,
+  formatPrice,
+  currentListings,
+  formatSlot,
+  gearboxLabel,
+  getNorwichAvailability,
+} from '../../../lib/norwich-availability';
+
+export const prerender = false;
+
+const path = '/driving-lessons/norwich/availability';
+const data = await getNorwichAvailability();
+const now = new Date();
+const listings = currentListings(data?.listings ?? [], now);
+const freeListings = listings.filter((l) => l.nextFree.length > 0);
+const teacherCount = listings.reduce((n, l) => n + (l.kind === 'school' ? l.instructorCount : 1), 0);
+const soonest = freeListings[0]?.nextFree[0]?.startsAt ?? null;
+const manual = listings.some((l) => l.gearboxes.includes('manual'));
+const auto = listings.some((l) => l.gearboxes.includes('auto'));
+
+const updated = data
+  ? new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(data.fetchedAt))
+  : null;
+
+const title = `Driving Instructors Available in ${CITY} This Week | Newdryve`;
+// No time in the description: search engines keep it far longer than a slot lasts.
+const description = `See which ${CITY} driving instructors are free in the next two weeks, manual and automatic, with prices and next free times. Request a lesson in the Newdryve app.`;
+
+const trail = [
+  { name: 'Home', path: '/' },
+  { name: `Driving lessons in ${CITY}`, path: '/driving-lessons/norwich' },
+  { name: 'Who is free', path },
+];
+
+const jsonLd = [
+  breadcrumbSchema(trail),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `Driving instructors with free lessons in ${CITY}`,
+    url: new URL(path, SITE_URL).href,
+    numberOfItems: listings.length,
+    itemListElement: listings.map((l, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item:
+        l.kind === 'school'
+          ? {
+              '@type': 'DrivingSchool',
+              name: l.name,
+              areaServed: { '@type': 'City', name: CITY },
+              ...(formatPrice(l.priceMinPence, l.priceMaxPence) ? { priceRange: formatPrice(l.priceMinPence, l.priceMaxPence) } : {}),
+              ...(l.teachers.length
+                ? { employee: l.teachers.map((t) => ({ '@type': 'Person', name: t.name, jobTitle: 'Driving instructor' })) }
+                : {}),
+            }
+          : {
+              '@type': 'Person',
+              name: l.name,
+              jobTitle: 'Driving instructor',
+              areaServed: { '@type': 'City', name: CITY },
+            },
+    })),
+  },
+];
+
+// Times go stale, so the page is cached briefly; a fallback page (no data) barely at all.
+Astro.response.headers.set(
+  'Cache-Control',
+  data ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=300' : 'public, max-age=0, s-maxage=30'
+);
+
+const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-paper px-3 py-1 text-[15px] font-semibold';
+---
+
+<BaseLayout title={title} description={description} path={path} jsonLd={jsonLd} audience="learner" footerEdge="pink">
+  <section class="bg-mint">
+    <div class="nd-container pt-10 pb-12 md:pt-16 md:pb-16">
+      <nav aria-label="Breadcrumb" class="text-[15px] font-semibold">
+        <ol class="flex flex-wrap gap-x-2">
+          {
+            trail.map((step, index) => (
+              <li class="inline-flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true">/</span>}
+                {index < trail.length - 1 ? (
+                  <a href={step.path} class="underline">
+                    {step.name}
+                  </a>
+                ) : (
+                  <span aria-current="page">{step.name}</span>
+                )}
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <p class="nd-hand mt-5 text-[28px]">live from the app</p>
+      <h1 class="nd-h1 mt-2 max-w-[16em]">Driving instructors free in {CITY} this week</h1>
+      <p class="nd-lede mt-6 max-w-[36em]">
+        Real free times from the Newdryve app for the next {data?.windowDays ?? 14} days. Pick one you like, then request
+        it in the app: your instructor accepts it there. No ringing round, and no booking fee.
+      </p>
+      {
+        data && (
+          <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
+            <li>
+              {teacherCount} {teacherCount === 1 ? 'instructor' : 'instructors'}
+            </li>
+            {(manual || auto) && <li>{manual && auto ? 'Manual and automatic' : manual ? 'Manual' : 'Automatic'}</li>}
+            {soonest && <li>Next free: {formatSlot(soonest)}</li>}
+            <li>
+              Updated <time datetime={data.fetchedAt}>{updated}</time>
+            </li>
+          </ul>
+        )
+      }
+    </div>
+  </section>
+  <Scallop color="mint" />
+
+  <section class="nd-section pt-8" aria-labelledby="list-title">
+    <div class="nd-container">
+      <h2 id="list-title" class="sr-only">Instructors and their next free times</h2>
+      {
+        !data ? (
+          <div class="max-w-[38em] rounded-3xl border-2 border-forest p-7">
+            <p class="nd-h3">We couldn&rsquo;t load live times just now.</p>
+            <p class="mt-3 text-[17px]">The app always has the latest free slots for {CITY} instructors.</p>
+            <GetAppButton class="nd-btn nd-btn-lg mt-5">Get the app</GetAppButton>
+          </div>
+        ) : listings.length === 0 ? (
+          <div class="max-w-[38em] rounded-3xl border-2 border-forest p-7">
+            <p class="nd-h3">No instructors are listed in {CITY} right now.</p>
+            <p class="mt-3 text-[17px]">
+              We&rsquo;re adding instructors one at a time. Get the app and we&rsquo;ll show you as soon as someone is free.
+            </p>
+            <GetAppButton class="nd-btn nd-btn-lg mt-5">Get the app</GetAppButton>
+          </div>
+        ) : (
+          <ul class="grid gap-6">
+            {listings.map((l) => (
+              <li class="rounded-3xl border-2 border-forest bg-paper p-6 shadow-[0_4px_0_var(--forest)] md:p-8">
+                <article aria-labelledby={`l-${l.id}`}>
+                  <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p class="nd-small-label">
+                        {l.kind === 'school'
+                          ? `Driving school · ${l.instructorCount} ${l.instructorCount === 1 ? 'instructor' : 'instructors'}`
+                          : 'Driving instructor'}
+                      </p>
+                      <h3 id={`l-${l.id}`} class="nd-h3 mt-1">
+                        {l.name}
+                      </h3>
+                      <p class="mt-2 text-[17px] font-semibold">
+                        {[gearboxLabel(l.gearboxes), formatPrice(l.priceMinPence, l.priceMaxPence), l.areas.slice(0, 3).join(', ')]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        {l.ratingCount > 0 && l.ratingAvg != null && (
+                          <span>
+                            {' '}
+                            · {l.ratingAvg.toFixed(1)}★ ({l.ratingCount})
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <GetAppButton class="nd-btn">Book in the app</GetAppButton>
+                  </div>
+
+                  <div class="mt-5">
+                    {l.nextFree.length ? (
+                      <>
+                        <p class="text-[15px] font-semibold">
+                          Next free 1-hour lessons
+                          {l.freeSlotCount > l.nextFree.length && (
+                            <span class="font-normal"> ({l.freeSlotCount} free start times in the next {data.windowDays} days)</span>
+                          )}
+                        </p>
+                        <ul class="mt-2 flex flex-wrap gap-2">
+                          {l.nextFree.map((slot) => (
+                            <li class={chip}>
+                              <time datetime={slot.startsAt}>{formatSlot(slot.startsAt)}</time>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <p class="text-[17px]">Fully booked for the next {data.windowDays} days. The app shows new times as they open.</p>
+                    )}
+                  </div>
+
+                  {l.teachers.length > 0 && (
+                    <div class="mt-6 border-t-2 border-forest pt-5">
+                      <p class="text-[15px] font-semibold">Instructors at {l.name}</p>
+                      <ul class="mt-3 grid gap-4 md:grid-cols-2">
+                        {l.teachers.map((t) => (
+                          <li class="rounded-2xl bg-chip p-4">
+                            <p class="font-heading text-xl font-extrabold tracking-[-0.02em]">{t.name}</p>
+                            <p class="mt-1 text-[15px]">
+                              {[gearboxLabel(t.gearboxes), formatPrice(t.pricePerHourPence, t.pricePerHourPence)].filter(Boolean).join(' · ')}
+                            </p>
+                            <p class="mt-2 text-[15px]">
+                              {t.nextFree.length ? (
+                                <>
+                                  <span class="font-semibold">Next free: </span>
+                                  {t.nextFree.map((slot, i) => <><Fragment set:text={i > 0 ? ', ' : ''} /><time datetime={slot.startsAt}>{formatSlot(slot.startsAt)}</time></>)}
+                                </>
+                              ) : (
+                                <>No free times in the next {data.windowDays} days.</>
+                              )}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <div class="mt-12 max-w-[42em]">
+        <h2 class="nd-h3">How booking works</h2>
+        <ol class="mt-4 grid gap-3 text-[17px]">
+          <li><strong>1. Get the app</strong> on iPhone or Android. It&rsquo;s free for learners.</li>
+          <li><strong>2. Pick a time</strong> from an instructor&rsquo;s real availability and set your pick-up point.</li>
+          <li>
+            <strong>3. Your instructor accepts</strong> the request in the app. You can withdraw it free until then, and you&rsquo;re
+            never charged when you book.
+          </li>
+        </ol>
+        <p class="mt-5 text-[15px]">
+          Times are 1-hour lessons in UK time and can be taken by another learner at any moment; the app always has the latest.
+          Learning to drive in {CITY}? See our <a href="/driving-lessons/norwich" class="font-semibold underline"
+            >{CITY} learner guide</a
+          > and the <a href="/test-centres/norwich-peachman-way" class="font-semibold underline">Peachman Way test centre</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-pink" aria-labelledby="cta-title">
+    <div class="nd-container nd-section flex flex-col items-center gap-6 text-center">
+      <h2 id="cta-title" class="nd-h2 max-w-[14em]">see a time you like? grab it in the app.</h2>
+      <GetAppButton class="nd-btn nd-btn-lg">Get the app</GetAppButton>
+    </div>
+  </section>
+</BaseLayout>

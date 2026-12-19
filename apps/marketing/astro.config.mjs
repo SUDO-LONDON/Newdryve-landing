@@ -20,6 +20,8 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
   integrations: [
     sitemap({
+      // Server-rendered (not prerendered) pages the integration cannot see.
+      customPages: [`${SITE_URL.replace(/\/$/, '')}/driving-lessons/norwich/availability`],
       // Keep private utility/legal noindex URLs out of XML sitemaps.
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/$/, '') || '/';
