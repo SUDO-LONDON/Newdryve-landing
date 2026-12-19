@@ -116,14 +116,14 @@ const sources = {
 const basePages: readonly SeoPage[] = [
   {
     slug: 'driving-lessons/norwich',
-    title: 'Driving Lessons in Norwich | Local Learner Guide | Newdryve',
+    title: 'Driving Instructors in Norwich with Real Availability | Newdryve',
     description:
-      'Find driving lessons in Norwich, Thorpe St Andrew, Sprowston, Hellesdon, Costessey, Cringleford, Taverham, Drayton and nearby Norfolk areas.',
+      'Find verified driving instructors in Norwich, see their real free slots, manual or automatic, and request a lesson in the app. No ringing round, no learner fees.',
     h1: 'Driving lessons in Norwich',
     kicker: 'Norwich learner hub',
     summary:
-      'Use this page to plan lessons in Norwich, understand the local practical test-centre options, and find a verified instructor through Newdryve without ringing around.',
-    lastReviewed: '11 August 2026',
+      'See which verified Norwich instructors have free slots, request a lesson in the Newdryve app without ringing around, and plan for the local test centre.',
+    lastReviewed: '19 December 2026',
     schemaKind: 'Service',
     quickFacts: [
       {
@@ -133,7 +133,7 @@ const basePages: readonly SeoPage[] = [
       },
       { label: 'Local test centre', value: 'Peachman Way (Jupiter Road closed in October 2026)' },
       { label: 'Learner fee', value: 'Newdryve is free for learners' },
-      { label: 'Booking action', value: 'Get the app on iPhone or Android, or join the Norwich waitlist' },
+      { label: 'How to book', value: 'Request a free slot in the app on iPhone or Android' },
     ],
     sections: [
       {
@@ -228,6 +228,22 @@ const basePages: readonly SeoPage[] = [
       {
         q: 'Does Newdryve charge learner booking fees?',
         a: 'No. Newdryve is free for learners. You pay your instructor for lessons.',
+      },
+      {
+        q: 'Can I book a driving lesson in Norwich without calling an instructor?',
+        a: 'Yes. In the Newdryve app you choose an instructor, pick a day and time from their real availability and send a request. Your instructor accepts it in the app, and you see the confirmation there. There is nothing to ring or chase.',
+      },
+      {
+        q: 'Can I book a driving lesson for tomorrow in Norwich?',
+        a: 'If an instructor has a free slot tomorrow, yes. The app shows each instructor\'s open slots, so you can see straight away who can take you. Your instructor can accept a request up to 30 minutes before the lesson starts.',
+      },
+      {
+        q: 'Is there an app for booking driving lessons in Norwich?',
+        a: 'Yes. Newdryve is a free app on iPhone and Android for finding verified Norwich driving instructors, seeing their real availability and requesting lessons.',
+      },
+      {
+        q: 'Can I choose manual or automatic lessons?',
+        a: 'Yes. Each instructor profile shows whether they teach in a manual or an automatic car, so you can pick one that matches the licence you want.',
       },
     ],
     related: [

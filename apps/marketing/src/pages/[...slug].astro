@@ -25,7 +25,6 @@ import {
   getRelatedPages,
   pagePath,
   seoPages,
-  waitlistLabel,
   type SeoPage,
 } from '../content/seo-pages';
 import { SITE_URL } from '../config/site';
@@ -224,7 +223,7 @@ const jsonLd = [
 
           <div class="mt-9 flex flex-wrap gap-3">
             <GetAppButton class="nd-btn nd-btn-lg">{conversionLabel()}</GetAppButton>
-            <a href="/#join" class="nd-btn-secondary nd-btn-lg">Join the waitlist</a>
+            <a href="/#join" class="nd-btn-secondary nd-btn-lg">Check your postcode</a>
           </div>
 
           <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
@@ -593,9 +592,7 @@ const jsonLd = [
               book with confidence instead of guesswork.
             </p>
             <div class="flex flex-wrap justify-center gap-3">
-              <a href="/#join" class="nd-btn nd-btn-lg">
-                {waitlistLabel()}
-              </a>
+              <GetAppButton class="nd-btn nd-btn-lg">{conversionLabel()}</GetAppButton>
               <a href="/instructors" class="nd-btn-secondary nd-btn-lg">
                 I'm an instructor
               </a>
