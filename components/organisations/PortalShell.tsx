@@ -23,6 +23,8 @@ export const NAV: NavItem[] = [
   { href: "/organisations/test-results", label: "Test results", icon: "flag" },
   { href: "/organisations/timesheets", label: "Timesheets", icon: "clock" },
   { href: "/organisations/invoices", label: "Invoices", icon: "doc" },
+  // The school's own website (prices, dates, areas): a school admin's, never an operator's.
+  { href: "/organisations/website", label: "Website", icon: "external" },
   { href: "/organisations/operators", label: "Operators", icon: "key" },
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
