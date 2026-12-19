@@ -7,6 +7,7 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CoverageCheck from '../components/CoverageCheck.astro';
+import StoreBadges from '../components/StoreBadges.astro';
 import Car from '../components/Car.astro';
 import Phone from '../components/Phone.astro';
 import Scallop from '../components/Scallop.astro';
@@ -127,6 +128,13 @@ const licence =
           they&rsquo;re actually free, and request a slot in the app in a few taps. No phone calls,
           no booking fees.
         </p>
+
+        <!--
+          Phones only: most visitors arrive from Instagram and TikTok ads
+          wanting the app, so the store buttons sit straight under the lede,
+          above the postcode check. Desktop keeps the QR band further down.
+        -->
+        <StoreBadges class="mt-7 md:hidden" />
 
         <div class="mt-9 w-full">
           <CoverageCheck />
