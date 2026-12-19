@@ -27,11 +27,12 @@ export const NAV: NavItem[] = [
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
-/** An operator's portal (ADR-109): the school's calendar, its students and its packages, nothing else. Tabs in the top bar. */
+/** An operator's portal (ADR-109): the school's calendar, its students, its packages and setting up its Stripe payments. Tabs in the top bar. */
 export const OPERATOR_NAV: NavItem[] = [
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/students", label: "Students", icon: "users" },
   { href: "/organisations/packages", label: "Packages", icon: "gift" },
+  { href: "/organisations/payments", label: "Payments", icon: "doc" },
 ];
 
 /** Who is signed in, for the parts of a page that differ by it. */

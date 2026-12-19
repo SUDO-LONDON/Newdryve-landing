@@ -179,11 +179,11 @@ describe("Packages for an operator", () => {
 });
 
 describe("the portal for an operator", () => {
-  it("shows only Calendar, Students and Packages, and no bell", () => {
+  it("shows only Calendar, Students, Packages and Payments, and no bell", () => {
     vi.stubGlobal("fetch", vi.fn(async () => respond({ items: [], unread: 0 })));
     render(<PortalShell email="jo@school.test" role="operator"><p>page</p></PortalShell>);
     const nav = screen.getAllByRole("navigation", { name: "Portal sections" })[0]!;
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Calendar", "Students", "Packages"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Calendar", "Students", "Packages", "Payments"]);
     expect(screen.queryByRole("button", { name: /notifications/i })).toBeNull();
   });
 
