@@ -23,6 +23,12 @@ export interface SitePriceList {
   id: string;
   title: string;
   note?: string;
+  /**
+   * The list's name on the website, where a page lets people pick between
+   * lists. The school edits it; empty shows no name. Absent: the site shows
+   * none, and the page offers no box for it.
+   */
+  label?: string;
   columns: SitePriceColumn[];
   rows: SitePriceRow[];
 }
@@ -67,6 +73,7 @@ export interface SiteResponse {
 export const SITE_PRICE_MAX_PENCE = 10_000_000;
 export const SITE_DATES_MAX = 200;
 export const SITE_POSTCODES_MAX = 400;
+export const SITE_LABEL_MAX = 40;
 
 // ── Prices ───────────────────────────────────────────────────────────────────
 
@@ -181,6 +188,8 @@ export interface SiteDraft {
   dates: Record<string, SiteEventDate[]>;
   /** By area id. */
   postcodes: Record<string, string[]>;
+  /** A price list's name on the website, by list id: only lists that have one. */
+  labels: Record<string, string>;
 }
 
 export const priceKey = (listId: string, rowId: string, columnId: string) => `${listId}/${rowId}/${columnId}`;
@@ -196,17 +205,19 @@ export function draftOf(content: SiteContent): SiteDraft {
     prices,
     dates: Object.fromEntries((content.events ?? []).map((event) => [event.id, event.dates.map((d) => ({ date: d.date, times: [...d.times] }))])),
     postcodes: Object.fromEntries((content.areas ?? []).map((area) => [area.id, [...area.postcodes]])),
+    labels: Object.fromEntries((content.priceLists ?? []).filter((list) => typeof list.label === "string").map((list) => [list.id, list.label!])),
   };
 }
 
 /** One thing to put right before saving, and where it is on the page. */
 export interface SiteProblem {
-  /** A `priceKey`, `date:<event>/<date>`, `event:<id>` or `area:<id>`. */
+  /** A `priceKey`, `labelKey`, `date:<event>/<date>`, `event:<id>` or `area:<id>`. */
   at: string;
   message: string;
 }
 
 export const dateKey = (eventId: string, date: string) => `date:${eventId}/${date}`;
+export const labelKey = (listId: string) => `label:${listId}`;
 
 /**
  * The document to save: the stored one's structure, untouched, with the
@@ -216,8 +227,15 @@ export const dateKey = (eventId: string, date: string) => `date:${eventId}/${dat
 export function contentFromDraft(stored: SiteContent, draft: SiteDraft): { content: SiteContent; problems: SiteProblem[] } {
   const problems: SiteProblem[] = [];
 
+  const labelOf = (list: SitePriceList) => {
+    const label = (draft.labels?.[list.id] ?? list.label ?? "").trim();
+    if (label.length > SITE_LABEL_MAX) problems.push({ at: labelKey(list.id), message: `The name on your website can be at most ${SITE_LABEL_MAX} characters.` });
+    return label;
+  };
+
   const priceLists = (stored.priceLists ?? []).map((list) => ({
     ...list,
+    ...(typeof list.label === "string" ? { label: labelOf(list) } : {}),
     rows: list.rows.map((row) => ({
       ...row,
       prices: Object.fromEntries(

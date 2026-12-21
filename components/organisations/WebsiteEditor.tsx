@@ -9,6 +9,7 @@ import {
   dateKey,
   draftOf,
   isCalendarDate,
+  labelKey,
   parsePostcodes,
   parsePounds,
   poundsText,
@@ -182,6 +183,7 @@ export default function WebsiteEditor({ site, today }: WebsiteEditorProps) {
                 show={(key) => checked || Boolean(touched[key])}
                 problemAt={problemAt}
                 onChange={(key, text) => edit((d) => ({ ...d, prices: { ...d.prices, [key]: text } }))}
+                onLabel={(text) => edit((d) => ({ ...d, labels: { ...d.labels, [list.id]: text } }))}
                 onLeave={(key) => {
                   setTouched((t) => ({ ...t, [key]: true }));
                   // A good price is tidied to "£40.00" once its box is left.
@@ -287,6 +289,7 @@ function PriceTable({
   problemAt,
   onChange,
   onLeave,
+  onLabel,
 }: {
   list: SitePriceList;
   draft: SiteDraft;
@@ -294,10 +297,24 @@ function PriceTable({
   problemAt: (key: string) => string | null;
   onChange: (key: string, text: string) => void;
   onLeave: (key: string) => void;
+  onLabel: (text: string) => void;
 }) {
   return (
     <div>
       <SubHeading title={list.title} note={list.note} />
+      {typeof list.label === "string" ? (
+        <Field
+          className="mt-3 max-w-sm"
+          label="Name on your website"
+          aria-label={`${list.title}: name on your website`}
+          help="Shown where your website lets people switch between price lists. Leave it empty to show no name."
+          autoComplete="off"
+          maxLength={60}
+          value={draft.labels[list.id] ?? ""}
+          error={show(labelKey(list.id)) ? problemAt(labelKey(list.id)) : null}
+          onChange={(e) => onLabel(e.target.value)}
+        />
+      ) : null}
       <div className="mt-3 overflow-x-auto">
         <table className="block w-full border-collapse text-left sm:table">
           <thead className="hidden sm:table-header-group">
