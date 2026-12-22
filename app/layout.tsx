@@ -1,18 +1,35 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
+import "./fonts.css";
 import "./globals.css";
 
-// Editorial display serif for headings — gives the page a premium, funded-startup feel.
-const dmSans = DM_Sans({
+// The font files are ours (assets/fonts), never downloaded while building: see
+// app/fonts.css, which holds the rest of each family.
+const dmSans = localFont({
+  src: "../assets/fonts/dm-sans-latin.woff2",
   variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+  declarations: [
+    { prop: "unicode-range", value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD" },
+  ],
+  adjustFontFallback: false,
+  fallback: ["DM Sans", "DM Sans Fallback"],
 });
 
-const fraunces = Fraunces({
+// Editorial display serif for headings.
+const fraunces = localFont({
+  src: "../assets/fonts/fraunces-latin.woff2",
   variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["opsz"],
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  declarations: [
+    { prop: "unicode-range", value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD" },
+  ],
+  adjustFontFallback: false,
+  fallback: ["Fraunces", "Fraunces Fallback"],
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://newdryve.com";

@@ -102,27 +102,31 @@ describe("school portal design rules", () => {
     const fonts = readFileSync(join(ROOT, "components/instructor/fonts.ts"), "utf8");
     const portal = fonts.match(/export const portalFontVariables = `([^`]*)`/);
     expect(portal?.[1]).toBe("${bricolage.variable} ${instrumentSans.variable}");
-    expect(fonts).toMatch(/const bricolage = Bricolage_Grotesque\(/);
-    expect(fonts).toMatch(/const instrumentSans = Instrument_Sans\(/);
+    expect(fonts).toMatch(/const bricolage = localFont\(\{\s*src: "[^"]*\/bricolage-grotesque-latin\.woff2"/);
+    expect(fonts).toMatch(/const instrumentSans = localFont\(\{\s*src: "[^"]*\/instrument-sans-latin\.woff2"/);
   });
 
-  // Turbopack's production build fails ("next/font/google queries have exactly
-  // one entry") when one Google font is declared in two places.
-  it("declares each Google font once in the whole site", () => {
-    const seen = new Map<string, string[]>();
-    for (const dir of ["app", "components", "lib"]) {
-      for (const path of files(join(ROOT, dir))) {
-        const source = readFileSync(path, "utf8");
-        const imported = source.match(/import\s*\{([^}]*)\}\s*from\s*"next\/font\/google"/);
-        if (!imported) continue;
-        for (const name of imported[1].split(",").map((part) => part.trim()).filter(Boolean)) {
-          if (!new RegExp(`\\b${name}\\(`).test(source)) continue;
-          seen.set(name, [...(seen.get(name) ?? []), relative(ROOT, path)]);
-        }
-      }
-    }
-    const twice = [...seen].filter(([, where]) => where.length > 1);
-    expect(twice).toEqual([]);
+  // Google sometimes answers a build with a kind of font link Turbopack cannot
+  // read ("next/font/google queries have exactly one entry"), and the release
+  // fails. The files are ours: assets/fonts.
+  it("never downloads a font while building", () => {
+    const sources = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return sources(path);
+        return /\.(tsx?|css)$/.test(name) ? [path] : [];
+      });
+    const downloading = ["app", "components", "lib"]
+      .flatMap((dir) => sources(join(ROOT, dir)))
+      .filter((path) => /next\/font\/google|fonts\.(googleapis|gstatic)\.com/.test(readFileSync(path, "utf8")))
+      .map((path) => relative(ROOT, path));
+    expect(downloading).toEqual([]);
+
+    const css = readFileSync(join(ROOT, "app/fonts.css"), "utf8");
+    const used = [...css.matchAll(/url\("\.\.\/assets\/fonts\/([^"]+)"\)/g)].map((match) => match[1]!);
+    expect(used.length).toBeGreaterThan(0);
+    const stored = readdirSync(join(ROOT, "assets/fonts"));
+    expect(used.filter((name) => !stored.includes(name))).toEqual([]);
   });
 
   it("takes every colour in the token sheet from the app's light scheme, with no dark mode", () => {
