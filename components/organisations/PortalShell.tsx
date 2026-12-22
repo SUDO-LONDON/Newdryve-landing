@@ -16,8 +16,9 @@ export const NAV: NavItem[] = [
   { href: "/organisations/students", label: "Students", icon: "phone" },
   { href: "/organisations/live", label: "Live", icon: "car" },
   { href: "/organisations/requests", label: "Requests", icon: "message" },
-  // Messages and orders from the school's own website: a school admin's, never an operator's.
+  // Messages, orders and visits from the school's own website: a school admin's, never an operator's.
   { href: "/organisations/website-enquiries", label: "Website enquiries", icon: "send" },
+  { href: "/organisations/website-stats", label: "Website stats", icon: "trending" },
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/reassign", label: "Reassign", icon: "sync" },
   { href: "/organisations/learners", label: "Learners", icon: "users" },
