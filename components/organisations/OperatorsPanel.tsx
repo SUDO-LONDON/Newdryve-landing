@@ -256,7 +256,7 @@ function AddOperator({ onAdded }: { onAdded: (data: AddOperatorResponse) => void
       <CardHeader id="add-operator-heading" title="Add an operator" />
       <p className="mt-1 text-sm text-fg2">
         Use an email they don&apos;t already use for Newdryve. You get a WhatsApp link to send them. With a web password
-        they can also sign in at newdryve.com/organisations, where they see only Calendar, Students and Packages.
+        they can also sign in at newdryve.com/organisations, where they see only Calendar, Students, Packages and Orders.
       </p>
       <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="off" />

@@ -11,8 +11,8 @@ import { OPERATOR_HOME } from "@/lib/organisations/role";
 
 /**
  * The top of a page. For an operator it is the whole frame, as a desktop
- * calendar's top bar is: the wordmark, Calendar, Students and Packages as
- * tabs, the page's own controls (`children`), and the account. On a phone the
+ * calendar's top bar is: the wordmark, Calendar, Students, Packages and Orders
+ * as tabs, the page's own controls (`children`), and the account. On a phone the
  * tabs sit along the bottom. For an admin, whose frame is the side menu, it is
  * only the row of the page's controls.
  */

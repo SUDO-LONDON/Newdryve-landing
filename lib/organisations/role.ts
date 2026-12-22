@@ -1,7 +1,7 @@
 /**
  * Who is signed in to the school portal (Newdryve ADR-109): a school's
- * operator sees only Calendar, Students and Packages; a school admin (or a
- * super admin) sees the whole portal. Read from the session's app metadata,
+ * operator sees only Calendar, Students, Packages and Orders; a school admin
+ * (or a super admin) sees the whole portal. Read from the session's app metadata,
  * which only the API sets; every API call still checks the role itself, so
  * this decides only what the portal shows. Client-safe.
  */
