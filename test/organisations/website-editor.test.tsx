@@ -202,6 +202,25 @@ describe("WebsiteEditor", () => {
     expect(calls[1]!.body!.updated_at).toBe("2026-12-19T15:00:00.000Z");
   });
 
+  it("lets the admin rename or empty a price list's name on the website, only where the list has one", async () => {
+    const named = site();
+    named.content.priceLists[0]!.label = "2027";
+    const calls = stubFetch((call) => ({ status: 200, body: { site: { ...named, content: call.body!.content } } }));
+    render(<WebsiteEditor site={named} today="2026-12-19" />);
+    const box = field("Weekly manual lessons: name on your website");
+    expect(box.value).toBe("2027");
+    fireEvent.change(box, { target: { value: "" } });
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect((calls[0]!.body!.content as SchoolSite["content"]).priceLists[0]!.label).toBe("");
+  });
+
+  it("has no name box for a list without one", () => {
+    editor();
+    expect(screen.queryByLabelText("Weekly manual lessons: name on your website")).toBeNull();
+  });
+
   it("is not changed by retyping the same price another way", () => {
     editor();
     fireEvent.change(field(INTRO_OFF), { target: { value: "400" } });

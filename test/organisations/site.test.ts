@@ -3,6 +3,7 @@ import {
   comparePostcodes,
   contentFromDraft,
   draftOf,
+  labelKey,
   isCalendarDate,
   parsePostcodes,
   parsePounds,
@@ -134,6 +135,27 @@ describe("contentFromDraft", () => {
     const { problems } = contentFromDraft(CONTENT, draft);
     expect(problems.map((p) => p.at)).toEqual(["weekly/intro/a-off", "date:young-drivers/2027-04-17"]);
     expect(problems[1]!.message).toContain("Sat 17 Apr 2027");
+  });
+});
+
+describe("a price list's name on the website", () => {
+  const named: SiteContent = { ...CONTENT, priceLists: [{ ...CONTENT.priceLists[0]!, label: "2027" }] };
+
+  it("is only in the draft for a list that has one, and saved trimmed", () => {
+    expect(draftOf(CONTENT).labels).toEqual({});
+    const draft = draftOf(named);
+    expect(draft.labels).toEqual({ weekly: "2027" });
+    draft.labels.weekly = "  From January ";
+    expect(contentFromDraft(named, draft).content.priceLists[0]!.label).toBe("From January");
+    draft.labels.weekly = "";
+    expect(contentFromDraft(named, draft).content.priceLists[0]!.label).toBe("");
+    expect(contentFromDraft(CONTENT, draftOf(CONTENT)).content.priceLists[0]).not.toHaveProperty("label");
+  });
+
+  it("names one over 40 characters", () => {
+    const draft = draftOf(named);
+    draft.labels.weekly = "x".repeat(41);
+    expect(contentFromDraft(named, draft).problems).toEqual([{ at: labelKey("weekly"), message: "The name on your website can be at most 40 characters." }]);
   });
 });
 
