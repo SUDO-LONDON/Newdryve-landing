@@ -73,18 +73,12 @@ function SchoolPaymentsCard({ school, showName }: { school: SchoolPaymentsRow; s
  * school's own Stripe account"). Opens Stripe's hosted setup; Stripe sends
  * the admin back here when they finish or the link expires.
  */
-export default function PaymentsPanel({ schools, asPage = false }: { schools: SchoolPaymentsRow[]; asPage?: boolean }) {
+export default function PaymentsPanel({ schools }: { schools: SchoolPaymentsRow[] }) {
   return (
-    <section id="payments" aria-labelledby="payments-title" className={asPage ? undefined : "mt-8"}>
-      {asPage ? (
-        <h1 id="payments-title" className="font-heading text-[28px] leading-tight tracking-[-0.02em]">
-          Payments to your school
-        </h1>
-      ) : (
-        <h2 id="payments-title" className="font-heading text-2xl leading-tight tracking-[-0.02em]">
-          Payments to your school
-        </h2>
-      )}
+    <section id="payments" aria-labelledby="payments-title" className="mt-8">
+      <h2 id="payments-title" className="font-heading text-2xl leading-tight tracking-[-0.02em]">
+        Payments to your school
+      </h2>
       <p className="mt-2 max-w-3xl text-[15px] leading-[22px] text-fg2">
         Stripe asks for your business details, a director&rsquo;s identity and the bank account to pay into. You enter
         these on Stripe&rsquo;s own pages; Newdryve never sees your bank details.

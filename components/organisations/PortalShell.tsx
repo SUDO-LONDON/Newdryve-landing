@@ -16,6 +16,8 @@ export const NAV: NavItem[] = [
   { href: "/organisations/students", label: "Students", icon: "phone" },
   { href: "/organisations/live", label: "Live", icon: "car" },
   { href: "/organisations/requests", label: "Requests", icon: "message" },
+  // Messages and orders from the school's own website: a school admin's, never an operator's.
+  { href: "/organisations/website-enquiries", label: "Website enquiries", icon: "send" },
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/reassign", label: "Reassign", icon: "sync" },
   { href: "/organisations/learners", label: "Learners", icon: "users" },
@@ -29,12 +31,12 @@ export const NAV: NavItem[] = [
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
-/** An operator's portal (ADR-109): the school's calendar, its students, its packages and setting up its Stripe payments. Tabs in the top bar. */
+/** An operator's portal (ADR-109): the school's calendar, its students, its packages and what was bought on its website. Tabs in the top bar. */
 export const OPERATOR_NAV: NavItem[] = [
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/students", label: "Students", icon: "users" },
   { href: "/organisations/packages", label: "Packages", icon: "gift" },
-  { href: "/organisations/payments", label: "Payments", icon: "doc" },
+  { href: "/organisations/orders", label: "Orders", icon: "doc" },
 ];
 
 /** Who is signed in, for the parts of a page that differ by it. */
@@ -122,7 +124,7 @@ export default function PortalShell({
   email: string | null;
   /** A school was chosen in the picker, so offer to change it. */
   schoolChosen?: boolean;
-  /** An operator sees Calendar, Students and Packages only, and no bell (ADR-109). */
+  /** An operator sees Calendar, Students, Packages and Orders only, and no bell (ADR-109). */
   role?: PortalRole;
   children: React.ReactNode;
 }) {

@@ -19,7 +19,7 @@ export default async function PortalLayout({ children }: { children: React.React
     data: { session },
   } = await supabase.auth.getSession();
   const schoolChosen = Boolean(await getChosenSchool());
-  // ADR-109: an operator's portal is Calendar, Students and Packages only.
+  // ADR-109: an operator's portal is Calendar, Students, Packages and Orders only.
   const role = portalRoleOf(session?.user.app_metadata);
   return (
     <PortalShell email={session?.user.email ?? null} schoolChosen={schoolChosen} role={role}>
