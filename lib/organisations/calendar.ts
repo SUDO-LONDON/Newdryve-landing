@@ -372,9 +372,9 @@ export function itemStatusLabel(item: CalendarItem): string {
   }
 }
 
-/** The calendar's address: view, start day and any instructors hidden. */
-export function calendarHref(view: CalendarView, date: string, hidden: string[]): string {
+/** The calendar's address: view, start day and the instructors ticked. */
+export function calendarHref(view: CalendarView, date: string, shown: string[]): string {
   const params = new URLSearchParams({ view, date });
-  if (hidden.length) params.set("hide", hidden.join(","));
+  if (shown.length) params.set("show", shown.join(","));
   return `/organisations/calendar?${params.toString()}`;
 }

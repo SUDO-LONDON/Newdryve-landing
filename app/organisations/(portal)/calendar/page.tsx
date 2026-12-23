@@ -8,7 +8,7 @@ import { orgRead } from "@/lib/organisations/portal";
 export const metadata: Metadata = { title: "Calendar" };
 export const dynamic = "force-dynamic";
 
-type Search = { view?: string; date?: string; hide?: string };
+type Search = { view?: string; date?: string; show?: string };
 
 /**
  * The school's calendar (ADR-109): every instructor's day, week or month, for
@@ -19,7 +19,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const search = await searchParams;
   const view: CalendarView = search.view === "day" ? "day" : search.view === "month" ? "month" : "week";
   const date = search.date && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : londonToday();
-  const hidden = (search.hide ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const shown = (search.show ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id));
   const dates = datesFor(view, date);
   const from = dates[0]!;
   const weeks = Math.ceil(dates.length / 7);
@@ -52,7 +52,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       packages={packages.packages ?? []}
       view={view}
       date={date}
-      hidden={hidden}
+      shown={shown}
       viewChosen={Boolean(search.view)}
       now={now}
     />

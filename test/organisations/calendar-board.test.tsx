@@ -69,7 +69,7 @@ const NOW = Date.parse("2026-12-14T09:00:00.000Z");
 
 function board(over: Partial<Parameters<typeof CalendarBoard>[0]> = {}) {
   return render(
-    <CalendarBoard school={school} initial={calendar} initialHolds={[hold]} learners={learners} view="week" date="2026-12-16" hidden={[]} viewChosen now={NOW} {...over} />
+    <CalendarBoard school={school} initial={calendar} initialHolds={[hold]} learners={learners} view="week" date="2026-12-16" shown={[ANNA, BEN]} viewChosen now={NOW} {...over} />
   );
 }
 
@@ -137,6 +137,24 @@ describe("the school's calendar", () => {
     const waiting = screen.getByRole("button", { name: /^Tom B\./ }).className;
     expect(waiting).toMatch(/\bborder-cal-2\b/);
     expect(waiting).not.toMatch(/\bbg-cal-2\b/);
+  });
+
+  it("opens with nobody ticked, to pick the one diary wanted", () => {
+    board({ shown: [] });
+    const box = (name: RegExp) => within(screen.getByRole("list", { name: "Instructors to show" })).getByLabelText(name) as HTMLInputElement;
+    expect([box(/Anna Smith/).checked, box(/Ben Jones/).checked]).toEqual([false, false]);
+    expect(screen.queryByRole("button", { name: /^Priya S\./ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Anna Smith" }));
+    expect(screen.getByRole("button", { name: /^Priya S\./ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Tom B\./ })).toBeNull();
+    expect(window.location.search).toContain(`show=${ANNA}`);
+    fireEvent.click(screen.getByRole("button", { name: "Untick everyone" }));
+    expect(screen.getByText("Whose diary do you want to see?")).toBeTruthy();
+  });
+
+  it("a school with one instructor opens on their diary", () => {
+    board({ shown: [], initial: { ...calendar, instructors: calendar.instructors.slice(0, 1) } });
+    expect(screen.getByRole("button", { name: /^Priya S\./ })).toBeTruthy();
   });
 
   it("hides an instructor's lessons when they are unticked, and shows them again", () => {
