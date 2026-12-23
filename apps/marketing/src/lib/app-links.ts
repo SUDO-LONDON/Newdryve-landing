@@ -3,6 +3,7 @@
  * app.newdryve.com was retired (December 2026):
  *
  *   /i/<code>        an instructor's invite (the app's src/native/v2/inviteLinks.mjs)
+ *   /i/school/<id>   a school's page, from its own website (src/native/v2/schoolLinks.mjs)
  *   /claim/<token>   a school's held lesson (src/native/v2/claimLinks.mjs)
  *   /track/<token>   a private student's lesson tracker (public/track.js)
  *
@@ -114,6 +115,39 @@ export function formatInviteCode(raw: unknown): string | null {
 /** Google Play's listing with the invite as its install referrer. */
 export function playStoreUrlForInvite(code: string): string {
   return `${PLAY_STORE_URL}&referrer=${encodeURIComponent(`${INVITE_REFERRER_PARAM}=${code}`)}`;
+}
+
+const SCHOOL_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export function normalizeSchoolId(raw: unknown): string | null {
+  return typeof raw === 'string' && SCHOOL_ID.test(raw) ? raw.toLowerCase() : null;
+}
+
+/** The app reads this from Google Play's install referrer (the app's schoolLinks.mjs). */
+export const SCHOOL_REFERRER_PARAM = 'newdryve_school';
+
+/** The stores for a school's link, carrying which advert or button the visit came from. */
+export function schoolStoreUrls(id: string, query: URLSearchParams) {
+  const referrer = new URLSearchParams({ [SCHOOL_REFERRER_PARAM]: id });
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    const value = query.get(key);
+    if (value) referrer.set(key, value.slice(0, 100));
+  }
+  const campaign = (query.get('utm_campaign') || query.get('utm_source') || 'school-link').replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40);
+  return {
+    ios: `${APP_STORE_URL}?ct=${campaign}&mt=8`,
+    android: `${PLAY_STORE_URL}&referrer=${encodeURIComponent(referrer.toString())}`,
+  };
+}
+
+/**
+ * The store a phone without the app goes straight to. Null shows the page: on
+ * a computer, and in the browsers inside Instagram and Facebook, which can
+ * open this page on a phone that does have the app.
+ */
+export function storeFor(userAgent: string): 'ios' | 'android' | null {
+  if (/Instagram|FBAN|FBAV|FB_IAB|FB4A|FBIOS|TikTok|musical_ly|BytedanceWebview/i.test(userAgent)) return null;
+  if (/iPhone|iPad|iPod/.test(userAgent)) return 'ios';
+  return /Android/i.test(userAgent) ? 'android' : null;
 }
 
 const CLAIM_TOKEN = /^[A-Za-z0-9_-]{32,64}$/;

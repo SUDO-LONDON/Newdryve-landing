@@ -1,0 +1,46 @@
+---
+/**
+ * A school's own link: /i/school/<organisation id>, behind the Book buttons on
+ * a school's website. An installed app opens the school itself
+ * (/.well-known claims /i/*). Reaching this page means it did not, so a phone
+ * goes to its app store; Google Play hands the school back on first launch.
+ */
+import LinkPage from '../../../components/LinkPage.astro';
+import { appVariantFor, linkPageHeaders, normalizeSchoolId, requestHostname, schoolStoreUrls, storeFor } from '../../../lib/app-links';
+
+export const prerender = false;
+
+for (const [name, value] of Object.entries(linkPageHeaders("'none'"))) Astro.response.headers.set(name, value);
+
+const id = normalizeSchoolId(Astro.params.id);
+const stores = id ? schoolStoreUrls(id, Astro.url.searchParams) : null;
+const store = storeFor(Astro.request.headers.get('user-agent') || '');
+if (stores && store) {
+  return new Response(null, { status: 302, headers: { Location: stores[store], 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } });
+}
+const app = appVariantFor(requestHostname(Astro.request, Astro.url.hostname));
+---
+
+<LinkPage
+  title="Book your lessons · Newdryve"
+  description="Book your driving lessons in the Newdryve app."
+  tag="Book a lesson"
+  playUrl={stores?.android}
+>
+  {
+    id ? (
+      <section class="panel state">
+        <h1>Book your lessons in the app</h1>
+        <p>Already have Newdryve on this phone? Open it and you'll go straight to your driving school. If not, get the app below.</p>
+        <p class="button-row">
+          <a class="button" href={`${app.scheme}://i/school/${id}`}>{app.live ? 'Open in the app' : 'Open in Newdryve Staging'}</a>
+        </p>
+      </section>
+    ) : (
+      <section class="panel state">
+        <h1>This link isn't working</h1>
+        <p>Get the app below, then find your driving school under Discover.</p>
+      </section>
+    )
+  }
+</LinkPage>

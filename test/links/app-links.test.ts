@@ -12,8 +12,11 @@ import {
   linkPageHeaders,
   normalizeClaimToken,
   normalizeInviteCode,
+  normalizeSchoolId,
   playStoreUrlForInvite,
   requestHostname,
+  schoolStoreUrls,
+  storeFor,
   trackerApiOrigin,
   wellKnownResponse,
 } from "@/apps/marketing/src/lib/app-links";
@@ -100,6 +103,27 @@ describe("invite codes", () => {
   });
 });
 
+describe("a school's link", () => {
+  const ID = "909cf12e-6223-40b8-bbc5-1a1ef5f37f2e";
+  it("accepts an organisation id only", () => {
+    expect(normalizeSchoolId(ID.toUpperCase())).toBe(ID);
+    for (const bad of ["", "x", `${ID}/x`, "7K3QF9XM2D", undefined]) expect(normalizeSchoolId(bad)).toBeNull();
+  });
+
+  it("carries the school and the advert to Google Play, and the campaign to the App Store", () => {
+    const urls = schoolStoreUrls(ID, new URLSearchParams("utm_source=chilled-site&utm_campaign=xmas offer&evil=1"));
+    expect(new URL(urls.android).searchParams.get("referrer")).toBe(`newdryve_school=${ID}&utm_source=chilled-site&utm_campaign=xmas+offer`);
+    expect(urls.ios).toBe("https://apps.apple.com/gb/app/newdryve/id6795593802?ct=xmas-offer&mt=8");
+  });
+
+  it("sends a phone to its store, and shows the page on a computer and inside social apps", () => {
+    expect(storeFor("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Safari/604.1")).toBe("ios");
+    expect(storeFor("Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140")).toBe("android");
+    expect(storeFor("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Instagram 400.0")).toBeNull();
+    expect(storeFor("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605")).toBeNull();
+  });
+});
+
 describe("claim tokens", () => {
   it("accept 32 to 64 URL-safe characters only", () => {
     expect(normalizeClaimToken(TOKEN)).toBe(TOKEN);
@@ -138,7 +162,7 @@ describe("page headers", () => {
 });
 
 describe("the link pages", () => {
-  const pages = ["claim/[token].astro", "i/[code].astro", "track/[token].astro"].map((file) => readFileSync(path.join(marketing, "src/pages", file), "utf8"));
+  const pages = ["claim/[token].astro", "i/[code].astro", "i/school/[id].astro", "track/[token].astro"].map((file) => readFileSync(path.join(marketing, "src/pages", file), "utf8"));
   const shell = readFileSync(path.join(marketing, "src/components/LinkPage.astro"), "utf8");
 
   it("render on the server, so each answer carries its own headers", () => {

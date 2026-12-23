@@ -725,7 +725,7 @@ const SOLO_INSTRUCTORS: Draft = {
         },
         {
           q: 'A pupil has already paid me for hours. How do I add them?',
-          a: 'Record them on the learner’s screen in the app, under Hours, or tell the WhatsApp assistant, for example “Omar paid £430 for 10 hours and has 6 left”. Record the whole block and how much is already used. Once their account is linked to you, lessons they take in the app come off the hours too and are not charged. They still need a card saved.',
+          a: 'Record them on the learner’s screen in the app, under Hours, or tell the WhatsApp assistant, for example “Omar paid £430 for 10 hours and has 6 left”. Record the whole block and how much is already used. Add the learner’s mobile and we text them a link. They need the Newdryve app to claim the hours, and you are told when they have. Lessons they book with you in the app then come off those hours and are not charged. They still need a card saved.',
         },
       ],
     },
