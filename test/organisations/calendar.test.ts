@@ -149,6 +149,6 @@ describe("calendar: the grid", () => {
     expect(isBusyTime(lesson("a", "b"))).toBe(false);
     expect(initials("Anna Smith")).toBe("AS");
     expect(initials("Cher")).toBe("C");
-    expect(calendarHref("day", "2026-12-16", ["a", "b"])).toBe("/organisations/calendar?view=day&date=2026-12-16&hide=a%2Cb");
+    expect(calendarHref("day", "2026-12-16", ["a", "b"])).toBe("/organisations/calendar?view=day&date=2026-12-16&show=a%2Cb");
   });
 });

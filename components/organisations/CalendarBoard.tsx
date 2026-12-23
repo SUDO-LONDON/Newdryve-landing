@@ -120,7 +120,7 @@ export default function CalendarBoard({
   packages = [],
   view: startView,
   date: startDate,
-  hidden: startHidden,
+  shown: startShown,
   viewChosen,
   now: serverNow,
 }: {
@@ -131,7 +131,8 @@ export default function CalendarBoard({
   packages?: DeskPackage[];
   view: CalendarView;
   date: string;
-  hidden: string[];
+  /** The instructors ticked. Nobody, unless the address says: the office opens the one diary it wants. */
+  shown: string[];
   /** The view came from the address; otherwise a phone opens on one day. */
   viewChosen: boolean;
   now: number;
@@ -142,7 +143,8 @@ export default function CalendarBoard({
   // so a bigger school opens on today, a column each, unless the address says otherwise.
   const [view, setView] = useState<CalendarView>(!viewChosen && initial.instructors.length >= CROWDED ? "day" : startView);
   const [anchor, setAnchor] = useState(startDate);
-  const [hidden, setHidden] = useState<string[]>(startHidden);
+  // A school with one instructor has nobody to choose between.
+  const [shown, setShown] = useState<string[]>(initial.instructors.length === 1 ? [initial.instructors[0]!.instructor_id] : startShown);
   const [data, setData] = useState<SchoolCalendar>(initial);
   const [holds, setHolds] = useState<DeskHold[]>(initialHolds);
   const [loading, setLoading] = useState(false);
@@ -161,7 +163,9 @@ export default function CalendarBoard({
   const today = londonDateOf(new Date(now).toISOString());
   const dates = useMemo(() => datesFor(view, anchor), [view, anchor]);
   const roster = data.instructors;
-  const visible = roster.filter((i) => !hidden.includes(i.instructor_id));
+  const visible = roster.filter((i) => shown.includes(i.instructor_id));
+  const picked = visible.length > 0;
+  const showEveryone = () => setShown(roster.map((i) => i.instructor_id));
   const ownerOf = useMemo(() => new Map(roster.map((i, index) => [i.instructor_id, index])), [roster]);
   const names = useMemo(() => new Map(roster.map((i) => [i.instructor_id, i.name])), [roster]);
   const live = holds.filter((h) => h.status === "held");
@@ -193,8 +197,8 @@ export default function CalendarBoard({
 
   // The address follows the view, so a reload or a shared link opens the same calendar.
   useEffect(() => {
-    window.history.replaceState(window.history.state, "", calendarHref(view, anchor, hidden));
-  }, [view, anchor, hidden]);
+    window.history.replaceState(window.history.state, "", calendarHref(view, anchor, shown));
+  }, [view, anchor, shown]);
 
   // Fetch only what the loaded days don't cover, a week at a time.
   const load = useCallback(async (force = false) => {
@@ -239,9 +243,9 @@ export default function CalendarBoard({
     const at = new Date(serverNow).toISOString();
     const target = dates.includes(londonDateOf(at)) ? londonMinutes(at) - 120 : 8 * 60;
     el.scrollTop = Math.max(0, ((target - start) / SLOT_MINUTES) * ROW);
-    // When the page opens, and when coming back from the month.
+    // When the first instructor is ticked, and when coming back from the month.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timed]);
+  }, [timed, picked]);
 
   const go = useCallback((direction: 1 | -1) => setAnchor((d) => stepAnchor(view, d, direction)), [view]);
 
@@ -266,7 +270,7 @@ export default function CalendarBoard({
     return () => window.removeEventListener("keydown", onKey);
   }, [today, go]);
 
-  const toggle = (id: string) => setHidden((list) => (list.includes(id) ? list.filter((h) => h !== id) : [...list, id]));
+  const toggle = (id: string) => setShown((list) => (list.includes(id) ? list.filter((s) => s !== id) : [...list, id]));
   const close = () => {
     setOpen(null);
     setDraft(null);
@@ -387,7 +391,7 @@ export default function CalendarBoard({
                   type="checkbox"
                   className="size-[18px] shrink-0"
                   style={{ accentColor: colourFor(index).token }}
-                  checked={!hidden.includes(i.instructor_id)}
+                  checked={shown.includes(i.instructor_id)}
                   onChange={() => toggle(i.instructor_id)}
                 />
                 <span className="truncate">{i.name}</span>
@@ -395,7 +399,8 @@ export default function CalendarBoard({
             </li>
           ))}
         </ul>
-        {hidden.length ? <TextButton className="ml-2 mt-1" onClick={() => setHidden([])}>Show everyone</TextButton> : null}
+        {visible.length < roster.length ? <TextButton className="ml-2 mt-1" onClick={showEveryone}>Show everyone</TextButton> : null}
+        {picked && roster.length > 1 ? <TextButton className="ml-2 mt-1" onClick={() => setShown([])}>Untick everyone</TextButton> : null}
       </section>
 
       {live.length ? (
@@ -479,8 +484,18 @@ export default function CalendarBoard({
           className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-card ${operator ? "lg:mb-4 lg:mr-4 lg:rounded-card" : "rounded-card border border-line"}`}
         >
           {error ? <Notice tone="red" icon="alert" className="m-3">{error}</Notice> : null}
-          {visible.length === 0 ? (
-            <EmptyCopy icon="users" title="Everyone is hidden" body="Tick an instructor to see their lessons." action={<Pill small onClick={() => setHidden([])}>Show everyone</Pill>} />
+          {!picked ? (
+            <EmptyCopy
+              icon="users"
+              title="Whose diary do you want to see?"
+              body="Pick an instructor. You can tick more than one."
+              action={
+                <div className="flex max-w-xl flex-wrap justify-center gap-2">
+                  {roster.map((i) => <Pill key={i.instructor_id} small variant="outline" onClick={() => setShown([i.instructor_id])}>{i.name}</Pill>)}
+                  <Pill small onClick={showEveryone}>Show everyone</Pill>
+                </div>
+              }
+            />
           ) : view === "month" ? (
             <MonthGrid
               dates={dates}
