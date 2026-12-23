@@ -12,8 +12,10 @@
  * (checked 13 December 2026). Each links to the guide that answers it in full
  * and lists the sources; when a rule or a figure changes, change both.
  *
- * When the app changes, change the answer here; the page, the search and the
- * FAQPage structured data all read from this list.
+ * When the app changes, change the answer here; the page, the search, the
+ * FAQPage structured data and the WhatsApp assistant (/faq.json) all read from
+ * this list. The assistant sends an answer word for word, so keep each one
+ * plain text and under 800 characters.
  */
 
 import type { FaqItem } from '../lib/schema';
@@ -93,7 +95,11 @@ const LEARNERS: Draft = {
         },
         {
           q: 'My instructor already teaches me. Can I use Newdryve with them?',
-          a: 'Yes, if they are on Newdryve: find them by name in Discover and book with them. If they use Newdryve but you have not joined yet, they can keep you as a private learner and send you a link to a page with your lessons, hours and progress.',
+          a: 'Yes, if they are on Newdryve. If they teach for a driving school, they can send you a link for each lesson: open it, download the app, add a card and confirm, and the lesson is booked and your account is linked to them. Otherwise find them by name in Discover and book. Until you join, they can keep you as a private learner and send you a page with your lessons, hours and progress.',
+        },
+        {
+          q: 'My instructor sent me a link to confirm a lesson. What do I do?',
+          a: 'Open it on your phone, download Newdryve if you do not have it, sign in or create an account, then check the time and price, add a card and confirm. The lesson is booked straight away. A link lasts up to 72 hours and stops an hour before the lesson, so ask your instructor for a new one if it has run out.',
         },
       ],
     },
@@ -157,7 +163,7 @@ const LEARNERS: Draft = {
         },
         {
           q: 'Do I need to add a card to book?',
-          a: 'Yes. A saved card is needed before you can request a lesson, unless the lesson is paid with hours you bought from a driving school. Nothing is charged when you book.',
+          a: 'Yes. A saved card is needed before you can book, even when the lesson is paid with hours you bought from your instructor; it is not charged for those lessons. The exception is a lesson paid with hours you bought from a driving school. Single lessons are charged after the lesson. A block, or a school’s trial lesson sold in the app, is paid when you buy it.',
         },
         {
           q: 'How far ahead can I book, and how late?',
@@ -165,7 +171,7 @@ const LEARNERS: Draft = {
         },
         {
           q: 'Can I request lots of lessons at once?',
-          a: 'Each request is for one lesson. You can have up to 3 requests waiting with one instructor and 10 in total, and you can never hold two lessons that overlap.',
+          a: 'If you buy a block in the app, you plan every lesson of it before you pay. Otherwise each request is for one lesson: you can have up to 3 waiting with one instructor and 10 in total. You can never hold two lessons that overlap.',
         },
         {
           q: 'Where will my instructor pick me up?',
@@ -191,7 +197,7 @@ const LEARNERS: Draft = {
       items: [
         {
           q: 'When am I charged?',
-          a: 'After the lesson, never when you book. At the end your instructor either charges your saved card or records that you paid by cash or bank transfer. They can also mark a lesson as no charge, for example if you were unwell or the car had a problem.',
+          a: 'After the lesson for a single lesson, never when you book. At the end your instructor charges your saved card, records that you paid by cash or bank transfer, or marks it as no charge. Two things are paid when you buy them: a block of hours, and a driving school’s trial lesson where the school sells it in the app. Lessons paid with hours you already have are not charged again.',
         },
         {
           q: 'How can I pay?',
@@ -227,7 +233,27 @@ const LEARNERS: Draft = {
         },
         {
           q: 'Can I pay for a block of lessons?',
-          a: 'Some driving schools sell packages of hours, which you pay the school for directly. Lessons paid with those hours need no card and count down your balance, and they can only be used with that school’s instructors. If you buy a block straight from your own instructor, they can record it in Newdryve so your lessons count down against it.',
+          a: 'Yes, where it is offered. Some driving schools sell blocks in the app: you see the price for your postcode, plan every lesson, and pay by card. Some schools also sell packages you pay them for directly. If you buy a block from your own instructor outside the app, they can record it so your lessons count down against it.',
+        },
+        {
+          q: 'Why does a school ask for my postcode before showing prices?',
+          a: 'Because its prices can depend on where you are picked up, whether you want manual or automatic, and whether the lesson is off-peak or peak. Off-peak is Monday to Friday, 8am to 5pm. Evenings and weekends are peak, and so are school holidays for manual lessons.',
+        },
+        {
+          q: 'What can I book first with a school that sells blocks?',
+          a: 'If you are new to the school, its trial lesson, where it has one. After your trial you can buy the school’s first block or pay for lessons one at a time. After the first block, you can buy more blocks from your own instructor where they offer them.',
+        },
+        {
+          q: 'I already have an instructor. Can I buy a block from them in the app?',
+          a: 'Yes, if they teach for a school that sells blocks in the app, take app bookings and can take card payments. Confirm a lesson from a link they send you first: that links your account to them. You then skip the new-learner trial and first block, and can buy their block from the start. If you first came through the school, you buy the school’s first block before your instructor’s.',
+        },
+        {
+          q: 'Do block hours run out?',
+          a: 'Hours you buy from an instructor never expire. Hours you buy from a driving school do: the app shows the date. Each block also says which times it covers, so off-peak hours cannot pay for a peak lesson.',
+        },
+        {
+          q: 'I paid my instructor for hours before I joined. Will I be charged again?',
+          a: 'No, as long as your instructor has recorded those hours and your account is linked to them. Lessons your hours cover come off your balance and your card is not charged. You still need a card saved, and it is charged for any lesson your hours do not cover.',
         },
       ],
     },
@@ -673,7 +699,7 @@ const SOLO_INSTRUCTORS: Draft = {
         },
         {
           q: 'How do I bring my existing pupils onto Newdryve?',
-          a: 'Ask them to download Newdryve and find you by name in Discover; then they book with you like any learner. Until they do, keep them in your diary as private learners.',
+          a: 'Ask them to download Newdryve and find you by name in Discover; then they book with you like any learner. Until they do, keep them in your diary as private learners. If you teach for a driving school on Newdryve, you can also send a pupil a link to confirm each lesson in the app.',
         },
       ],
     },
@@ -695,7 +721,11 @@ const SOLO_INSTRUCTORS: Draft = {
         },
         {
           q: 'Can I sell blocks of lessons?',
-          a: 'You can record a block of hours you have sold yourself, from 30 minutes to 1,000 hours. Lessons, including private ones, count down against it, and the hours never expire. You collect the money for the block yourself; Newdryve never charges it.',
+          a: 'You can record a block of hours you have sold yourself, from 30 minutes to 1,000 hours. Lessons, including private ones, count down against it, and the hours never expire. You collect the money for a block you record; Newdryve never charges it. Learners can only buy an instructor’s block in the app where the instructor teaches for a school that sells blocks there.',
+        },
+        {
+          q: 'A pupil has already paid me for hours. How do I add them?',
+          a: 'Record them on the learner’s screen in the app, under Hours, or tell the WhatsApp assistant, for example “Omar paid £430 for 10 hours and has 6 left”. Record the whole block and how much is already used. Once their account is linked to you, lessons they take in the app come off the hours too and are not charged. They still need a card saved.',
         },
       ],
     },
@@ -734,6 +764,10 @@ const SOLO_INSTRUCTORS: Draft = {
         {
           q: 'Can I keep pupils who are not on Newdryve in my diary?',
           a: 'Yes, as private learners. Their lessons block your diary so nothing is double-booked, and you can record notes, skills and how they paid for your own records. Newdryve takes no payment for them. You can send each one a private link to a page with their lessons, hours left and progress.',
+        },
+        {
+          q: 'Can I add a private lesson outside my working hours?',
+          a: 'Yes, at any time of day. If it goes over time you have blocked out or something in your own calendar, you are asked first. It can never go over another lesson, a held time or a sick day. Learners still only see free times inside your working hours.',
         },
         {
           q: 'How do reschedule requests work?',
@@ -901,11 +935,43 @@ const SOLO_INSTRUCTORS: Draft = {
       items: [
         {
           q: 'What is Diary on WhatsApp?',
-          a: 'An assistant that runs your diary from WhatsApp: accept or decline lesson requests with one tap, get a morning list of the day’s lessons, block out time, call in sick, cancel a lesson, add a private lesson, say you are running late and record a test result. It can read times from a photo of a paper diary, and it always asks yes or no before it changes anything. It appears in Settings when it is switched on for your account.',
+          a: 'An assistant that runs your diary from WhatsApp: accept lesson requests, get a morning list of the day’s lessons, see your week, block out time, call in sick, cancel a lesson, add a private lesson, record hours a learner has bought, say you are running late and record a test result. It can read times from a photo of a paper diary and answer questions from this page. It always asks yes or no before it changes anything. It appears in Settings when it is switched on for your account.',
         },
         {
           q: 'How do I link WhatsApp?',
           a: 'In Settings, Diary on WhatsApp, get a one-time code and send LINK and the code from your own WhatsApp within 15 minutes. Reply STOP at any time to unlink; requests then come back as texts and app notifications.',
+        },
+        {
+          q: 'What can I type to the WhatsApp assistant?',
+          a: 'Say it the way you would to a person: “block out Friday 2pm to 4pm”, “Jake cancelled tomorrow”, “what’s on Thursday”, “Omar paid £430 for 10 hours and has 6 left”. Type MENU for the options, RULES for what Newdryve charges, or FAQ for help. You can also just ask a question, like “how do payouts work?”.',
+        },
+        {
+          q: 'How do I see my whole week on WhatsApp?',
+          a: 'Type “my week” or “next week”. You get each day’s lessons, blocked and busy time, the gaps of an hour or more inside your working hours, and totals. Events from Google Calendar show as busy, without their names.',
+        },
+        {
+          q: 'How do I add a private lesson from WhatsApp?',
+          a: 'Type it, for example “add a lesson with Ann on Saturday at 7am for 90 minutes”. It can be outside your working hours. If it goes over your own busy time, the assistant tells you and asks before adding it. Add a new learner first with “add Ann Smith to my learners”.',
+        },
+        {
+          q: 'How do I turn a pupil’s diary lessons into app bookings?',
+          a: 'If you teach for a driving school on Newdryve, type “make app bookings for Omar”. The assistant finds his lessons in your diary and connected Google Calendar, shows the times and prices, and asks yes or no. You then get a message with a link per lesson to forward. He opens each one, adds a card and confirms, which books it and links his account to you. Lessons must be 1 hour, 90 minutes or 2 hours, and a length you offer.',
+        },
+        {
+          q: 'How long does a pupil have to confirm a lesson I offered?',
+          a: 'Up to 72 hours, or until an hour before the lesson if that is sooner. The time is held in your diary until then. If the link runs out, offer the lesson again.',
+        },
+        {
+          q: 'What happens to the Google Calendar entry when a pupil confirms?',
+          a: 'Nothing: Newdryve does not change or delete it. The lesson is booked in Newdryve as well, so tidy up the old entry yourself if you do not want both.',
+        },
+        {
+          q: 'How do prepaid hours work with app bookings?',
+          a: 'Record the hours first, then offer the lessons. The assistant tells you which lessons the hours cover and what is left. Those lessons come off the hours and the learner’s card is not charged, though they still need a card saved. A lesson the hours do not cover is charged to the card. To charge the card anyway, say so when you ask for the app bookings.',
+        },
+        {
+          q: 'Can the WhatsApp assistant answer my questions?',
+          a: 'Yes. Ask it in your own words and it replies with the answer from this page. If it cannot find one, email support@newdryve.com.',
         },
         {
           q: 'What does the WhatsApp assistant share?',
@@ -975,7 +1041,23 @@ const SCHOOL_INSTRUCTORS: Draft = {
         },
         {
           q: 'Can I sell my own blocks of hours?',
-          a: 'Yes. Hours a learner bought from your school are used first, with any of its instructors. Once those run out, you can record hours you sold the learner yourself; they are for your lessons only, and the school cannot move those lessons to a colleague.',
+          a: 'Yes, in two ways. If your school sells blocks in the app, your learners can buy the next block from you there by card, once they have had the school’s first block or if they were your pupil already. You can also record hours you sold outside the app. Either way the hours are for lessons with you only and never expire. Hours a learner has from the school are used first.',
+        },
+        {
+          q: 'Who sets the price of the blocks I sell in the app?',
+          a: 'The school’s price list does, by area, manual or automatic, and off-peak or peak. Every instructor at the school sells the same block at the same price, and the money goes to your own Stripe account. Your price for single lessons stays yours to set.',
+        },
+        {
+          q: 'Why can my learner not see a block to buy from me?',
+          a: 'Check that you take app bookings, appear by name on the school’s listing, can take card payments through Stripe, and teach the car they chose. The learner must also have had the school’s first block, or have been your pupil already, with their account linked to you by confirming a lesson you offered. Without that they still see pay as you go.',
+        },
+        {
+          q: 'Will my existing pupils be sent through the school’s trial and first block?',
+          a: 'Not once they are linked to you. Send them a link to confirm a lesson before they buy anything: from then on they skip the trial and the first block and can buy yours. A learner who booked or bought through the school before being linked stays a school learner until they have had the school’s first block.',
+        },
+        {
+          q: 'Can a learner get a refund on a block they bought from me?',
+          a: 'You make refunds in your own Stripe account. A full refund also removes the hours from the learner. You cannot remove hours paid for in the app any other way.',
         },
       ],
     },
@@ -985,7 +1067,7 @@ const SCHOOL_INSTRUCTORS: Draft = {
       items: [
         {
           q: 'Who pays me for my lessons?',
-          a: `Learners pay you, into your own Stripe account, exactly as for an independent instructor. Lesson money does not pass through the school or Newdryve, and Newdryve takes ${PRICING.commission}.`,
+          a: 'Learners pay you, into your own Stripe account, and Newdryve takes 0%. The exception is what the school sells itself: a trial lesson, a new-learner offer sold through a school that takes payment in the app, or a block or package. The learner pays the school for those, and how you are paid for teaching them is between you and the school. Blocks your learners buy from you are paid to you.',
         },
         {
           q: 'Who pays my Newdryve membership?',
@@ -1111,7 +1193,19 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'Can we sell packages of lessons?',
-          a: 'Yes. You sell packages of hours and take the payment yourself; Newdryve records them and never charges for a lesson paid with those hours. They can only be used with your instructors. You can correct a learner’s hours, and lessons whose instructor has left go on a list for you to reassign.',
+          a: 'Yes, in two ways. You can take the payment yourself and record the package, and Newdryve never charges for a lesson paid with those hours. Or we can switch on selling in the app, where learners pay your school by card for a trial and a first block. Both can only be used with your instructors. You can correct a learner’s hours, and lessons whose instructor has left go on a list for you to reassign.',
+        },
+        {
+          q: 'How does selling blocks in the app work?',
+          a: 'A new learner enters their postcode, sees your prices for their area and car, and pays your school by card for the trial lesson. After the trial they can buy your first block, planning every lesson before they pay. Your office confirms or changes each of those lessons. After the first block, learners buy further blocks from their own instructor at your listed price. Email hello@newdryve.com to set up your areas and prices.',
+        },
+        {
+          q: 'What happens when an instructor brings their own pupils?',
+          a: 'A pupil whose account is linked to one of your instructors is not treated as new to the school. They are not offered your trial, first block or intro offer, and pay the instructor directly for lessons and blocks. A learner who booked or bought through your school before being linked stays yours for the trial and first block.',
+        },
+        {
+          q: 'Can we list an instructor who does not want app bookings?',
+          a: 'Yes. Email hello@newdryve.com and we will switch off app bookings for them. Learners then cannot find or book them through your listing, and their price is not shown, but your office can still book lessons for them.',
         },
         {
           q: 'What happens when one of our instructors is off sick?',
@@ -1152,6 +1246,14 @@ const SCHOOLS: Draft = {
           a: 'Choose New caller and answer a few questions: their name, mobile, the full address the lesson starts from (with the postcode) and what they have paid for. Then say when they want to start: tap ASAP for the earliest free times among your instructors, Next week, Pick a day or Later times, or just type it, like tomorrow, Friday, next week, next month or 18 Jan. You can book up to 90 days ahead. Pick one and say Yes: the time is held and you get a link to send the caller, who confirms it in the app. A hold lasts up to 24 hours and ends 3 hours before the lesson; if it runs out, the time is freed and you are told.',
         },
         {
+          q: 'How long does a hold last?',
+          a: 'Up to 24 hours, and never later than 3 hours before the lesson. If the caller has not confirmed by then, the time is freed and the operator who held it is told. Waiting to confirm shows every hold, and you can send the caller their link again from there.',
+        },
+        {
+          q: 'How do operators add a learner?',
+          a: 'Choose Add a learner and answer the questions: their name, mobile, pickup postcode and manual or automatic. They go on your school’s list and nothing is sent to them. You can then use Find a learner to book them a lesson or record a package for them.',
+        },
+        {
           q: 'Does the assistant change anything without asking?',
           a: 'No. Holding a time, letting one go and recording a package sale each ask Yes first, and a Yes counts only within 15 minutes. Adding a learner saves them when you answer the last question and sends them nothing. Sending a caller their link again is one tap.',
         },
@@ -1176,6 +1278,10 @@ const SCHOOLS: Draft = {
           a: 'Yes. Type MENU for the menu, or words like new caller, add a learner, sell a package, packages, hours, diary, out now or find. When booking, type when they want to start, like ASAP, tomorrow, next week, in 3 weeks or next month. Where buttons do not show, the options are numbered: reply with the number.',
         },
         {
+          q: 'Can the school desk assistant answer questions?',
+          a: 'Yes. Ask a question like “how long does a hold last?” and it replies with the answer from this page. Type FAQ for the link.',
+        },
+        {
           q: 'What happens to learners’ details on WhatsApp?',
           a: 'Messages show a learner’s name and only the last 3 digits of their mobile; the whole number stays with Newdryve. Meta, which runs WhatsApp, and Anthropic, which runs the assistant, process the messages, and we keep them for 90 days.',
         },
@@ -1191,7 +1297,7 @@ const SCHOOLS: Draft = {
       items: [
         {
           q: 'Do lesson payments come to the school?',
-          a: 'No. Learners pay each instructor directly, into the instructor’s own Stripe account. Newdryve takes nothing from lessons.',
+          a: 'Only for what your school sells itself. Where you sell in the app, the trial and a learner’s first block are paid by card into your school’s own Stripe account. Everything else, single lessons and later blocks, is paid to the instructor’s own Stripe account. Newdryve takes nothing from either.',
         },
         {
           q: 'How do our instructors pay us?',
