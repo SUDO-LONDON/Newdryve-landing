@@ -11,7 +11,9 @@
  * from here, only put in the "open the app" link.
  *
  * A token starting "hours_" is the other link with this address (ADR-126):
- * hours a learner paid their instructor for, texted to their mobile.
+ * hours a learner paid their instructor for, texted to their mobile. One
+ * starting "block_" (ADR-127) is a whole block their instructor holds, paid
+ * for once in the app.
  */
 import LinkPage from '../../components/LinkPage.astro';
 import { appVariantFor, linkPageHeaders, normalizeClaimToken, requestHostname } from '../../lib/app-links';
@@ -23,17 +25,24 @@ for (const [name, value] of Object.entries(linkPageHeaders("'none'"))) Astro.res
 const token = normalizeClaimToken(Astro.params.token);
 const app = appVariantFor(requestHostname(Astro.request, Astro.url.hostname));
 const isHours = token?.startsWith('hours_') ?? false;
+const isBlock = token?.startsWith('block_') ?? false;
 const openHref = token ? `${app.scheme}://claim/${token}` : null;
 ---
 
 <LinkPage
-  title={isHours ? 'Your lesson hours · Newdryve' : 'Your lesson is held · Newdryve'}
-  description={isHours ? 'Your instructor added the lesson hours you paid for. Get them in the Newdryve app.' : 'Your driving lesson is held. Confirm it in the Newdryve app.'}
-  tag={isHours ? 'Lesson hours' : 'Driving lesson'}
+  title={isBlock ? 'Your lessons are ready · Newdryve' : isHours ? 'Your lesson hours · Newdryve' : 'Your lesson is held · Newdryve'}
+  description={isBlock ? 'Your instructor is holding your driving lessons. See the dates and pay in the Newdryve app.' : isHours ? 'Your instructor added the lesson hours you paid for. Get them in the Newdryve app.' : 'Your driving lesson is held. Confirm it in the Newdryve app.'}
+  tag={isBlock ? 'Driving lessons' : isHours ? 'Lesson hours' : 'Driving lesson'}
 >
   <section class="panel state">
     {
-      isHours ? (
+      isBlock ? (
+        <>
+          <h1>Get the app to book your lessons</h1>
+          <p>Your instructor is holding your lessons. Download the Newdryve app below, then come back to your message and tap the link again.</p>
+          <p>You'll see every date and the price. Pay once by card and they're all booked.</p>
+        </>
+      ) : isHours ? (
         <>
           <h1>Get the app to claim your hours</h1>
           <p>Your instructor added the hours you paid for. You can only claim them in the Newdryve app. Download it below, then come back to your text and tap the link again.</p>
@@ -57,5 +66,5 @@ const openHref = token ? `${app.scheme}://claim/${token}` : null;
       )
     }
   </section>
-  <p slot="foot">{isHours ? 'Newdryve sent you this link for your instructor. Questions about your hours? Message your instructor.' : 'Your driving school sent you this link. Questions about the lesson? Call the school.'}</p>
+  <p slot="foot">{isBlock ? 'Your instructor sent you this link. Questions about the dates or price? Message them.' : isHours ? 'Newdryve sent you this link for your instructor. Questions about your hours? Message your instructor.' : 'Your driving school sent you this link. Questions about the lesson? Call the school.'}</p>
 </LinkPage>
