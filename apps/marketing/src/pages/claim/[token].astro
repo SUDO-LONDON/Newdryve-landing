@@ -31,7 +31,7 @@ const openHref = token ? `${app.scheme}://claim/${token}` : null;
 
 <LinkPage
   title={isBlock ? 'Your lessons are ready · Newdryve' : isHours ? 'Your lesson hours · Newdryve' : 'Your lesson is held · Newdryve'}
-  description={isBlock ? 'Your instructor is holding your driving lessons. See the dates and pay in the Newdryve app.' : isHours ? 'Your instructor added the lesson hours you paid for. Get them in the Newdryve app.' : 'Your driving lesson is held. Confirm it in the Newdryve app.'}
+  description={isBlock ? 'Your instructor is holding your driving lessons. See the dates and book them in the Newdryve app.' : isHours ? 'Your instructor added the lesson hours you paid for. Get them in the Newdryve app.' : 'Your driving lesson is held. Confirm it in the Newdryve app.'}
   tag={isBlock ? 'Driving lessons' : isHours ? 'Lesson hours' : 'Driving lesson'}
 >
   <section class="panel state">
@@ -40,7 +40,7 @@ const openHref = token ? `${app.scheme}://claim/${token}` : null;
         <>
           <h1>Get the app to book your lessons</h1>
           <p>Your instructor is holding your lessons. Download the Newdryve app below, then come back to your message and tap the link again.</p>
-          <p>You'll see every date and the price. Pay once by card and they're all booked.</p>
+          <p>You'll see every date and anything left to pay. Confirm once and they're all booked.</p>
         </>
       ) : isHours ? (
         <>
