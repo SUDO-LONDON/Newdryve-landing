@@ -15,7 +15,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const ROOT = join(__dirname, "..", "..");
-const DIRS = ["components/organisations", "app/organisations"];
+// The instructor portal (/instructors/portal) has the same look and the same rules.
+const DIRS = ["components/organisations", "app/organisations", "components/instructor-portal", "app/instructors/portal"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -91,7 +92,7 @@ describe("school portal design rules", () => {
   });
 
   it("keeps a lesson's 8px corners and the instructor colours to the calendar", () => {
-    expect(using(/\brounded-event\b/)).toEqual(["components/organisations/CalendarBoard.tsx"]);
+    expect(using(/\brounded-event\b/)).toEqual(["components/instructor-portal/InstructorCalendar.tsx", "components/organisations/CalendarBoard.tsx"]);
     expect(using(/\b(bg|text|border)-cal-\d\b|\bon-cal\b/)).toEqual(["components/organisations/CalendarBoard.tsx"]);
   });
 

@@ -78,6 +78,8 @@ function routeTarget(req) {
     path === "/connect" ||
     path.startsWith("/connect/") ||
     path.startsWith("/api/instructor/") ||
+    path === "/instructors/portal" ||
+    path.startsWith("/instructors/portal/") ||
     INSTRUCTOR_NEXT_PATHS.has(path.replace(/\/$/, "")) ||
     path.startsWith("/_next/")
   ) {
