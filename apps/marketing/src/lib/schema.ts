@@ -24,7 +24,7 @@ export const organizationSchema = {
     addressCountry: BRAND.country,
   },
   areaServed: { '@type': 'City', name: BRAND.city },
-  sameAs: [BRAND.instagram, APP.android.url].filter(Boolean),
+  sameAs: [BRAND.instagram, APP.ios.url, APP.android.url, BRAND.trustpilot, BRAND.crunchbase].filter(Boolean),
 };
 
 export const websiteSchema = {
