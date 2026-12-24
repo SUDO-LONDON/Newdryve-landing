@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import DataRoom, { type DataRoomDocument } from "@/components/ops/DataRoom";
+import { BackLink, PageHeading } from "@/components/organisations/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DATA_ROOM_CATEGORIES } from "@/lib/ops/types";
 
@@ -28,14 +28,8 @@ export default async function DataRoomCategoryPage({
 
   return (
     <div>
-      <p className="mb-1">
-        <Link href="/ops/data-room" className="text-sm text-racing-green hover:underline">
-          ← Data Room
-        </Link>
-      </p>
-      <header className="mb-6">
-        <h1 className="font-display text-2xl text-ink">{cat.name}</h1>
-      </header>
+      <BackLink href="/ops/data-room">Documents</BackLink>
+      <PageHeading title={cat.name} />
 
       <DataRoom initialDocuments={(documents ?? []) as unknown as DataRoomDocument[]} lockedCategory={category} />
     </div>

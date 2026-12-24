@@ -115,7 +115,7 @@ describe("the rate card builder", () => {
     const { container } = render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Levy rate card" }));
     fireEvent.change(container.querySelector("#t-band-0-value")!, { target: { value: "5.04" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Add a band" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a band" }));
     fireEvent.change(container.querySelector("#t-band-1-value")!, { target: { value: "6.18" } });
 
     expect(screen.getByText("1h lesson at hour 0")).toBeTruthy();

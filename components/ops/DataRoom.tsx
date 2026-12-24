@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { DATA_ROOM_CATEGORIES } from "@/lib/ops/types";
 import DataRoomUploadModal from "@/components/ops/DataRoomUploadModal";
+import { Card, Checkbox, Dialog, EmptyCopy, Field, Notice, Pill, StatusPill, Table, Td, TextArea, TextButton, useConfirm } from "@/components/organisations/ui";
 
 export interface DataRoomVersion {
   id: string;
@@ -34,7 +35,7 @@ function categoryName(id: string): string {
 }
 
 function formatBytes(bytes: number | null): string {
-  if (bytes === null || bytes === undefined) return "—";
+  if (bytes === null || bytes === undefined) return "–";
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
   let n = bytes / 1024;
@@ -47,7 +48,7 @@ function formatBytes(bytes: number | null): string {
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   return new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
@@ -73,6 +74,8 @@ export default function DataRoom({
     confidential: false,
   });
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ask, confirmBox] = useConfirm();
 
   const firstRender = useRef(true);
   useEffect(() => {
@@ -113,12 +116,14 @@ export default function DataRoom({
   }
 
   function startEdit(doc: DataRoomDocument) {
+    setError(null);
     setEditingId(doc.id);
     setEditValues({ name: doc.name, description: doc.description ?? "", confidential: doc.confidential });
   }
 
   async function saveEdit(id: string) {
     setBusyId(id);
+    setError(null);
     const res = await fetch(`/ops/api/documents/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -130,13 +135,14 @@ export default function DataRoom({
       setDocuments((prev) => prev.map((doc) => (doc.id === id ? d.document : doc)));
       setEditingId(null);
     } else {
-      alert(d.error ?? "Failed to save changes");
+      setError(d.error ?? "Could not save the changes. Try again.");
     }
   }
 
   async function downloadDoc(doc: DataRoomDocument) {
     if (!doc.current_version) return;
     setBusyId(doc.id);
+    setError(null);
     const res = await fetch("/ops/api/documents/sign", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -145,7 +151,7 @@ export default function DataRoom({
     const d = await res.json();
     setBusyId(null);
     if (d.url) window.open(d.url, "_blank", "noopener,noreferrer");
-    else alert(d.error ?? "Failed to generate download link");
+    else setError(d.error ?? "Could not get the download link. Try again.");
   }
 
   async function downloadVersion(versionId: string) {
@@ -156,22 +162,26 @@ export default function DataRoom({
     });
     const d = await res.json();
     if (d.url) window.open(d.url, "_blank", "noopener,noreferrer");
-    else alert(d.error ?? "Failed to generate download link");
+    else setError(d.error ?? "Could not get the download link. Try again.");
   }
 
   async function deleteDoc(doc: DataRoomDocument) {
-    if (!confirm(`Move "${doc.name}" to deleted? It can be restored later.`)) return;
+    if (!(await ask({ title: `Delete ${doc.name}?`, body: "It moves to deleted and can be restored later.", yes: "Delete", danger: true }))) return;
     setBusyId(doc.id);
+    setError(null);
     const res = await fetch(`/ops/api/documents/${doc.id}`, { method: "DELETE" });
     setBusyId(null);
     if (res.ok) {
       if (showDeleted) refresh();
       else setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
+    } else {
+      setError("Could not delete the document. Try again.");
     }
   }
 
   async function restoreDoc(doc: DataRoomDocument) {
     setBusyId(doc.id);
+    setError(null);
     const res = await fetch(`/ops/api/documents/${doc.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -179,6 +189,7 @@ export default function DataRoom({
     });
     setBusyId(null);
     if (res.ok) refresh();
+    else setError("Could not restore the document. Try again.");
   }
 
   function onUploaded(doc: DataRoomDocument) {
@@ -195,218 +206,147 @@ export default function DataRoom({
     });
   }
 
-  return (
-    <div>
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documents…"
-            className="rounded-lg border border-border bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-          <label className="flex items-center gap-1.5 text-sm text-ink-secondary">
-            <input
-              type="checkbox"
-              checked={showDeleted}
-              onChange={(e) => setShowDeleted(e.target.checked)}
-              className="h-4 w-4 rounded border-border"
-            />
-            Show deleted
-          </label>
-          {loading && <span className="text-xs text-ink-muted">Loading…</span>}
-        </div>
-        <button
-          onClick={() => setUploadOpen(true)}
-          className="rounded-lg gradient-bg px-3 py-1.5 text-sm text-white"
-        >
-          + Upload
-        </button>
-      </header>
+  const editing = documents.find((doc) => doc.id === editingId) ?? null;
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-white">
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-ink-secondary">
-              <th className="px-3 py-2 font-medium">Name</th>
-              {!lockedCategory && <th className="px-3 py-2 font-medium">Category</th>}
-              <th className="px-3 py-2 font-medium">Version</th>
-              <th className="px-3 py-2 font-medium">Size</th>
-              <th className="px-3 py-2 font-medium">Updated</th>
-              <th className="px-3 py-2 font-medium text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documents.map((doc) => (
-              <Fragment key={doc.id}>
-                <tr className="border-b border-border/60 hover:bg-blush-surface/40 align-top">
-                  <td className="px-3 py-2">
-                    {editingId === doc.id ? (
-                      <div className="space-y-1.5">
-                        <input
-                          value={editValues.name}
-                          onChange={(e) => setEditValues((v) => ({ ...v, name: e.target.value }))}
-                          className="w-full rounded border border-border px-2 py-1 text-sm"
-                        />
-                        <textarea
-                          value={editValues.description}
-                          onChange={(e) => setEditValues((v) => ({ ...v, description: e.target.value }))}
-                          placeholder="Description…"
-                          className="w-full rounded border border-border px-2 py-1 text-sm min-h-[50px]"
-                        />
-                        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                          <input
-                            type="checkbox"
-                            checked={editValues.confidential}
-                            onChange={(e) => setEditValues((v) => ({ ...v, confidential: e.target.checked }))}
-                            className="h-3.5 w-3.5 rounded border-border"
-                          />
-                          Confidential
-                        </label>
-                      </div>
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Field compact type="search" label="Search documents" value={query} onChange={(e) => setQuery(e.target.value)} className="w-full sm:w-64" />
+        <Checkbox label="Show deleted" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
+        {loading && (
+          <p role="status" className="text-sm text-fg2">
+            Loading…
+          </p>
+        )}
+        <Pill small icon="plus" className="sm:ml-auto" onClick={() => setUploadOpen(true)}>
+          Upload
+        </Pill>
+      </div>
+
+      {error && !editing ? (
+        <Notice tone="red" icon="alert">
+          {error}
+        </Notice>
+      ) : null}
+
+      {documents.length === 0 ? (
+        <Card as="div">
+          <EmptyCopy
+            icon="doc"
+            title={showDeleted ? "Nothing deleted" : "No documents"}
+            body={query.trim() ? "Nothing matches that search." : showDeleted ? undefined : "Upload one to get started."}
+          />
+        </Card>
+      ) : (
+        <Table
+          minWidth={880}
+          head={[
+            { label: "Name" },
+            ...(lockedCategory ? [] : [{ label: "Category" }]),
+            { label: "Version" },
+            { label: "Size" },
+            { label: "Updated" },
+            { label: "", spoken: "Actions" },
+          ]}
+        >
+          {documents.map((doc) => (
+            <Fragment key={doc.id}>
+              <tr>
+                <Td>
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(doc.id)}
+                    aria-expanded={expanded === doc.id}
+                    className="-my-3 py-3 text-left font-semibold underline underline-offset-4"
+                  >
+                    {doc.name}
+                  </button>
+                  {doc.description && <p className="mt-1 max-w-md text-sm text-fg2">{doc.description}</p>}
+                  {doc.confidential || doc.deleted_at ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {doc.confidential && <StatusPill label="Confidential" tone="pink" />}
+                      {doc.deleted_at && <StatusPill label="Deleted" />}
+                    </div>
+                  ) : null}
+                </Td>
+                {!lockedCategory && <Td className="whitespace-nowrap text-fg2">{categoryName(doc.category)}</Td>}
+                <Td className="whitespace-nowrap text-fg2">{doc.current_version?.version_label ?? "–"}</Td>
+                <Td className="whitespace-nowrap text-fg2">{formatBytes(doc.current_version?.size ?? null)}</Td>
+                <Td className="whitespace-nowrap text-fg2">{formatDate(doc.updated_at)}</Td>
+                <Td>
+                  <div className="-my-3 flex items-center justify-end">
+                    {doc.deleted_at ? (
+                      <TextButton onClick={() => restoreDoc(doc)} disabled={busyId === doc.id}>
+                        Restore
+                      </TextButton>
                     ) : (
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => toggleExpand(doc.id)}
-                            className="font-medium text-ink hover:underline text-left"
-                          >
-                            {doc.name}
-                          </button>
-                          {doc.confidential && (
-                            <span className="rounded bg-blush-surface border border-blush-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-deep-rose">
-                              Confidential
-                            </span>
-                          )}
-                          {doc.deleted_at && (
-                            <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">
-                              Deleted
-                            </span>
-                          )}
-                        </div>
-                        {doc.description && (
-                          <p className="mt-0.5 text-xs text-ink-secondary max-w-md">{doc.description}</p>
-                        )}
-                      </div>
+                      <>
+                        <TextButton onClick={() => downloadDoc(doc)} disabled={!doc.current_version || busyId === doc.id}>
+                          Download
+                        </TextButton>
+                        <TextButton onClick={() => setReplaceTarget(doc)}>Replace</TextButton>
+                        <TextButton onClick={() => startEdit(doc)}>Edit</TextButton>
+                        <TextButton onClick={() => deleteDoc(doc)} disabled={busyId === doc.id} className="text-red-ink">
+                          Delete
+                        </TextButton>
+                      </>
+                    )}
+                  </div>
+                </Td>
+              </tr>
+              {expanded === doc.id && (
+                <tr>
+                  <td colSpan={lockedCategory ? 5 : 6} className="bg-grey px-4 py-4">
+                    <p className="text-sm font-semibold">Version history</p>
+                    {!versions[doc.id] ? (
+                      <p className="mt-1 text-sm text-fg2">Loading…</p>
+                    ) : versions[doc.id].length === 0 ? (
+                      <p className="mt-1 text-sm text-fg2">No versions</p>
+                    ) : (
+                      <ul>
+                        {versions[doc.id].map((v) => (
+                          <li key={v.id} className="flex min-h-11 flex-wrap items-center gap-x-4 text-sm text-fg2">
+                            <span className="font-semibold text-fg1">{v.version_label ?? "–"}</span>
+                            <span>{formatBytes(v.size)}</span>
+                            <span>{v.uploaded_by ?? "–"}</span>
+                            <span>{formatDate(v.uploaded_at)}</span>
+                            {v.id === doc.current_version_id && <StatusPill label="Current" tone="mint" />}
+                            <TextButton onClick={() => downloadVersion(v.id)}>Download</TextButton>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </td>
-                  {!lockedCategory && (
-                    <td className="px-3 py-2 text-ink-secondary whitespace-nowrap">{categoryName(doc.category)}</td>
-                  )}
-                  <td className="px-3 py-2 text-ink-secondary whitespace-nowrap">
-                    {doc.current_version?.version_label ?? "—"}
-                  </td>
-                  <td className="px-3 py-2 text-ink-secondary whitespace-nowrap">
-                    {formatBytes(doc.current_version?.size ?? null)}
-                  </td>
-                  <td className="px-3 py-2 text-ink-secondary whitespace-nowrap">{formatDate(doc.updated_at)}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {editingId === doc.id ? (
-                        <>
-                          <button
-                            onClick={() => saveEdit(doc.id)}
-                            disabled={busyId === doc.id}
-                            className="rounded border border-border px-2 py-1 text-xs text-white bg-racing-green disabled:opacity-60"
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="rounded border border-border px-2 py-1 text-xs text-ink"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      ) : doc.deleted_at ? (
-                        <button
-                          onClick={() => restoreDoc(doc)}
-                          disabled={busyId === doc.id}
-                          className="rounded border border-border px-2 py-1 text-xs text-racing-green disabled:opacity-60"
-                        >
-                          Restore
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            onClick={() => downloadDoc(doc)}
-                            disabled={!doc.current_version || busyId === doc.id}
-                            className="rounded border border-border px-2 py-1 text-xs text-ink hover:bg-blush-surface disabled:opacity-60"
-                          >
-                            Download
-                          </button>
-                          <button
-                            onClick={() => setReplaceTarget(doc)}
-                            className="rounded border border-border px-2 py-1 text-xs text-ink hover:bg-blush-surface"
-                          >
-                            Replace
-                          </button>
-                          <button
-                            onClick={() => startEdit(doc)}
-                            className="rounded border border-border px-2 py-1 text-xs text-ink hover:bg-blush-surface"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => deleteDoc(doc)}
-                            disabled={busyId === doc.id}
-                            className="rounded border border-border px-2 py-1 text-xs text-deep-rose hover:bg-blush-surface disabled:opacity-60"
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
                 </tr>
-                {expanded === doc.id && (
-                  <tr className="border-b border-border/60 bg-blush-surface/30">
-                    <td colSpan={lockedCategory ? 5 : 6} className="px-3 py-3">
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                        Version history
-                      </p>
-                      {!versions[doc.id] ? (
-                        <p className="text-xs text-ink-muted">Loading…</p>
-                      ) : versions[doc.id].length === 0 ? (
-                        <p className="text-xs text-ink-muted">No versions.</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {versions[doc.id].map((v) => (
-                            <li key={v.id} className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-                              <span className="font-medium text-ink">{v.version_label ?? "—"}</span>
-                              <span>{formatBytes(v.size)}</span>
-                              <span>{v.uploaded_by ?? "—"}</span>
-                              <span>{formatDate(v.uploaded_at)}</span>
-                              {v.id === doc.current_version_id && (
-                                <span className="rounded bg-white border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
-                                  Current
-                                </span>
-                              )}
-                              <button
-                                onClick={() => downloadVersion(v.id)}
-                                className="rounded border border-border px-2 py-0.5 text-ink hover:bg-white"
-                              >
-                                Download
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-            {documents.length === 0 && (
-              <tr>
-                <td colSpan={lockedCategory ? 5 : 6} className="px-3 py-8 text-center text-ink-muted">
-                  No documents.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </Fragment>
+          ))}
+        </Table>
+      )}
+
+      {editing && (
+        <Dialog label={`Edit ${editing.name}`} onClose={() => (busyId ? undefined : setEditingId(null))}>
+          <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">Edit document</h2>
+          <div className="mt-5 space-y-5">
+            <Field label="Name" value={editValues.name} onChange={(e) => setEditValues((v) => ({ ...v, name: e.target.value }))} />
+            <TextArea label="Description" value={editValues.description} onChange={(e) => setEditValues((v) => ({ ...v, description: e.target.value }))} />
+            <Checkbox label="Confidential" checked={editValues.confidential} onChange={(e) => setEditValues((v) => ({ ...v, confidential: e.target.checked }))} />
+          </div>
+          {error && (
+            <Notice tone="red" icon="alert" className="mt-5">
+              {error}
+            </Notice>
+          )}
+          <div className="mt-6 flex justify-end gap-2">
+            <Pill variant="secondary" onClick={() => setEditingId(null)} disabled={busyId === editing.id}>
+              Cancel
+            </Pill>
+            <Pill onClick={() => saveEdit(editing.id)} busy={busyId === editing.id}>
+              {busyId === editing.id ? "Saving…" : "Save"}
+            </Pill>
+          </div>
+        </Dialog>
+      )}
 
       {uploadOpen && (
         <DataRoomUploadModal
@@ -424,6 +364,7 @@ export default function DataRoom({
           onDone={onUploaded}
         />
       )}
+      {confirmBox}
     </div>
   );
 }

@@ -51,3 +51,14 @@ export function itemMatchesQuery(item: OpsItem, fields: OpsField[], q: string): 
     return v != null && String(v).toLowerCase().includes(needle);
   });
 }
+
+/** "Mon 30 Nov", with the year when it is not this one. */
+export function dayLabel(value: string | null | undefined): string {
+  if (!value) return "Not set";
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return value;
+  const year = at.getFullYear() === new Date().getFullYear() ? undefined : ("numeric" as const);
+  return at
+    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year, timeZone: "Europe/London" })
+    .replace(",", "");
+}

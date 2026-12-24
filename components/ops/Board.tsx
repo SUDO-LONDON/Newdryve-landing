@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Founder, OpsBoard, OpsField, OpsItem } from "@/lib/ops/types";
 import { formatValue, itemMatchesQuery, itemValue, primaryFieldKey } from "@/components/ops/format";
 import StageBadge from "@/components/ops/StageBadge";
 import ItemDrawer from "@/components/ops/ItemDrawer";
 import CsvImportDialog from "@/components/ops/CsvImportDialog";
 import NewItemModal from "@/components/ops/NewItemModal";
+import { BackLink, Card, EmptyCopy, Field, IconButton, Notice, PageHeading, Pill, Segmented, Select, Table, Td, TextButton, Tick, useConfirm } from "@/components/organisations/ui";
 
 type ViewMode = "kanban" | "table";
 interface ViewState {
@@ -52,6 +52,10 @@ export default function Board({
   const [showImport, setShowImport] = useState(false);
   const [quickText, setQuickText] = useState("");
   const [quickBusy, setQuickBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ask, confirmBox] = useConfirm();
+  // Steady, so the open item does not take the focus back each time the board changes.
+  const closeDrawer = useCallback(() => setDrawerId(null), []);
 
   const primaryKey = useMemo(() => primaryFieldKey(fields), [fields]);
   // Quick add: one line, Enter, done. Offered when the only thing a new item
@@ -138,6 +142,7 @@ export default function Board({
   }
 
   async function createItem(values: Record<string, unknown>): Promise<boolean> {
+    setError(null);
     const res = await fetch("/ops/api/items", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -149,7 +154,7 @@ export default function Board({
       setShowNew(false);
       return true;
     }
-    alert(d.error ?? "Failed to create item");
+    setError(d.error ?? "Could not create the item. Try again.");
     return false;
   }
 
@@ -201,188 +206,146 @@ export default function Board({
 
   // ---- render -------------------------------------------------------------
   return (
-    <div>
-      <header className="mb-4">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
-          <Link href="/ops/outreach" className="hover:text-ink">
-            Outreach
-          </Link>
-          {moduleName ? ` › ${moduleName}` : ""}
-        </p>
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="font-display text-2xl text-ink">{board.name}</h1>
-            {board.description && (
-              <p className="text-sm text-ink-secondary mt-0.5 max-w-2xl">{board.description}</p>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={`/ops/api/export?board_id=${board.id}`}
-              className="rounded-lg border border-border bg-white px-3 py-1.5 text-sm text-ink hover:bg-blush-surface"
-            >
-              Export CSV
-            </a>
-            <button
-              onClick={() => setShowImport(true)}
-              className="rounded-lg border border-border bg-white px-3 py-1.5 text-sm text-ink hover:bg-blush-surface"
-            >
-              Import CSV
-            </button>
-            <button
-              onClick={() => setShowNew(true)}
-              className="rounded-lg gradient-bg px-3 py-1.5 text-sm text-white"
-            >
-              + New
-            </button>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <header>
+        <BackLink href="/ops/outreach">{moduleName ? `Outreach, ${moduleName}` : "Outreach"}</BackLink>
+        <PageHeading
+          title={board.name}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/ops/api/export?board_id=${board.id}`}
+                className="inline-flex min-h-11 items-center rounded-inner px-2 text-[15px] font-semibold underline underline-offset-4"
+              >
+                Export CSV
+              </a>
+              <Pill small variant="secondary" onClick={() => setShowImport(true)}>
+                Import CSV
+              </Pill>
+              <Pill small icon="plus" onClick={() => setShowNew(true)}>
+                New item
+              </Pill>
+            </div>
+          }
+        >
+          {board.description}
+        </PageHeading>
 
         {quickAddField && (
           <form
-            className="mt-3 flex gap-2"
+            className="flex items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void quickAdd();
             }}
           >
-            <input
+            <Field
+              compact
+              label={`Quick add: ${quickAddField.label}`}
               value={quickText}
               onChange={(e) => setQuickText(e.target.value)}
               disabled={quickBusy}
-              aria-label={`Quick add: ${quickAddField.label}`}
               placeholder={board.id === "ideas" ? "Got an idea? Type it and press Enter" : `Quick add: type the ${quickAddField.label.toLowerCase()} and press Enter`}
-              className="min-w-0 flex-1 rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              className="min-w-0 flex-1"
             />
-            <button
-              type="submit"
-              disabled={quickBusy || !quickText.trim()}
-              className="rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink hover:bg-blush-surface disabled:opacity-60"
-            >
+            <Pill type="submit" small variant="secondary" busy={quickBusy} disabled={!quickText.trim()}>
               {quickBusy ? "Adding…" : "Add"}
-            </button>
+            </Pill>
           </form>
         )}
-
-        {/* Controls */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input
-            value={view.query}
-            onChange={(e) => setV({ query: e.target.value })}
-            placeholder="Search…"
-            className="rounded-lg border border-border bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-          <select
-            value={view.stageFilter}
-            onChange={(e) => setV({ stageFilter: e.target.value })}
-            className="rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
-          >
-            <option value="">All stages</option>
-            {board.stages.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
-            value={view.ownerFilter}
-            onChange={(e) => setV({ ownerFilter: e.target.value })}
-            className="rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
-          >
-            <option value="">All owners</option>
-            {founders.map((f) => (
-              <option key={f.email} value={f.email}>
-                {f.name ?? f.email}
-              </option>
-            ))}
-          </select>
-          <select
-            value={view.sortKey}
-            onChange={(e) => setV({ sortKey: e.target.value })}
-            className="rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
-          >
-            <option value="updated_at">Sort: Last updated</option>
-            {fields
-              .filter((f) => f.type !== "longtext")
-              .map((f) => (
-                <option key={f.key} value={f.key}>
-                  Sort: {f.label}
-                </option>
-              ))}
-          </select>
-          <button
-            onClick={() => setV({ sortDir: view.sortDir === "asc" ? "desc" : "asc" })}
-            className="rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
-            title="Toggle sort direction"
-          >
-            {view.sortDir === "asc" ? "↑" : "↓"}
-          </button>
-
-          <div className="ml-auto inline-flex rounded-lg border border-border overflow-hidden">
-            {(["kanban", "table"] as ViewMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setV({ mode: m })}
-                className={`px-3 py-1.5 text-sm ${
-                  view.mode === m ? "bg-racing-green text-white" : "bg-white text-ink-secondary"
-                }`}
-              >
-                {m === "kanban" ? "Board" : "Table"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-          <span>{filtered.length} items</span>
-          {filtered.length > 0 && (
-            <button
-              onClick={() => setSelected(new Set(filtered.map((i) => i.id)))}
-              className="text-racing-green hover:underline"
-            >
-              Select visible
-            </button>
-          )}
-        </div>
       </header>
 
-      {/* Bulk bar */}
-      {selected.size > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm">
-          <span className="text-ink">{selected.size} selected</span>
-          <select
-            onChange={(e) => e.target.value && bulk("stage", e.target.value)}
-            defaultValue=""
-            className="rounded border border-border px-2 py-1"
-          >
+      {error && !showNew ? (
+        <Notice tone="red" icon="alert">
+          {error}
+        </Notice>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Field compact type="search" label="Search" value={view.query} onChange={(e) => setV({ query: e.target.value })} className="w-full sm:w-56" />
+        <Select compact label="Stage" value={view.stageFilter} onChange={(e) => setV({ stageFilter: e.target.value })}>
+          <option value="">All stages</option>
+          {board.stages.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </Select>
+        <Select compact label="Owner" value={view.ownerFilter} onChange={(e) => setV({ ownerFilter: e.target.value })}>
+          <option value="">All owners</option>
+          {founders.map((f) => (
+            <option key={f.email} value={f.email}>
+              {f.name ?? f.email}
+            </option>
+          ))}
+        </Select>
+        <Select compact label="Sort by" value={view.sortKey} onChange={(e) => setV({ sortKey: e.target.value })}>
+          <option value="updated_at">Sort by last updated</option>
+          {fields
+            .filter((f) => f.type !== "longtext")
+            .map((f) => (
+              <option key={f.key} value={f.key}>
+                Sort by {f.label.toLowerCase()}
+              </option>
+            ))}
+        </Select>
+        <IconButton
+          icon="down"
+          label={view.sortDir === "asc" ? "Lowest first. Change to highest first" : "Highest first. Change to lowest first"}
+          title={view.sortDir === "asc" ? "Lowest first" : "Highest first"}
+          onClick={() => setV({ sortDir: view.sortDir === "asc" ? "desc" : "asc" })}
+          className={view.sortDir === "asc" ? "rotate-180" : undefined}
+        />
+        <div className="sm:ml-auto">
+          <Segmented
+            label="View"
+            value={view.mode}
+            onChange={(mode) => setV({ mode })}
+            options={[
+              { value: "kanban", label: "Board" },
+              { value: "table", label: "Table" },
+            ]}
+          />
+        </div>
+      </div>
+
+      {selected.size > 0 ? (
+        <Card as="div" tone="mint" radius="tile" pad="px-4 py-3" className="flex flex-wrap items-center gap-2">
+          <p className="mr-2 text-[15px] font-semibold">{selected.size} selected</p>
+          <Select compact label="Move to stage" value="" onChange={(e) => e.target.value && bulk("stage", e.target.value)}>
             <option value="">Move to stage…</option>
             {board.stages.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
-          <select
-            onChange={(e) => bulk("owner", e.target.value)}
-            defaultValue=""
-            className="rounded border border-border px-2 py-1"
-          >
+          </Select>
+          <Select compact label="Assign owner" value="" onChange={(e) => e.target.value && bulk("owner", e.target.value)}>
             <option value="">Assign owner…</option>
             {founders.map((f) => (
               <option key={f.email} value={f.email}>
                 {f.name ?? f.email}
               </option>
             ))}
-          </select>
-          <button
-            onClick={() => confirm(`Delete ${selected.size} items?`) && bulk("delete")}
-            className="rounded border border-border px-2 py-1 text-deep-rose"
+          </Select>
+          <Pill
+            small
+            variant="danger"
+            onClick={async () => {
+              const n = selected.size;
+              if (await ask({ title: `Delete ${n} item${n === 1 ? "" : "s"}?`, body: "They move to deleted and can be restored later.", yes: "Delete", danger: true })) void bulk("delete");
+            }}
           >
             Delete
-          </button>
-          <button onClick={() => setSelected(new Set())} className="text-ink-muted">
-            Clear
-          </button>
+          </Pill>
+          <TextButton onClick={() => setSelected(new Set())}>Clear</TextButton>
+        </Card>
+      ) : (
+        <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-fg2">
+          <span>
+            {filtered.length} {filtered.length === 1 ? "item" : "items"}
+          </span>
+          {filtered.length > 0 && <TextButton onClick={() => setSelected(new Set(filtered.map((i) => i.id)))}>Select all shown</TextButton>}
         </div>
       )}
 
@@ -438,11 +401,12 @@ export default function Board({
           fields={fields}
           founders={founders}
           itemId={drawerId}
-          onClose={() => setDrawerId(null)}
+          onClose={closeDrawer}
           onSaved={(it) => setItems((prev) => prev.map((i) => (i.id === it.id ? it : i)))}
           onDeleted={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
         />
       )}
+      {confirmBox}
     </div>
   );
 }
@@ -482,70 +446,52 @@ function KanbanView({
   const columns = [...board.stages, ...(unstaged.length ? ["—"] : [])];
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4">
+    <div className="relative flex items-start gap-3 overflow-x-auto pb-4">
       {columns.map((stage) => {
         const list = stage === "—" ? unstaged : byStage(stage);
         return (
-          <div
+          <section
             key={stage}
+            aria-label={stage === "—" ? "No stage" : stage}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => {
               if (dragId && stage !== "—") onDropStage(dragId, stage);
               setDragId(null);
             }}
-            className="w-72 shrink-0 rounded-xl bg-white/60 border border-border p-2"
+            className="w-72 shrink-0 rounded-tile bg-grey p-2"
           >
-            <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-sm font-medium text-ink">{stage}</span>
-              <span className="text-xs text-ink-muted">{list.length}</span>
+            <div className="flex min-h-11 items-center justify-between px-2 text-[15px] font-semibold">
+              <h2>{stage === "—" ? "No stage" : stage}</h2>
+              <span className="text-fg2">{list.length}</span>
             </div>
             <div className="space-y-2">
-              {list.map((i) => (
-                <div
-                  key={i.id}
-                  draggable
-                  onDragStart={() => setDragId(i.id)}
-                  className="rounded-lg border border-border bg-white p-3 hover:shadow-sm"
-                >
-                  <div className="flex items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(i.id)}
-                      onChange={() => onToggle(i.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-border"
-                      aria-label={`Select ${String(itemValue(i, primaryKey) ?? "item")}`}
-                    />
-                    <button
-                      onClick={() => onOpen(i.id)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <p className="truncate text-sm font-medium text-ink">
-                        {String(itemValue(i, primaryKey) ?? "Untitled")}
-                      </p>
-                    </button>
+              {list.map((i) => {
+                const title = String(itemValue(i, primaryKey) ?? "Untitled");
+                const facts = fields
+                  .filter((f) => f.key !== primaryKey && f.type !== "stage" && f.type !== "founder_ref")
+                  .map((f) => formatValue(f, itemValue(i, f.key)))
+                  .filter(Boolean)
+                  .slice(0, 3);
+                return (
+                  <div
+                    key={i.id}
+                    draggable
+                    onDragStart={() => setDragId(i.id)}
+                    className="rounded-field border-[1.5px] border-line bg-card p-3 hover:border-fg1"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <Tick label={`Select ${title}`} checked={selected.has(i.id)} onChange={() => onToggle(i.id)} />
+                      <button type="button" onClick={() => onOpen(i.id)} className="min-w-0 flex-1 rounded-inner text-left">
+                        <span className="line-clamp-2 text-[15px] font-semibold leading-5">{title}</span>
+                        {facts.length > 0 && <span className="mt-1 line-clamp-2 text-sm text-fg2 [overflow-wrap:anywhere]">{facts.join(" · ")}</span>}
+                        {i.owner_email && <span className="mt-1 block truncate text-[13px] text-fg3">{i.owner_email}</span>}
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {fields
-                      .filter((f) => f.key !== primaryKey && f.type !== "stage")
-                      .slice(0, 3)
-                      .map((f) => {
-                        const val = formatValue(f, itemValue(i, f.key));
-                        if (!val) return null;
-                        return (
-                          <span key={f.key} className="text-xs text-ink-secondary">
-                            {val}
-                          </span>
-                        );
-                      })}
-                  </div>
-                  {i.owner_email && (
-                    <p className="mt-1 text-[11px] text-ink-muted">{i.owner_email}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
+          </section>
         );
       })}
     </div>
@@ -568,59 +514,35 @@ function TableView({
   onToggle: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
+  if (items.length === 0) {
+    return (
+      <Card as="div">
+        <EmptyCopy icon="search" title="Nothing here" body="No items match, or none have been added yet." />
+      </Card>
+    );
+  }
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-white">
-      <table className="min-w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-ink-secondary">
-            <th className="w-10 px-3 py-2"></th>
-            {fields.map((f) => (
-              <th key={f.key} className="px-3 py-2 font-medium whitespace-nowrap">
-                {f.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id} className="border-b border-border/60 hover:bg-blush-surface/40">
-              <td className="px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={selected.has(i.id)}
-                  onChange={() => onToggle(i.id)}
-                  className="h-4 w-4 rounded border-border"
-                />
-              </td>
-              {fields.map((f) => (
-                <td key={f.key} className="px-3 py-2 align-top">
-                  {f.type === "stage" ? (
-                    <StageBadge stage={i.stage} />
-                  ) : f.key === primaryKey ? (
-                    <button
-                      onClick={() => onOpen(i.id)}
-                      className="text-racing-green hover:underline font-medium text-left"
-                    >
-                      {String(itemValue(i, f.key) ?? "Untitled")}
-                    </button>
-                  ) : (
-                    <span className="text-ink-secondary">
-                      {formatValue(f, itemValue(i, f.key)) || "—"}
-                    </span>
-                  )}
-                </td>
-              ))}
-            </tr>
+    <Table minWidth={Math.max(640, fields.length * 160)} head={[{ label: "", spoken: "Select" }, ...fields.map((f) => ({ label: f.label }))]}>
+      {items.map((i) => (
+        <tr key={i.id}>
+          <Td className="w-12">
+            <Tick label={`Select ${String(itemValue(i, primaryKey) ?? "item")}`} checked={selected.has(i.id)} onChange={() => onToggle(i.id)} />
+          </Td>
+          {fields.map((f) => (
+            <Td key={f.key}>
+              {f.type === "stage" ? (
+                <StageBadge stage={i.stage} />
+              ) : f.key === primaryKey ? (
+                <button type="button" onClick={() => onOpen(i.id)} className="-my-3 py-3 text-left font-semibold underline underline-offset-4">
+                  {String(itemValue(i, f.key) ?? "Untitled")}
+                </button>
+              ) : (
+                <span className="text-fg2">{formatValue(f, itemValue(i, f.key)) || "–"}</span>
+              )}
+            </Td>
           ))}
-          {items.length === 0 && (
-            <tr>
-              <td colSpan={fields.length + 1} className="px-3 py-8 text-center text-ink-muted">
-                No items.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      ))}
+    </Table>
   );
 }

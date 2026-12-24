@@ -23,7 +23,7 @@ describe("ops sidebar", () => {
     expect(nav.textContent).toContain("Run the business");
     expect(nav.textContent).toContain("Grow");
     expect(nav.textContent).toContain("The company");
-    expect(nav.textContent).not.toContain("Instructor Pipeline");
+    expect(nav.textContent).not.toContain("Instructor pipeline");
     expect(nav.querySelector('a[aria-current="page"]')?.textContent).toBe("Today");
   });
 
@@ -35,10 +35,10 @@ describe("ops sidebar", () => {
       </NavShell>
     );
     const nav = screen.getAllByRole("navigation", { name: "Portal sections" })[0]!;
-    expect(nav.textContent).toContain("Instructor Pipeline");
-    expect(nav.textContent).toContain("Investor Contacts");
+    expect(nav.textContent).toContain("Instructor pipeline");
+    expect(nav.textContent).toContain("Investor contacts");
     const current = Array.from(nav.querySelectorAll('a[aria-current="page"]')).map((a) => a.textContent);
-    expect(current).toEqual(["Outreach", "Instructor Pipeline"]);
+    expect(current).toEqual(["Outreach", "Instructor pipeline"]);
     // Each place says what it is for.
     expect(nav.querySelector('a[href="/ops/money"]')?.getAttribute("title")).toMatch(/Funding received/);
   });

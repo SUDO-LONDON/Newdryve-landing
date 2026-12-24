@@ -9,10 +9,12 @@
 
 import { useMemo } from "react";
 import type { NodeStatus, OpsPipelineNode } from "@/lib/ops/types";
+import { dayLabel } from "@/components/ops/format";
 import { columns, type PipelineGraph as Graph } from "@/lib/ops/pipeline";
+import { Card, EmptyCopy, StatusPill, Tick, type StatusTone } from "@/components/organisations/ui";
 
 const CARD_W = 244;
-const CARD_H = 128;
+const CARD_H = 136;
 const COL_GAP = 76;
 const ROW_GAP = 18;
 const PAD = 8;
@@ -22,6 +24,12 @@ const TRACK_LABEL: Record<string, string> = {
   backend: "Backend",
   cloud: "Cloud",
   ops: "Ops",
+};
+
+const STATUS: Record<NodeStatus, { label: string; tone: StatusTone }> = {
+  done: { label: "Done", tone: "mint" },
+  ready: { label: "Ready", tone: "forest" },
+  blocked: { label: "Blocked", tone: "grey" },
 };
 
 type Placed = { node: OpsPipelineNode; x: number; y: number };
@@ -92,14 +100,14 @@ export default function PipelineGraph({
 
   if (placed.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-ink-muted">
-        No pipeline nodes yet.
-      </p>
+      <Card as="div">
+        <EmptyCopy title="No tasks yet" body="Add one to start the pipeline." />
+      </Card>
     );
   }
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <div className="relative overflow-x-auto pb-2">
       <div className="relative" style={{ width, height, minWidth: width }}>
         <svg
           width={width}
@@ -117,7 +125,7 @@ export default function PipelineGraph({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 0 L 10 5 L 0 10 z" className="fill-border" />
+              <path d="M 0 0 L 10 5 L 0 10 z" className="fill-toggle-off" />
             </marker>
             <marker
               id="pipe-arrow-done"
@@ -128,7 +136,7 @@ export default function PipelineGraph({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 0 L 10 5 L 0 10 z" className="fill-racing-green" />
+              <path d="M 0 0 L 10 5 L 0 10 z" className="fill-fg1" />
             </marker>
           </defs>
           {paths.map((p) => (
@@ -138,7 +146,7 @@ export default function PipelineGraph({
               fill="none"
               strokeWidth={p.done ? 2 : 1.5}
               strokeDasharray={p.done ? undefined : "5 4"}
-              className={p.done ? "stroke-racing-green" : "stroke-border"}
+              className={p.done ? "stroke-fg1" : "stroke-toggle-off"}
               markerEnd={`url(#${p.done ? "pipe-arrow-done" : "pipe-arrow"})`}
             />
           ))}
@@ -192,97 +200,38 @@ function NodeCard({
   selected: boolean;
   blockers: OpsPipelineNode[];
 }) {
-  const shell =
-    status === "done"
-      ? "border-racing-green/40 bg-racing-green/5"
-      : status === "ready"
-        ? "border-racing-green bg-white shadow-sm"
-        : "border-dashed border-border bg-blush-surface/50";
-
+  const { label, tone } = STATUS[status];
   const blockedTitle =
     status === "blocked" ? `Waiting on: ${blockers.map((b) => b.title).join(", ")}` : undefined;
 
   return (
     <div
-      className={`absolute overflow-hidden rounded-xl border p-3 transition-shadow ${shell} ${
-        selected ? "ring-2 ring-racing-green ring-offset-1" : ""
-      }`}
+      className={`absolute flex flex-col rounded-tile border-[1.5px] p-3 ${status === "blocked" ? "bg-paper" : "bg-card"} ${selected ? "border-fg1" : "border-line"}`}
       style={{ left: x, top: y, width: CARD_W, height: CARD_H }}
       title={blockedTitle}
     >
-      <div className="flex h-full flex-col">
-        <div className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            checked={node.done}
-            disabled={!canToggle || busy}
-            onChange={onToggle}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-border disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label={
-              status === "blocked"
-                ? `${node.title} — blocked`
-                : `Mark "${node.title}" done`
-            }
-          />
-          <button
-            onClick={onSelect}
-            className="min-w-0 flex-1 text-left"
-            aria-expanded={selected}
-          >
-            <span
-              className={`line-clamp-2 text-sm font-medium ${
-                node.done ? "text-ink-muted line-through" : "text-ink"
-              }`}
-            >
-              {node.title}
-            </span>
-          </button>
-        </div>
+      <div className="flex items-start gap-2.5">
+        <Tick
+          label={status === "blocked" ? `${node.title}, blocked` : `Mark ${node.title} done`}
+          checked={node.done}
+          disabled={!canToggle || busy}
+          onChange={onToggle}
+        />
+        <button type="button" onClick={onSelect} aria-expanded={selected} className="min-w-0 flex-1 rounded-inner text-left">
+          <span className={`line-clamp-2 text-[15px] font-semibold leading-5 ${node.done ? "text-fg2" : ""}`}>{node.title}</span>
+        </button>
+      </div>
 
-        <div className="mt-auto space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className="rounded-full bg-blush-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-secondary">
-              {TRACK_LABEL[node.track] ?? node.track}
-            </span>
-            <StatusPill status={status} />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[11px] text-ink-muted">
-              {ownerName(node.owner_email)}
-            </span>
-            {node.due_date && (
-              <span className="shrink-0 text-[11px] text-ink-muted">
-                {new Date(`${node.due_date}T00:00:00Z`).toLocaleDateString("en-GB", {
-                  weekday: "short",
-                  timeZone: "UTC",
-                })}
-              </span>
-            )}
-          </div>
+      <div className="mt-auto space-y-1.5">
+        <div className="flex items-center gap-2">
+          <StatusPill label={label} tone={tone} />
+          <span className="text-[13px] text-fg2">{TRACK_LABEL[node.track] ?? node.track}</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[13px] text-fg2">
+          <span className="truncate">{ownerName(node.owner_email)}</span>
+          {node.due_date && <span className="shrink-0">{dayLabel(node.due_date)}</span>}
         </div>
       </div>
     </div>
-  );
-}
-
-function StatusPill({ status }: { status: NodeStatus }) {
-  if (status === "done") {
-    return (
-      <span className="rounded-full bg-racing-green px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-        Done
-      </span>
-    );
-  }
-  if (status === "ready") {
-    return (
-      <span className="rounded-full border border-racing-green px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-racing-green">
-        Ready
-      </span>
-    );
-  }
-  return (
-    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-      Blocked
-    </span>
   );
 }

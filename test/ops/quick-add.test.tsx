@@ -81,6 +81,6 @@ describe("quick add on a board", () => {
     const fields = [...ideaFields, field("platform", "select", true, 4)];
     render(<Board board={ideas} fields={fields} founders={[]} initialItems={[]} initialView={null} />);
     expect(screen.queryByPlaceholderText(/press Enter/)).toBeNull();
-    expect(screen.getByRole("button", { name: "+ New" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New item" })).toBeTruthy();
   });
 });

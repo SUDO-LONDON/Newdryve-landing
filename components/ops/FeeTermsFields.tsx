@@ -23,6 +23,7 @@ import {
   type FeeTerms,
 } from "@/lib/organisations/fees";
 import { formatPence } from "@/lib/ops/types";
+import { Choices, Field, Notice, Pill, StatusPill, Table, Td, TextButton } from "@/components/organisations/ui";
 
 export interface FeeTermsDraft {
   /** Null until the founder picks one (a legacy school starts here). */
@@ -84,138 +85,68 @@ export default function FeeTermsFields({
   const percentBps = parsePercentToBps(draft.percent);
   const example =
     draft.mode === "lead_percent" && percentBps
-      ? `A £45.00 lesson → ${formatPence(Math.round((4500 * percentBps) / 10000))} to the school`
+      ? `A £45.00 lesson pays ${formatPence(Math.round((4500 * percentBps) / 10000))} to the school`
       : draft.mode === "lead_fixed" && amountPence
-        ? `8 lead lessons in a week → ${formatPence(amountPence * 8)}`
+        ? `8 lead lessons in a week pay ${formatPence(amountPence * 8)}`
         : draft.mode === "flat_weekly" && amountPence
           ? `${formatPence(amountPence)} per instructor, every week`
           : null;
   const hint = FEE_MODE_OPTIONS.find((option) => option.value === draft.mode)?.hint;
 
   return (
-    <div className="space-y-4">
-      <div role="group" aria-labelledby={`${idPrefix}-fee-mode-label`}>
-        <p id={`${idPrefix}-fee-mode-label`} className="text-sm font-medium text-ink">
-          Fee mode
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {FEE_MODE_OPTIONS.map((option) => {
-            const on = draft.mode === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => onChange({ ...draft, mode: option.value })}
-                aria-pressed={on}
-                className={`rounded-full border px-4 py-2 text-sm ${
-                  on ? "border-racing-green bg-racing-green text-white" : "border-border text-ink"
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-        {hint ? <p className="mt-2 text-xs text-ink-muted">{hint}</p> : null}
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <p className="text-[15px] font-semibold">Fee mode</p>
+        <Choices label="Fee mode" options={FEE_MODE_OPTIONS} value={draft.mode} onChange={(mode) => onChange({ ...draft, mode })} />
+        {hint ? <p className="text-sm text-fg2">{hint}</p> : null}
       </div>
 
       {draft.mode === "lead_percent" ? (
-        <label className="block max-w-xs text-sm font-medium text-ink">
-          Percentage of each lesson
-          <span className="relative mt-1 block">
-            <input
-              inputMode="decimal"
-              required
-              value={draft.percent}
-              onChange={(e) => onChange({ ...draft, percent: e.target.value })}
-              placeholder="10"
-              className="w-full rounded-xl border border-border px-3 py-2 pr-8 text-ink"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-secondary">%</span>
-          </span>
-          <span className="mt-1 block text-xs text-ink-muted">
-            Of what each lesson collected, after refunds. Cash lessons count at their recorded amount.
-          </span>
-        </label>
+        <Field
+          label="Percentage of each lesson (%)"
+          inputMode="decimal"
+          required
+          value={draft.percent}
+          onChange={(e) => onChange({ ...draft, percent: e.target.value })}
+          placeholder="10"
+          help="Of what each lesson collected, after refunds. Cash lessons count at their recorded amount."
+          className="max-w-md"
+        />
       ) : draft.mode === "lead_fixed" || draft.mode === "flat_weekly" ? (
-        <label className="block max-w-xs text-sm font-medium text-ink">
-          {draft.mode === "lead_fixed" ? "Amount per lead lesson (£)" : "Weekly fee per instructor (£)"}
-          <span className="relative mt-1 block">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-secondary">£</span>
-            <input
-              inputMode="decimal"
-              required
-              value={draft.amount}
-              onChange={(e) => onChange({ ...draft, amount: e.target.value })}
-              placeholder="5.00"
-              className="w-full rounded-xl border border-border px-3 py-2 pl-7 text-ink"
-            />
-          </span>
-        </label>
+        <Field
+          label={draft.mode === "lead_fixed" ? "Amount per lead lesson (£)" : "Weekly fee per instructor (£)"}
+          inputMode="decimal"
+          required
+          value={draft.amount}
+          onChange={(e) => onChange({ ...draft, amount: e.target.value })}
+          placeholder="5.00"
+          className="max-w-md"
+        />
       ) : draft.mode === "rate_card" ? (
         <RateCardFields card={draft.rateCard} onChange={(rateCard) => onChange({ ...draft, rateCard })} idPrefix={idPrefix} />
       ) : null}
 
-      {example ? (
-        <p className="rounded-xl border border-border bg-canvas px-4 py-3 text-sm text-ink">For example: {example}</p>
-      ) : null}
+      {example ? <Notice tone="grey">For example: {example}</Notice> : null}
     </div>
   );
 }
 
-/** The current terms in one line, with a legacy badge for the earlier modes. */
+/** The current terms in one line, with a pill for the earlier modes. */
 export function FeeTermsSummary({ terms }: { terms: FeeTerms | null }) {
-  if (!terms) return <p className="text-sm text-ink-muted">Fee terms not loaded.</p>;
+  if (!terms) return <p className="text-[15px] text-fg2">Fee terms not loaded</p>;
   return (
     <div>
-      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+      <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
         {feeModeLabel(terms.fee_mode)}
         {terms.legacy ? <LegacyBadge /> : null}
       </p>
-      <p className="mt-0.5 text-sm text-ink-secondary">{describeFeeTerms(terms, "ops")}</p>
+      <p className="mt-0.5 text-sm text-fg2">{describeFeeTerms(terms, "ops")}</p>
     </div>
   );
 }
 
 export function LegacyBadge() {
-  return (
-    <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-900">
-      Legacy
-    </span>
-  );
-}
-
-function Pills<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: Array<{ value: T; label: string }>;
-  value: T;
-  onChange: (next: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const on = value === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => onChange(option.value)}
-            aria-pressed={on}
-            className={`rounded-full border px-3 py-1.5 text-xs ${
-              on ? "border-racing-green bg-racing-green text-white" : "border-border text-ink"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <StatusPill label="Earlier terms" tone="amber" />;
 }
 
 /**
@@ -244,88 +175,81 @@ export function RateCardFields({
   const built = buildRateCardInput(card);
 
   return (
-    <div className="space-y-4 rounded-xl border border-border p-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <p className="text-sm font-medium text-ink">Applies to</p>
-          <div className="mt-2">
-            <Pills
-              label="Applies to"
-              value={card.applies_to}
-              onChange={(applies_to) => onChange({ ...card, applies_to })}
-              options={[
-                { value: "all_lessons", label: "Every lesson" },
-                { value: "school_learners", label: "School's own learners only" },
-              ]}
-            />
-          </div>
+    <div className="space-y-5 rounded-tile border-[1.5px] border-line p-4">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2">
+          <p className="text-[15px] font-semibold">Applies to</p>
+          <Choices
+            label="Applies to"
+            value={card.applies_to}
+            onChange={(applies_to) => onChange({ ...card, applies_to })}
+            options={[
+              { value: "all_lessons", label: "Every lesson" },
+              { value: "school_learners", label: "School's own learners only" },
+            ]}
+          />
         </div>
-        <div>
-          <p className="text-sm font-medium text-ink">Count a learner&apos;s hours</p>
-          <div className="mt-2">
-            <Pills
-              label="Count a learner's hours"
-              value={card.hours_counted}
-              onChange={(hours_counted) => onChange({ ...card, hours_counted })}
-              options={[
-                { value: "school", label: "Across the school" },
-                { value: "instructor", label: "With that instructor" },
-              ]}
-            />
-          </div>
+        <div className="space-y-2">
+          <p className="text-[15px] font-semibold">Count a learner&apos;s hours</p>
+          <Choices
+            label="Count a learner's hours"
+            value={card.hours_counted}
+            onChange={(hours_counted) => onChange({ ...card, hours_counted })}
+            options={[
+              { value: "school", label: "Across the school" },
+              { value: "instructor", label: "With that instructor" },
+            ]}
+          />
         </div>
       </div>
 
-      <div>
-        <p className="text-sm font-medium text-ink">Bands, by the learner&apos;s hours so far</p>
-        <ol className="mt-2 space-y-2">
+      <div className="space-y-2">
+        <p className="text-[15px] font-semibold">Bands, by the learner&apos;s hours so far</p>
+        <ol className="space-y-2">
           {card.bands.map((band, i) => {
             const next = card.bands[i + 1];
             return (
-              <li key={i} className="flex flex-wrap items-end gap-3 rounded-lg bg-canvas px-3 py-2">
-                <label className="block w-28 text-xs font-medium text-ink-secondary">
-                  From hour
-                  <input
-                    id={`${idPrefix}-band-${i}-from`}
-                    inputMode="decimal"
-                    disabled={i === 0}
-                    value={i === 0 ? "0" : band.fromHours}
-                    onChange={(e) => setBand(i, { fromHours: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-ink disabled:bg-canvas"
-                  />
-                </label>
-                <span className="pb-2 text-xs text-ink-muted">{next ? `to ${next.fromHours || "?"}h` : "onwards"}</span>
-                <div className="pb-0.5">
-                  <Pills label={`Band ${i + 1} charge`} value={band.charge} onChange={(charge) => setBand(i, { charge })} options={RATE_CHARGE_OPTIONS} />
+              <li key={i} className="flex flex-wrap items-end gap-3 rounded-tile bg-grey p-3">
+                <Field
+                  id={`${idPrefix}-band-${i}-from`}
+                  label="From hour"
+                  inputMode="decimal"
+                  disabled={i === 0}
+                  value={i === 0 ? "0" : band.fromHours}
+                  onChange={(e) => setBand(i, { fromHours: e.target.value })}
+                  help={next ? `Up to hour ${next.fromHours || "?"}` : "Onwards"}
+                  className="w-28"
+                />
+                <Field
+                  id={`${idPrefix}-band-${i}-value`}
+                  label={band.charge === "percent" ? "Percent" : "Amount (£)"}
+                  inputMode="decimal"
+                  value={band.value}
+                  onChange={(e) => setBand(i, { value: e.target.value })}
+                  placeholder={band.charge === "percent" ? "15" : "6.18"}
+                  help="Charged"
+                  className="w-32"
+                />
+                <div className="self-center">
+                  <Choices label={`Band ${i + 1} charge`} value={band.charge} onChange={(charge) => setBand(i, { charge })} options={RATE_CHARGE_OPTIONS} />
                 </div>
-                <label className="block w-28 text-xs font-medium text-ink-secondary">
-                  {band.charge === "percent" ? "Percent" : "Amount (£)"}
-                  <input
-                    id={`${idPrefix}-band-${i}-value`}
-                    inputMode="decimal"
-                    value={band.value}
-                    onChange={(e) => setBand(i, { value: e.target.value })}
-                    placeholder={band.charge === "percent" ? "15" : "6.18"}
-                    className="mt-1 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-ink"
-                  />
-                </label>
                 {i > 0 ? (
-                  <button type="button" onClick={() => removeBand(i)} className="pb-2 text-xs font-semibold text-deep-rose">
+                  <TextButton onClick={() => removeBand(i)} aria-label={`Remove band ${i + 1}`} className="ml-auto self-center text-red-ink">
                     Remove
-                  </button>
+                  </TextButton>
                 ) : null}
               </li>
             );
           })}
         </ol>
         {card.bands.length < RATE_CARD_MAX_BANDS ? (
-          <button type="button" onClick={addBand} className="mt-2 text-sm font-semibold text-racing-green">
-            + Add a band
-          </button>
+          <Pill small variant="secondary" icon="plus" onClick={addBand}>
+            Add a band
+          </Pill>
         ) : null}
       </div>
 
-      {built.ok ? <RateCardPreview input={built.input} /> : <p className="text-xs text-ink-muted">{built.error}</p>}
+      {built.ok ? <RateCardPreview input={built.input} /> : <p className="text-sm text-fg2">{built.error}</p>}
     </div>
   );
 }
@@ -349,38 +273,33 @@ function RateCardPreview({ input }: { input: Parameters<typeof rateCardFromInput
     }
   });
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="text-sm font-medium text-ink">Check it</p>
-        <label className="flex items-center gap-2 text-xs text-ink-secondary">
-          Lesson price per hour £
-          <input
-            inputMode="decimal"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            className="w-20 rounded-lg border border-border px-2 py-1 text-sm text-ink"
-          />
-        </label>
-      </div>
-      <p className="text-xs text-ink-muted">The % column is the levy as a share of that price.</p>
-      <table className="mt-2 w-full text-left text-sm">
-        <tbody>
-          {rows.map((row) => {
-            const lessonPrice = Math.round((priceExample * row.minutes) / 60);
-            const { fee_pence, note } = rateCardFee(card, row.prior, row.minutes, lessonPrice);
-            return (
-              <tr key={row.label} className="border-b border-border last:border-0">
-                <td className="py-1.5 pr-3 text-ink">{row.label}</td>
-                <td className="py-1.5 pr-3 text-xs text-ink-secondary">{note}</td>
-                <td className="py-1.5 pr-3 text-right font-semibold tabular-nums">{formatPence(fee_pence)}</td>
-                <td className="py-1.5 text-right text-xs tabular-nums text-ink-muted">
-                  {lessonPrice ? `${((fee_pence / lessonPrice) * 100).toFixed(1)}%` : ""}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="space-y-3">
+      <Field
+        label="Check it at this price per hour (£)"
+        inputMode="decimal"
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        help="The last column is the fee as a share of that price"
+        className="max-w-xs"
+      />
+      <Table flat minWidth={480} head={[{ label: "Lesson" }, { label: "Charged as" }, { label: "Fee", right: true }, { label: "Share", right: true }]}>
+        {rows.map((row) => {
+          const lessonPrice = Math.round((priceExample * row.minutes) / 60);
+          const { fee_pence, note } = rateCardFee(card, row.prior, row.minutes, lessonPrice);
+          return (
+            <tr key={row.label}>
+              <Td>{row.label}</Td>
+              <Td className="text-fg2">{note}</Td>
+              <Td right className="font-semibold">
+                {formatPence(fee_pence)}
+              </Td>
+              <Td right className="text-fg2">
+                {lessonPrice ? `${((fee_pence / lessonPrice) * 100).toFixed(1)}%` : ""}
+              </Td>
+            </tr>
+          );
+        })}
+      </Table>
     </div>
   );
 }

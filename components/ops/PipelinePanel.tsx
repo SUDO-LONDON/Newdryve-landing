@@ -27,6 +27,10 @@ import {
   wouldUnlock,
 } from "@/lib/ops/pipeline";
 import PipelineGraph from "@/components/ops/PipelineGraph";
+import { Card, CardHeader, Checkbox, Dialog, Field, InfoButton, Notice, Pill, ProgressBar, Row, Select, Table, Td, TextButton, useConfirm } from "@/components/organisations/ui";
+
+const TRACK_NAME: Record<PipelineTrack, string> = { frontend: "Frontend", backend: "Backend", cloud: "Cloud", ops: "Ops" };
+const tasks = (n: number) => `${n} task${n === 1 ? "" : "s"}`;
 
 type Flash = { tone: "ok" | "warn" | "error"; text: string };
 
@@ -49,6 +53,7 @@ export default function PipelinePanel({
   const [flash, setFlash] = useState<Flash | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [ask, confirmBox] = useConfirm();
 
   const graph = useMemo(() => buildGraph(nodes, edges), [nodes, edges]);
   const statuses = useMemo(() => statusMap(graph), [graph]);
@@ -89,7 +94,7 @@ export default function PipelinePanel({
     setBusyKey(null);
 
     if (!res.ok) {
-      setFlash({ tone: "error", text: d.error ?? "Could not update that node" });
+      setFlash({ tone: "error", text: d.error ?? "Could not update that task" });
       return;
     }
 
@@ -97,11 +102,11 @@ export default function PipelinePanel({
     else setNodes((prev) => prev.map((n) => (n.id === node.id ? (d.node as OpsPipelineNode) : n)));
 
     if (!nextDone) {
-      setFlash({ tone: "warn", text: `Reopened "${node.title}".` });
+      setFlash({ tone: "warn", text: `Reopened ${node.title}.` });
       return;
     }
     if (willUnlock.length === 0) {
-      setFlash({ tone: "ok", text: `"${node.title}" done. Nothing new unlocked.` });
+      setFlash({ tone: "ok", text: `${node.title} is done. Nothing new unlocked.` });
       return;
     }
 
@@ -110,17 +115,17 @@ export default function PipelinePanel({
     if (notified === "sent") {
       setFlash({
         tone: "ok",
-        text: `Unlocked ${willUnlock.length} task(s) for ${who}. Discord notified.`,
+        text: `Unlocked ${tasks(willUnlock.length)} for ${who}. Discord notified.`,
       });
     } else if (notified === "not_configured") {
       setFlash({
         tone: "warn",
-        text: `Unlocked ${willUnlock.length} task(s) for ${who}. Discord webhook not configured — tell them yourself.`,
+        text: `Unlocked ${tasks(willUnlock.length)} for ${who}. Discord is not set up, so tell them yourself.`,
       });
     } else {
       setFlash({
         tone: "warn",
-        text: `Unlocked ${willUnlock.length} task(s) for ${who}, but the Discord ping failed. Tell them yourself.`,
+        text: `Unlocked ${tasks(willUnlock.length)} for ${who}, but the Discord ping failed. Tell them yourself.`,
       });
     }
   }
@@ -139,7 +144,7 @@ export default function PipelinePanel({
   }
 
   async function removeNode(node: OpsPipelineNode) {
-    if (!confirm(`Delete "${node.title}"? Its dependents will be released.`)) return;
+    if (!(await ask({ title: `Delete ${node.title}?`, body: "Tasks waiting on it are released. This cannot be undone.", yes: "Delete", danger: true }))) return;
     setBusyKey(node.key);
     const res = await fetch(`/ops/api/pipeline/${node.id}`, { method: "DELETE" });
     const d = await res.json().catch(() => ({}));
@@ -151,82 +156,67 @@ export default function PipelinePanel({
   }
 
   return (
-    <section id="pipeline" className="rounded-2xl border border-border bg-white p-5">
+    <section id="pipeline" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg text-ink">Delivery pipeline</h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            {doneCount} of {nodes.length} done · a task unlocks only when everything it
-            depends on is ticked
+        <div className="flex items-center gap-1 text-[15px] text-fg2">
+          <p>
+            {doneCount} of {nodes.length} done
           </p>
+          <InfoButton about="how tasks unlock">A task can be ticked only when everything it depends on is done.</InfoButton>
         </div>
         {isCeo && (
-          <button
-            onClick={() => setShowAdd((v) => !v)}
-            className="rounded-lg gradient-bg px-4 py-2 text-sm text-white"
-          >
-            {showAdd ? "Close" : "Add task"}
-          </button>
+          <Pill small icon="plus" onClick={() => setShowAdd(true)}>
+            Add task
+          </Pill>
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tracks.map((t) => (
-          <div key={t.track} className="rounded-xl border border-border p-3">
-            <p className="text-[11px] uppercase tracking-wide text-ink-muted">{t.track}</p>
-            <p className="mt-1 font-display text-lg text-ink">
+          <Card key={t.track} as="div" radius="tile" pad="p-4">
+            <p className="font-heading text-[26px] leading-[30px] tracking-[-0.02em]">
               {t.done}/{t.total}
             </p>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blush-surface">
-              <div
-                className="h-full rounded-full bg-racing-green"
-                style={{ width: `${t.total ? (t.done / t.total) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
+            <p className="mb-3 mt-1 text-[13.5px] text-fg2">{TRACK_NAME[t.track]}</p>
+            <ProgressBar label={`${TRACK_NAME[t.track]} done`} value={t.total ? (t.done / t.total) * 100 : 0} />
+          </Card>
         ))}
       </div>
 
       {flash && (
-        <p
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
-            flash.tone === "ok"
-              ? "border-racing-green/40 bg-racing-green/5 text-racing-green"
-              : flash.tone === "warn"
-                ? "border-blush-border bg-blush-surface text-ink-secondary"
-                : "border-deep-rose/40 bg-deep-rose/5 text-deep-rose"
-          }`}
+        <Notice
+          tone={flash.tone === "ok" ? "mint" : flash.tone === "warn" ? "amber" : "red"}
+          icon={flash.tone === "ok" ? "check" : flash.tone === "warn" ? "info" : "alert"}
+          role={flash.tone === "error" ? "alert" : "status"}
         >
           {flash.text}
-        </p>
+        </Notice>
       )}
 
       {isCeo && showAdd && (
         <AddNodeForm
           founders={founders}
           nodes={nodes}
+          onClose={() => setShowAdd(false)}
           onCreated={(node, newEdges) => {
             setNodes((prev) => [...prev, node]);
             setEdges((prev) => [...prev, ...newEdges]);
             setShowAdd(false);
-            setFlash({ tone: "ok", text: `Added "${node.title}".` });
+            setFlash({ tone: "ok", text: `Added ${node.title}.` });
           }}
-          onError={(text) => setFlash({ tone: "error", text })}
         />
       )}
 
-      <div className="mt-5">
-        <PipelineGraph
-          graph={graph}
-          statuses={statuses}
-          ownerName={nameFor}
-          canToggle={canToggle}
-          busyKey={busyKey}
-          onToggle={toggle}
-          onSelect={(key) => setSelectedKey((prev) => (prev === key ? null : key))}
-          selectedKey={selectedKey}
-        />
-      </div>
+      <PipelineGraph
+        graph={graph}
+        statuses={statuses}
+        ownerName={nameFor}
+        canToggle={canToggle}
+        busyKey={busyKey}
+        onToggle={toggle}
+        onSelect={(key) => setSelectedKey((prev) => (prev === key ? null : key))}
+        selectedKey={selectedKey}
+      />
 
       {selected && (
         <NodeDetail
@@ -243,88 +233,77 @@ export default function PipelinePanel({
         />
       )}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Finish these next
-          </h3>
-          <p className="mt-1 text-xs text-ink-muted">
-            Ready now, ordered by how much they unblock.
-          </p>
-          <ul className="mt-2 space-y-2">
-            {tops.map(({ node, downstream }) => (
-              <li
-                key={node.key}
-                className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm text-ink">{node.title}</span>
-                  <span className="text-xs text-ink-muted">{nameFor(node.owner_email)}</span>
-                </span>
-                <span className="shrink-0 text-xs font-medium text-racing-green">
-                  frees {downstream}
-                </span>
-              </li>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Finish these next" note="Most unlocked first" />
+          <div className="mt-3">
+            {tops.map(({ node, downstream }, i) => (
+              <Row key={node.key} first={i === 0} title={node.title} sub={nameFor(node.owner_email)} right={`Frees ${downstream}`} />
             ))}
             {tops.length === 0 && (
-              <p className="text-sm text-ink-muted">
-                {nodes.length === 0
-                  ? "No tasks yet — add one to start the pipeline."
-                  : "Nothing is ready — everything is done or blocked."}
-              </p>
+              <p className="text-[15px] text-fg2">{nodes.length === 0 ? "No tasks yet" : "Nothing is ready. Everything is done or blocked."}</p>
             )}
-          </ul>
-
+          </div>
           {path.length > 0 && (
-            <p className="mt-3 text-xs text-ink-muted">
-              Longest remaining chain: <strong className="text-ink">{path.length}</strong>{" "}
-              sequential handoff(s) — {path.map((n) => n.title).join(" → ")}
+            <p className="mt-3 border-t-[1.5px] border-line pt-3 text-sm leading-5 text-fg2">
+              <span className="font-semibold text-fg1">Longest chain left, {tasks(path.length)}:</span> {path.map((n) => n.title).join(", then ")}
             </p>
           )}
-        </div>
+        </Card>
 
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            By person
-          </h3>
-          <p className="mt-1 text-xs text-ink-muted">
-            Cycle time counts from when a task became startable, not when it was created.
-          </p>
-          <table className="mt-2 w-full text-sm">
-            <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-ink-muted">
-                <th className="pb-1 font-medium">Person</th>
-                <th className="pb-1 text-right font-medium">Done</th>
-                <th className="pb-1 text-right font-medium">Ready</th>
-                <th className="pb-1 text-right font-medium">Blocking</th>
-                <th className="pb-1 text-right font-medium">Avg</th>
+        <Card pad="pt-5 pb-1">
+          <div className="flex items-center justify-between px-5">
+            <CardHeader title="By person" />
+            <InfoButton about="average time">Average time counts from when a task could be started, not when it was created.</InfoButton>
+          </div>
+          <Table
+            flat
+            minWidth={420}
+            head={[
+              { label: "Person" },
+              { label: "Done", right: true },
+              { label: "Ready", right: true },
+              { label: "Blocking", right: true },
+              { label: "Average", right: true },
+            ]}
+          >
+            {stats.map((s) => (
+              <tr key={s.email || "unassigned"}>
+                <Td className="font-semibold">{nameFor(s.email || null)}</Td>
+                <Td right>
+                  {s.done}/{s.total}
+                </Td>
+                <Td right>{s.ready}</Td>
+                <Td right className={s.blocking > 0 ? "font-semibold" : undefined}>
+                  {s.blocking}
+                </Td>
+                <Td right>{s.avgCycleHours === null ? "–" : `${s.avgCycleHours.toFixed(1)}h`}</Td>
               </tr>
-            </thead>
-            <tbody>
-              {stats.map((s) => (
-                <tr key={s.email || "unassigned"} className="border-t border-border">
-                  <td className="py-1.5 text-ink">{nameFor(s.email || null)}</td>
-                  <td className="py-1.5 text-right text-ink-secondary">
-                    {s.done}/{s.total}
-                  </td>
-                  <td className="py-1.5 text-right text-ink-secondary">{s.ready}</td>
-                  <td
-                    className={`py-1.5 text-right ${
-                      s.blocking > 0 ? "font-medium text-deep-rose" : "text-ink-secondary"
-                    }`}
-                  >
-                    {s.blocking}
-                  </td>
-                  <td className="py-1.5 text-right text-ink-secondary">
-                    {s.avgCycleHours === null ? "—" : `${s.avgCycleHours.toFixed(1)}h`}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </Table>
+        </Card>
       </div>
+      {confirmBox}
     </section>
+  );
+}
+
+function TaskList({ title, empty, list, ownerName }: { title: string; empty: string; list: OpsPipelineNode[]; ownerName: (email: string | null) => string }) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-fg2">{title}</p>
+      {list.length === 0 ? (
+        <p className="mt-1 text-[15px]">{empty}</p>
+      ) : (
+        <ul className="mt-1 space-y-1 text-[15px] leading-[21px]">
+          {list.map((n) => (
+            <li key={n.key}>
+              {n.title} <span className="text-fg2">({ownerName(n.owner_email)})</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -352,87 +331,38 @@ function NodeDetail({
   onClose: () => void;
 }) {
   return (
-    <div className="mt-4 rounded-xl border border-blush-border bg-blush-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-base text-ink">{node.title}</h3>
-        <button onClick={onClose} className="shrink-0 text-xs text-ink-muted hover:text-ink">
-          Close
-        </button>
-      </div>
-
+    <Card>
+      <CardHeader title={node.title} action={<TextButton onClick={onClose}>Close</TextButton>} />
       {node.dod && (
-        <p className="mt-2 text-sm text-ink">
+        <p className="mt-2 text-[15px] leading-[22px]">
           <span className="font-semibold">Done when:</span> {node.dod}
         </p>
       )}
-      {node.detail && <p className="mt-2 text-xs text-ink-secondary">{node.detail}</p>}
+      {node.detail && <p className="mt-2 text-sm leading-5 text-fg2">{node.detail}</p>}
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Waiting on
-          </p>
-          {blockers.length === 0 ? (
-            <p className="text-sm text-ink-secondary">Nothing — this is startable.</p>
-          ) : (
-            <ul className="mt-1 space-y-1">
-              {blockers.map((b) => (
-                <li key={b.key} className="text-sm text-ink">
-                  {b.title}{" "}
-                  <span className="text-xs text-ink-muted">({ownerName(b.owner_email)})</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Ticking this unlocks
-          </p>
-          {unlocks.length === 0 ? (
-            <p className="text-sm text-ink-secondary">Nothing immediately.</p>
-          ) : (
-            <ul className="mt-1 space-y-1">
-              {unlocks.map((u) => (
-                <li key={u.key} className="text-sm text-ink">
-                  {u.title}{" "}
-                  <span className="text-xs text-ink-muted">({ownerName(u.owner_email)})</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <TaskList title="Waiting on" empty="Nothing. This can start now." list={blockers} ownerName={ownerName} />
+        <TaskList title="Unlocks when done" empty="Nothing straight away" list={unlocks} ownerName={ownerName} />
       </div>
 
       {isCeo && (
-        <div className="mt-4 flex flex-wrap items-end gap-2">
-          <label className="text-xs text-ink-secondary">
-            Owner
-            <select
-              value={node.owner_email ?? ""}
-              disabled={busy}
-              onChange={(e) => onAssign(e.target.value)}
-              className="mt-1 block rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-            >
-              <option value="">Unassigned</option>
-              {founders.map((f) => (
-                <option key={f.email} value={f.email}>
-                  {f.name || f.email}
-                  {f.role ? ` · ${f.role}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            onClick={onDelete}
-            disabled={busy}
-            className="ml-auto text-xs text-ink-muted hover:text-deep-rose disabled:opacity-60"
-          >
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+          <Select label="Owner" value={node.owner_email ?? ""} disabled={busy} onChange={(e) => onAssign(e.target.value)} className="w-full sm:w-72">
+            <option value="">Unassigned</option>
+            {node.owner_email && !founders.some((f) => f.email === node.owner_email) ? <option value={node.owner_email}>{ownerName(node.owner_email)}</option> : null}
+            {founders.map((f) => (
+              <option key={f.email} value={f.email}>
+                {f.name || f.email}
+                {f.role ? ` (${f.role})` : ""}
+              </option>
+            ))}
+          </Select>
+          <Pill small variant="danger" icon="trash" onClick={onDelete} disabled={busy}>
             Delete task
-          </button>
+          </Pill>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -440,12 +370,12 @@ function AddNodeForm({
   founders,
   nodes,
   onCreated,
-  onError,
+  onClose,
 }: {
   founders: Founder[];
   nodes: OpsPipelineNode[];
   onCreated: (node: OpsPipelineNode, edges: OpsPipelineEdge[]) => void;
-  onError: (text: string) => void;
+  onClose: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [dod, setDod] = useState("");
@@ -454,6 +384,7 @@ function AddNodeForm({
   const [dueDate, setDueDate] = useState("");
   const [dependsOn, setDependsOn] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Slug derived from the title so the CEO never has to invent a key, but it
   // stays stable afterwards because seeds and edges reference it.
@@ -468,9 +399,10 @@ function AddNodeForm({
   );
 
   async function submit() {
-    if (!title.trim()) return onError("Give the task a title");
-    if (!key) return onError("Title must contain letters or numbers");
+    if (!title.trim()) return setError("Give the task a title");
+    if (!key) return setError("Title must contain letters or numbers");
     setSaving(true);
+    setError(null);
     const res = await fetch("/ops/api/pipeline", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -486,7 +418,7 @@ function AddNodeForm({
     });
     const d = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok || !d.node) return onError(d.error ?? "Could not add the task");
+    if (!res.ok || !d.node) return setError(d.error ?? "Could not add the task");
     onCreated(
       d.node as OpsPipelineNode,
       dependsOn.map((from) => ({
@@ -503,93 +435,60 @@ function AddNodeForm({
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-blush-border bg-blush-surface p-4">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-        Add a task
-      </p>
-      <input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Task, e.g. Deploy worker + cron services"
-        className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-      />
-      <input
-        value={dod}
-        onChange={(e) => setDod(e.target.value)}
-        placeholder="Done when… (the agreed condition for ticking it)"
-        className="mt-2 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-      />
-      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <label className="text-xs text-ink-secondary">
-          Track
-          <select
-            value={track}
-            onChange={(e) => setTrack(e.target.value as PipelineTrack)}
-            className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-          >
+    <Dialog label="Add task" onClose={() => (saving ? undefined : onClose())}>
+      <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">Add task</h2>
+      <div className="mt-5 space-y-5">
+        <Field label="Task" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Deploy worker and cron services" help={key ? `Key: ${key}` : undefined} />
+        <Field label="Done when" optional value={dod} onChange={(e) => setDod(e.target.value)} placeholder="The agreed condition for ticking it" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Select label="Track" value={track} onChange={(e) => setTrack(e.target.value as PipelineTrack)}>
             {PIPELINE_TRACKS.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {TRACK_NAME[t]}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="text-xs text-ink-secondary">
-          Owner
-          <select
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-          >
-            <option value="">Unassigned</option>
-            {founders.map((f) => (
-              <option key={f.email} value={f.email}>
-                {f.name || f.email}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs text-ink-secondary">
-          Due
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-          />
-        </label>
-      </div>
-
-      <label className="mt-2 block text-xs text-ink-secondary">
-        Depends on (hold ⌘/Ctrl to pick several)
-        <select
-          multiple
-          value={dependsOn}
-          onChange={(e) =>
-            setDependsOn([...e.target.selectedOptions].map((o) => o.value))
-          }
-          className="mt-1 h-28 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink"
-        >
-          {nodes.map((n) => (
-            <option key={n.key} value={n.key}>
-              {n.title}
+          </Select>
+          <Field label="Due" optional type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+        </div>
+        <Select label="Owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <option value="">Unassigned</option>
+          {founders.map((f) => (
+            <option key={f.email} value={f.email}>
+              {f.name || f.email}
             </option>
           ))}
-        </select>
-      </label>
-
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <span className="truncate text-[11px] text-ink-muted">
-          {key ? `key: ${key}` : "key will be derived from the title"}
-        </span>
-        <button
-          onClick={submit}
-          disabled={saving}
-          className="shrink-0 rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-        >
-          {saving ? "Adding…" : "Add task"}
-        </button>
+        </Select>
+        {nodes.length > 0 && (
+          <fieldset>
+            <legend className="text-[15px] font-semibold">
+              Depends on <span className="font-normal text-fg2">(optional)</span>
+            </legend>
+            <div className="mt-1.5 max-h-52 overflow-y-auto rounded-field border-[1.5px] border-line px-4 py-1">
+              {nodes.map((n) => (
+                <Checkbox
+                  key={n.key}
+                  label={n.title}
+                  checked={dependsOn.includes(n.key)}
+                  onChange={(e) => setDependsOn((prev) => (e.target.checked ? [...prev, n.key] : prev.filter((k) => k !== n.key)))}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
       </div>
-    </div>
+      {error && (
+        <Notice tone="red" icon="alert" className="mt-5">
+          {error}
+        </Notice>
+      )}
+      <div className="mt-6 flex justify-end gap-2">
+        <Pill variant="secondary" onClick={onClose} disabled={saving}>
+          Cancel
+        </Pill>
+        <Pill onClick={submit} busy={saving}>
+          {saving ? "Adding…" : "Add task"}
+        </Pill>
+      </div>
+    </Dialog>
   );
 }

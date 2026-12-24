@@ -90,7 +90,7 @@ describe("ops organisation admin login", () => {
     fireEvent.change(form.email, { target: { value: "new@acme.test" } });
     fireEvent.change(form.password, { target: { value: "longenough1" } });
     fireEvent.click(form.submit);
-    await waitFor(() => expect(screen.getByText("Organisation admin login created.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Admin login created.")).toBeTruthy());
     expect(calls[0]!.body).toEqual({ email: "new@acme.test", display_name: null, password: "longenough1" });
     expect(refresh).toHaveBeenCalled();
   });
@@ -174,7 +174,10 @@ describe("ops organisation copy and member counts", () => {
     render(<OrganisationDetailClient organisation={opsOrganisation()} />);
     expect(screen.getByText("2 late cancellations · 1 sick day")).toBeTruthy();
     expect(document.body.textContent).not.toContain("never named");
-    expect(document.body.textContent).toContain("appear on it as cards a learner can pick");
+    // The listing's explanation is behind its info button.
+    fireEvent.click(screen.getByRole("button", { name: "More about the listing" }));
+    expect(screen.getByRole("dialog").textContent).toContain("appear as cards a learner can pick");
+    expect(document.body.textContent).not.toContain("never named");
   });
 });
 

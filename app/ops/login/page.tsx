@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Card, Field, Notice, Pill, Wordmark } from "@/components/organisations/ui";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
@@ -71,39 +72,29 @@ function LoginInner() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 hero-bg">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-white/80 backdrop-blur p-8 shadow-sm">
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-racing-green">
-            Newdryve
-          </p>
-          <h1 className="font-display text-2xl text-ink mt-1">Ops Portal</h1>
-          <p className="text-sm text-ink-secondary mt-2">
-            Founder access only. Enter your email and we&apos;ll send a one-time sign-in link.
-          </p>
-        </div>
-
-        {linkError && (
-          <p className="mb-4 rounded-lg bg-blush-surface border border-blush-border px-3 py-2 text-sm text-deep-rose">
-            That sign-in link was invalid or expired. Request a new one below.
-          </p>
-        )}
-
-        {status === "sent" ? (
-          <div className="rounded-lg bg-blush-surface border border-blush-border px-4 py-6 text-center">
-            <p className="text-ink font-medium">Check your inbox</p>
-            <p className="text-sm text-ink-secondary mt-1">
-              We sent a sign-in link to <span className="text-ink">{email}</span>. If this
-              address is on the founder allowlist, the link will grant access.
-            </p>
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md space-y-6">
+        <div><Wordmark size={28} /></div>
+        <Card as="div" pad="p-6 sm:p-8" className="space-y-5">
+          <div>
+            <h1 className="font-heading text-[32px] leading-[36px] tracking-[-0.025em]">Ops</h1>
+            <p className="mt-2 text-[15px] leading-[22px] text-fg2">Founders only. We&apos;ll email you a one-time sign-in link.</p>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-ink mb-1">
-                Email
-              </label>
-              <input
+
+          {linkError && status !== "sent" && (
+            <Notice tone="amber" icon="alert">
+              That sign-in link was invalid or expired. Ask for a new one below.
+            </Notice>
+          )}
+
+          {status === "sent" ? (
+            <Notice title="Check your inbox" role="status">
+              We sent a sign-in link to {email}. It works only if that address is on the founder list.
+            </Notice>
+          ) : (
+            <form onSubmit={submit} className="space-y-5">
+              <Field
+                label="Email"
                 id="email"
                 type="email"
                 required
@@ -111,29 +102,15 @@ function LoginInner() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@newdryve.com"
-                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
+                error={status === "error" ? message : null}
               />
-            </div>
-            {status === "error" && message && (
-              <p className="text-sm text-deep-rose">{message}</p>
-            )}
-            <button
-              type="submit"
-              disabled={status === "sending" || cooldownRemaining > 0}
-              className="w-full rounded-lg gradient-bg px-4 py-2.5 text-white font-medium disabled:opacity-60"
-            >
-              {status === "sending"
-                ? "Sending..."
-                : cooldownRemaining > 0
-                  ? `Try again in ${cooldownRemaining}s`
-                  : "Send sign-in link"}
-            </button>
-          </form>
-        )}
-
-        <p className="mt-6 text-xs text-ink-muted">
-          This is a private internal system. Unauthorised access is prohibited.
-        </p>
+              <Pill type="submit" full busy={status === "sending"} disabled={cooldownRemaining > 0}>
+                {status === "sending" ? "Sending…" : cooldownRemaining > 0 ? `Try again in ${cooldownRemaining}s` : "Send sign-in link"}
+              </Pill>
+            </form>
+          )}
+        </Card>
+        <p className="text-sm text-fg3">A private internal system. Unauthorised access is prohibited.</p>
       </div>
     </main>
   );

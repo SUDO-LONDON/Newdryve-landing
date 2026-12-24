@@ -35,7 +35,6 @@ export async function POST(req: NextRequest) {
     type: "svg",
     margin: 1,
     width: 220,
-    color: { dark: "#0A0A14", light: "#FFFFFF" },
   });
 
   await logAudit({

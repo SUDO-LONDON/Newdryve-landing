@@ -34,3 +34,6 @@ export function listingInputFromDraft(
 export function isHexColour(value: string): boolean {
   return HEX_COLOUR.test(value.trim());
 }
+
+/** What the colour picker opens on, and the example it shows, when a school has no brand colour. */
+export const EXAMPLE_BRAND_COLOUR = "#0A3B2C";

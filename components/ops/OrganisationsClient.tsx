@@ -17,6 +17,7 @@ import {
   organisationTotals,
   type OpsOrganisationWithMembers,
 } from "@/lib/ops/types";
+import { Card, CardHeader, EmptyCopy, Field, InfoButton, Notice, PageHeading, Pill, PillLink, Row, Stat, StatusPill } from "@/components/organisations/ui";
 
 export default function OrganisationsClient({
   organisations,
@@ -74,7 +75,7 @@ export default function OrganisationsClient({
         details?: unknown;
         organisation?: OpsOrganisationWithMembers;
       };
-      if (!response.ok) throw new Error(feeTermsErrorMessage(body, "Could not create organisation."));
+      if (!response.ok) throw new Error(feeTermsErrorMessage(body, "Could not create the school."));
       setCreatedCode(body.organisation?.join_code ?? null);
       setOpen(false);
       setForm({ name: "", legal_name: "", contact_name: "", contact_email: "", contact_phone: "" });
@@ -82,7 +83,7 @@ export default function OrganisationsClient({
       setListing({ bio: "", logo_url: "", primary_color: "" });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create organisation.");
+      setError(err instanceof Error ? err.message : "Could not create the school.");
     } finally {
       setBusy(false);
     }
@@ -90,245 +91,171 @@ export default function OrganisationsClient({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-            Run the business
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">Schools</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-            Driving schools on Newdryve. Create one, give it its eight-digit join code, then see the
-            instructors who connect from the app.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="rounded-lg bg-racing-green px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-racing-green-dark"
-        >
-          {open ? "Close" : "Add a school"}
-        </button>
-      </header>
+      <PageHeading
+        title="Schools"
+        action={
+          <div className="flex items-center gap-1">
+            <InfoButton about="schools">
+              Create a school, give it its eight-digit join code, then see the instructors who connect from the app.
+            </InfoButton>
+            {open ? null : (
+              <Pill small icon="plus" onClick={() => setOpen(true)}>
+                Add a school
+              </Pill>
+            )}
+          </div>
+        }
+      >
+        Driving schools on Newdryve, their instructors and what they charge
+      </PageHeading>
 
       {createdCode ? (
-        <div className="rounded-xl border border-racing-green/20 bg-racing-green/10 p-4">
-          <p className="text-sm font-semibold text-racing-green">School created. Its join code:</p>
-          <p className="mt-1 font-mono text-3xl tracking-[0.18em] text-ink">{createdCode}</p>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Give this code to the school. Its instructors enter it from Settings in the app.
-          </p>
-        </div>
+        <Notice icon="check" title="School created. Its join code:" role="status">
+          <p className="font-heading text-[32px] leading-[40px] tabular-nums">{createdCode}</p>
+          <p>Give it to the school. Its instructors enter it in Settings in the app.</p>
+        </Notice>
       ) : null}
 
       {open ? (
-        <form onSubmit={create} className="rounded-2xl border border-border bg-white p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-medium text-ink">
-              School name
-              <input
+        <Card>
+          <form onSubmit={create} className="space-y-6" aria-label="Add a school">
+            <h2 className="font-heading text-xl leading-tight tracking-[-0.02em]">Add a school</h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              <Field
+                label="School name"
                 required
                 value={form.name}
                 onChange={(event) => setForm((cur) => ({ ...cur, name: event.target.value }))}
                 placeholder="Norwich Driving School"
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
               />
-            </label>
-            <label className="text-sm font-medium text-ink">
-              Legal name
-              <input
-                value={form.legal_name}
-                onChange={(event) => setForm((cur) => ({ ...cur, legal_name: event.target.value }))}
-                placeholder="Optional"
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
-            <label className="text-sm font-medium text-ink">
-              Contact name
-              <input
+              <Field label="Legal name" value={form.legal_name} onChange={(event) => setForm((cur) => ({ ...cur, legal_name: event.target.value }))} placeholder="Optional" />
+              <Field
+                label="Contact name"
                 value={form.contact_name}
                 onChange={(event) => setForm((cur) => ({ ...cur, contact_name: event.target.value }))}
                 placeholder="Who runs the account"
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
               />
-            </label>
-            <label className="text-sm font-medium text-ink">
-              Contact email
-              <input
+              <Field
+                label="Contact email"
                 type="email"
                 value={form.contact_email}
                 onChange={(event) => setForm((cur) => ({ ...cur, contact_email: event.target.value }))}
                 placeholder="owner@example.com"
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
               />
-            </label>
-          </div>
-          <label className="mt-4 block text-sm font-medium text-ink">
-            Contact phone
-            <input
-              value={form.contact_phone}
-              onChange={(event) => setForm((cur) => ({ ...cur, contact_phone: event.target.value }))}
-              placeholder="Optional"
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
+              <Field
+                label="Contact phone"
+                type="tel"
+                value={form.contact_phone}
+                onChange={(event) => setForm((cur) => ({ ...cur, contact_phone: event.target.value }))}
+                placeholder="Optional"
+              />
+            </div>
 
-          <fieldset className="mt-5 border-t border-border pt-4">
-            <legend className="font-display text-lg text-ink">What it charges its instructors</legend>
-            <p className="mb-3 mt-1 max-w-2xl text-sm text-ink-secondary">
-              Only Newdryve sets this. The school sees it read-only in its portal, and invoices its
-              instructors weekly on these terms.
-            </p>
-            <FeeTermsFields draft={feeDraft} onChange={setFeeDraft} idPrefix="create" />
-          </fieldset>
+            <fieldset className="border-t-[1.5px] border-line pt-5">
+              <legend className="float-left font-heading text-xl leading-tight tracking-[-0.02em]">What it charges its instructors</legend>
+              <p className="clear-both mb-4 pt-1 text-sm text-fg2">Only Newdryve sets this. The school sees it and invoices its instructors weekly.</p>
+              <FeeTermsFields draft={feeDraft} onChange={setFeeDraft} idPrefix="create" />
+            </fieldset>
 
-          <fieldset className="mt-5 border-t border-border pt-4">
-            <legend className="font-display text-lg text-ink">Listing</legend>
-            <p className="mb-3 mt-1 max-w-2xl text-sm text-ink-secondary">
-              Learners find the school as one listing. All optional.
-            </p>
-            <ListingFields draft={listing} onChange={setListing} idPrefix="create" />
-          </fieldset>
+            <fieldset className="border-t-[1.5px] border-line pt-5">
+              <legend className="float-left font-heading text-xl leading-tight tracking-[-0.02em]">Listing</legend>
+              <p className="clear-both mb-4 pt-1 text-sm text-fg2">Learners find the school as one listing. All optional.</p>
+              <ListingFields draft={listing} onChange={setListing} idPrefix="create" />
+            </fieldset>
 
-          {error ? (
-            <p role="alert" className="mt-3 text-sm text-deep-rose">
-              {error}
-            </p>
-          ) : null}
-          <div className="mt-4 flex gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {busy ? "Creating..." : "Create and generate code"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+            {error ? (
+              <Notice tone="red" icon="alert">
+                {error}
+              </Notice>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Pill type="submit" busy={busy}>
+                {busy ? "Creating…" : "Create school"}
+              </Pill>
+              <Pill variant="secondary" onClick={() => setOpen(false)} disabled={busy}>
+                Cancel
+              </Pill>
+            </div>
+          </form>
+        </Card>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Schools" value={String(totals.organisations)} />
-        <StatTile label="Linked instructors" value={String(totals.instructors)} />
-        <StatTile label="In a lesson" value={String(totals.inLesson)} />
-        <StatTile label="Total revenue" value={formatPence(totals.revenuePence)} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label="Schools" value={String(totals.organisations)} />
+        <Stat label="Linked instructors" value={String(totals.instructors)} />
+        <Stat label="In a lesson" value={String(totals.inLesson)} />
+        <Stat label="Total revenue" value={formatPence(totals.revenuePence)} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         {organisations.map((organisation) => {
           const summary = organisationTotals(organisation.members);
+          const shown = organisation.members.slice(0, 4);
           return (
-            <article key={organisation.id} className="rounded-2xl border border-border bg-white p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="truncate font-display text-xl text-ink">{organisation.name}</h2>
-                  <p className="mt-1 text-sm text-ink-secondary">
-                    {organisation.contact_email || "No contact email"} · {organisation.status}
-                  </p>
-                </div>
-                <span className="rounded-full bg-blush-surface px-3 py-1 font-mono text-sm tracking-[0.12em] text-ink">
-                  {organisation.join_code}
-                </span>
+            <Card key={organisation.id} as="article">
+              <CardHeader
+                title={organisation.name}
+                action={<StatusPill label={organisation.status === "closed" ? "Cancelled" : "Active"} tone={organisation.status === "closed" ? "grey" : "mint"} />}
+              />
+              <p className="mt-1 text-sm text-fg2">
+                {organisation.contact_email || "No contact email"} · Join code <span className="font-semibold tabular-nums text-fg1">{organisation.join_code}</span>
+              </p>
+
+              <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Figure label="Instructors" value={String(summary.instructors)} />
+                <Figure label="In a lesson" value={String(summary.inLesson)} />
+                <Figure label="Lessons" value={String(summary.lessonCount)} />
+                <Figure label="Revenue" value={formatPence(summary.revenuePence)} />
+              </dl>
+
+              <div className="mt-4 border-t-[1.5px] border-line pt-4">
+                <p className="text-sm text-fg2">Instructor fee</p>
+                <FeeTermsSummary terms={organisation.fee_terms} />
+                {organisation.fee_terms?.legacy ? <p className="mt-1 text-sm text-amber-ink">Open the school to set new terms</p> : null}
               </div>
 
-              <div className="mt-3 rounded-xl border border-border bg-canvas px-3 py-2">
-                <p className="text-[11px] uppercase tracking-wider text-ink-muted">Instructor fee</p>
-                <FeeTermsSummary terms={organisation.fee_terms} />
-                {organisation.fee_terms?.legacy ? (
-                  <p className="mt-1 text-xs text-amber-900">Earlier terms. Open the organisation to re-set them.</p>
+              <div className="mt-4">
+                {shown.map((member) => (
+                  <Row
+                    key={member.id}
+                    title={
+                      <Link href={`/ops/organisations/${organisation.id}/instructors/${member.id}`} className="underline-offset-4 hover:underline">
+                        {member.display_name}
+                      </Link>
+                    }
+                    sub={`${member.email || member.instructor_id} · ${presenceLabel(member.lesson_presence)}`}
+                    right={formatPence(member.revenue_pence)}
+                  />
+                ))}
+                {organisation.members.length === 0 ? (
+                  <p className="border-t-[1.5px] border-line py-4 text-[15px] text-fg2">No instructors yet. They appear here once they join with the code.</p>
+                ) : organisation.members.length > shown.length ? (
+                  <p className="border-t-[1.5px] border-line pt-3 text-sm text-fg2">And {organisation.members.length - shown.length} more</p>
                 ) : null}
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <MiniStat label="People" value={String(summary.instructors)} />
-                <MiniStat label="Live now" value={String(summary.inLesson)} />
-                <MiniStat label="Lessons" value={String(summary.lessonCount)} />
-                <MiniStat label="Revenue" value={formatPence(summary.revenuePence)} />
-              </div>
-
-              <div className="mt-4 overflow-hidden rounded-xl border border-border">
-                {organisation.members.length > 0 ? (
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-blush-surface/60 text-[11px] uppercase tracking-wider text-ink-muted">
-                      <tr>
-                        <th className="px-3 py-2">Instructor</th>
-                        <th className="px-3 py-2">Lesson</th>
-                        <th className="px-3 py-2 text-right">Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {organisation.members.slice(0, 4).map((member) => (
-                        <tr key={member.id}>
-                          <td className="px-3 py-3">
-                            <Link
-                              href={`/ops/organisations/${organisation.id}/instructors/${member.id}`}
-                              className="font-semibold text-ink hover:text-racing-green"
-                            >
-                              {member.display_name}
-                            </Link>
-                            <p className="text-xs text-ink-muted">{member.email || member.instructor_id}</p>
-                          </td>
-                          <td className="px-3 py-3 text-ink-secondary">
-                            {presenceLabel(member.lesson_presence)}
-                          </td>
-                          <td className="px-3 py-3 text-right font-medium text-ink">
-                            {formatPence(member.revenue_pence)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <p className="px-4 py-5 text-sm text-ink-secondary">
-                    No instructors linked yet. Give the code to the school and they will appear
-                    here after joining from the app.
-                  </p>
-                )}
-              </div>
-
-              <Link
-                href={`/ops/organisations/${organisation.id}`}
-                className="mt-4 inline-flex rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink hover:bg-blush-surface"
-              >
+              <PillLink small variant="secondary" href={`/ops/organisations/${organisation.id}`} aria-label={`Open ${organisation.name}`} className="mt-3">
                 Open school
-              </Link>
-            </article>
+              </PillLink>
+            </Card>
           );
         })}
       </div>
 
       {organisations.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-white p-8 text-center">
-          <p className="font-display text-xl text-ink">No schools yet</p>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Add the first school to get its join code.
-          </p>
-        </div>
+        <Card as="div">
+          <EmptyCopy icon="building" title="No schools yet" body="Add the first one to get its join code." />
+        </Card>
       ) : null}
     </div>
   );
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-white p-4">
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className="mt-1 font-display text-2xl text-ink">{value}</p>
-    </div>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: string }) {
+function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-ink-muted">{label}</p>
-      <p className="mt-1 font-semibold text-ink">{value}</p>
+      <dt className="text-sm text-fg2">{label}</dt>
+      <dd className="text-base font-semibold">{value}</dd>
     </div>
   );
 }

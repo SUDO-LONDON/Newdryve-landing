@@ -5,6 +5,8 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { boardBasePath } from "@/lib/ops/types";
 import type { OpsExpense, OpsItem } from "@/lib/ops/types";
+import { dayLabel } from "@/components/ops/format";
+import { Card, CardHeader, EmptyCopy, PageHeading, Row, StatusPill } from "@/components/organisations/ui";
 import FinancePanel from "@/components/ops/FinancePanel";
 
 export const dynamic = "force-dynamic";
@@ -29,52 +31,48 @@ export default async function MoneyPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl text-ink">Money</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          Funding received, every spend with its receipt, and the obligations that come with the funding.
-        </p>
-      </div>
+      <PageHeading title="Money">Funding received, every spend with its receipt, and what funders expect back</PageHeading>
 
       <FinancePanel initialFundingPence={fundingPence} initialExpenses={expenses} />
 
-      <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="obligations-heading">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="obligations-heading" className="font-display text-lg text-ink">
-            Obligations
-          </h2>
-          <Link href={obligationsHref} className="text-sm text-racing-green hover:underline">
-            Open the board →
-          </Link>
-        </div>
-        <p className="mt-1 text-xs text-ink-muted">What funders expect back, soonest first. Missing one risks repayment.</p>
-        <ul className="mt-3 space-y-2">
-          {obligations.slice(0, 8).map((o) => {
-            const due = String(o.data.due_date);
-            const late = due < today;
-            return (
-              <li key={o.id} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm text-ink">{String(o.data.obligation ?? "Obligation")}</span>
-                  <span className="text-xs text-ink-muted">{o.stage ?? "No stage"}</span>
-                </span>
-                <span className={`shrink-0 text-xs font-medium ${late ? "text-deep-rose" : "text-ink-secondary"}`}>
-                  {late ? "Overdue · " : ""}
-                  {new Date(due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                </span>
-              </li>
-            );
-          })}
-          {obligations.length === 0 && <li className="text-sm text-ink-muted">No open obligations.</li>}
-        </ul>
-        <p className="mt-4 text-sm text-ink-secondary">
-          Looking for grants and investors being chased? That is the{" "}
-          <Link href={fundingHref} className="text-racing-green hover:underline">
+      <Card aria-labelledby="obligations-heading">
+        <CardHeader
+          id="obligations-heading"
+          title="Obligations"
+          action={
+            <Link href={obligationsHref} className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+              Open the board
+            </Link>
+          }
+        />
+        <p className="text-sm text-fg2">Missing one risks repayment</p>
+        {obligations.length === 0 ? (
+          <EmptyCopy icon="check" title="No open obligations" />
+        ) : (
+          <ul className="mt-2">
+            {obligations.slice(0, 8).map((o, idx) => {
+              const due = String(o.data.due_date);
+              return (
+                <li key={o.id}>
+                  <Row
+                    first={idx === 0}
+                    title={String(o.data.obligation ?? "Obligation")}
+                    sub={o.stage ?? "No stage"}
+                    right={due < today ? <StatusPill tone="pink" label={`Overdue, ${dayLabel(due)}`} /> : dayLabel(due)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="border-t-[1.5px] border-line pt-4 text-sm text-fg2">
+          Grants and investors being chased are on the{" "}
+          <Link href={fundingHref} className="font-semibold text-fg1 underline underline-offset-4">
             Funding pipeline
           </Link>{" "}
-          board under Outreach.
+          board
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -7,7 +7,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getBoards } from "@/lib/ops/config";
 import { boardBasePath } from "@/lib/ops/types";
 import type { OpsField, OpsItem } from "@/lib/ops/types";
-import { itemValue, primaryFieldKey } from "@/components/ops/format";
+import { dayLabel, itemValue, primaryFieldKey } from "@/components/ops/format";
+import { BackLink, CardHeader, EmptyCopy, PageHeading, StatusPill, Table, Td } from "@/components/organisations/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -99,82 +100,43 @@ export default async function DuePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl text-ink">Everything due</h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Every dated action and funding obligation across all the outreach boards, in one place.
-        </p>
+        <BackLink href="/ops">Today</BackLink>
+        <PageHeading title="Everything due">Every dated action and funding obligation, across all the boards</PageHeading>
       </div>
 
-      <section>
-        <h2 className="font-display text-lg text-deep-rose">Overdue ({overdue.length})</h2>
-        <DueTable rows={overdue} boardName={boardName} tone="overdue" />
+      <section aria-labelledby="overdue-heading" className="space-y-3">
+        <CardHeader id="overdue-heading" title="Overdue" note={String(overdue.length)} />
+        <DueTable rows={overdue} boardName={boardName} late />
       </section>
 
-      <section>
-        <h2 className="font-display text-lg text-ink">Upcoming ({upcoming.length})</h2>
-        <DueTable rows={upcoming} boardName={boardName} tone="upcoming" />
+      <section aria-labelledby="upcoming-heading" className="space-y-3">
+        <CardHeader id="upcoming-heading" title="Upcoming" note={String(upcoming.length)} />
+        <DueTable rows={upcoming} boardName={boardName} />
       </section>
     </div>
   );
 }
 
-function DueTable({
-  rows,
-  boardName,
-  tone,
-}: {
-  rows: Row[];
-  boardName: (id: string) => string;
-  tone: "overdue" | "upcoming";
-}) {
-  if (rows.length === 0) {
-    return (
-      <p className="mt-3 rounded-xl border border-border bg-white p-4 text-sm text-ink-muted">
-        {tone === "overdue" ? "Nothing overdue." : "Nothing upcoming."}
-      </p>
-    );
-  }
+function DueTable({ rows, boardName, late = false }: { rows: Row[]; boardName: (id: string) => string; late?: boolean }) {
+  if (rows.length === 0) return <EmptyCopy icon="check" title={late ? "Nothing overdue" : "Nothing upcoming"} />;
 
   return (
-    <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-white">
-      <table className="min-w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-ink-secondary">
-            <th className="px-3 py-2 font-medium whitespace-nowrap">Board</th>
-            <th className="px-3 py-2 font-medium whitespace-nowrap">Item</th>
-            <th className="px-3 py-2 font-medium">Next action / obligation</th>
-            <th className="px-3 py-2 font-medium whitespace-nowrap">Date</th>
-            <th className="px-3 py-2 font-medium whitespace-nowrap">Type</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, idx) => (
-            <tr key={`${r.item.id}-${idx}`} className="border-b border-border/60 hover:bg-blush-surface/40">
-              <td className="px-3 py-2 whitespace-nowrap">
-                <Link href={boardHref(r.item.board_id)} className="text-racing-green hover:underline">
-                  {boardName(r.item.board_id)}
-                </Link>
-              </td>
-              <td className="px-3 py-2 max-w-[16rem] truncate text-ink" title={r.title}>
-                {r.title}
-              </td>
-              <td className="px-3 py-2 max-w-[24rem] truncate text-ink-secondary" title={r.detail}>
-                {r.detail || "—"}
-              </td>
-              <td
-                className={`px-3 py-2 whitespace-nowrap font-medium ${
-                  tone === "overdue" ? "text-deep-rose" : "text-ink"
-                }`}
-              >
-                {r.date ? new Date(r.date).toLocaleDateString("en-GB") : "—"}
-              </td>
-              <td className="px-3 py-2 whitespace-nowrap text-xs text-ink-muted">
-                {r.isObligation ? "Obligation" : "Next action"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table minWidth={760} head={[{ label: "Date" }, { label: "Item" }, { label: "What is due" }, { label: "Board" }, { label: "Kind" }]}>
+      {rows.map((r, idx) => (
+        <tr key={`${r.item.id}-${idx}`}>
+          <Td className="whitespace-nowrap font-semibold">
+            {late ? <StatusPill tone="pink" label={dayLabel(r.date)} /> : dayLabel(r.date)}
+          </Td>
+          <Td className="max-w-64 font-semibold">{r.title}</Td>
+          <Td className="max-w-96 text-fg2">{r.detail || "Not written down"}</Td>
+          <Td className="whitespace-nowrap">
+            <Link href={boardHref(r.item.board_id)} className="font-semibold underline underline-offset-4">
+              {boardName(r.item.board_id)}
+            </Link>
+          </Td>
+          <Td className="whitespace-nowrap text-fg2">{r.isObligation ? "Obligation" : "Next action"}</Td>
+        </tr>
+      ))}
+    </Table>
   );
 }

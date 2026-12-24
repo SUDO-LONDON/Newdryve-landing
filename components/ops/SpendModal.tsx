@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CaptureStatus, OpsExpense } from "@/lib/ops/types";
 import { RECEIPT_ACCEPT, isAllowedReceipt } from "@/lib/ops/receipts";
+import { Card, Dialog, Field, FileField, Icon, Notice, Pill, Segmented, TextButton } from "@/components/organisations/ui";
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -101,157 +102,80 @@ export default function SpendModal({
     else setError(d.error ?? "Failed to record spend");
   }
 
-  const tabClass = (active: boolean) =>
-    `flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-      active ? "bg-racing-green text-white" : "border border-border bg-white text-ink-secondary hover:bg-blush-surface"
-    }`;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-ink/30" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-border p-5 shadow-xl">
-        <h2 className="font-display text-xl text-ink mb-4">Record spend</h2>
+    <Dialog label="Add spend" onClose={() => (busy ? undefined : onClose())}>
+      <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">Add spend</h2>
+
+      <div className="mt-5 space-y-5">
+        <Field label="What was it for?" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Domain renewal" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field
+            label="Amount (£)"
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+          />
+          <Field label="Date" type="date" value={spentOn} max={todayISO()} onChange={(e) => setSpentOn(e.target.value)} />
+        </div>
+        <Field label="Category" optional value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Software, marketing, legal" />
 
         <div className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-ink mb-1">What was it for?</label>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Domain renewal"
-              className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">Amount (£)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
-                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">Date</label>
-              <input
-                type="date"
-                value={spentOn}
-                max={todayISO()}
-                onChange={(e) => setSpentOn(e.target.value)}
-                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-1">Category (optional)</label>
-            <input
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Software, Marketing, Legal"
-              className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-1">
-              Receipt <span className="text-deep-rose">*</span>
-            </label>
-            <div className="mb-3 flex gap-2">
-              <button type="button" onClick={() => setSource("upload")} className={tabClass(source === "upload")}>
-                Upload file
-              </button>
-              <button type="button" onClick={() => setSource("phone")} className={tabClass(source === "phone")}>
-                Scan with phone
-              </button>
-            </div>
-
-            {source === "upload" ? (
-              <>
-                <input
-                  type="file"
-                  accept={RECEIPT_ACCEPT}
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-                />
-                <p className="mt-1 text-xs text-ink-muted">Required. A photo or PDF of the receipt.</p>
-              </>
-            ) : (
-              <div className="rounded-lg border border-border bg-blush-surface p-4 text-center">
-                {captureStatus === "received" ? (
-                  <div>
-                    <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-racing-green text-white">
-                      ✓
-                    </div>
-                    <p className="text-sm font-medium text-ink">Receipt received from your phone</p>
-                    <button
-                      type="button"
-                      onClick={generateQr}
-                      className="mt-2 text-xs text-racing-green hover:underline"
-                    >
-                      Scan a different one
-                    </button>
-                  </div>
-                ) : qrSvg && captureStatus !== "expired" ? (
-                  <div>
-                    <div
-                      className="mx-auto h-[180px] w-[180px] [&>svg]:h-full [&>svg]:w-full"
-                      dangerouslySetInnerHTML={{ __html: qrSvg }}
-                    />
-                    <p className="mt-2 text-sm text-ink">Scan with your phone camera</p>
-                    <p className="mt-1 text-xs text-ink-muted">Waiting for the photo… keep this open.</p>
-                  </div>
-                ) : captureStatus === "expired" ? (
-                  <div>
-                    <p className="text-sm text-ink">That code expired.</p>
-                    <button
-                      type="button"
-                      onClick={generateQr}
-                      disabled={generating}
-                      className="mt-2 rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-                    >
-                      Generate a new code
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={generateQr}
-                    disabled={generating}
-                    className="rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-                  >
-                    {generating ? "Generating…" : "Generate QR code"}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {error && <p className="mt-3 text-sm text-deep-rose">{error}</p>}
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={submit}
-            disabled={busy}
-            className="rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-          >
-            {busy ? "Saving…" : "Save spend"}
-          </button>
+          <Segmented
+            label="How to add the receipt"
+            value={source}
+            onChange={setSource}
+            options={[
+              { value: "upload", label: "Upload receipt" },
+              { value: "phone", label: "Use my phone" },
+            ]}
+          />
+          {source === "upload" ? (
+            <FileField label="Receipt" accept={RECEIPT_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} help="A photo or PDF. Every spend needs one." />
+          ) : (
+            <Card as="div" tone="grey" radius="tile" className="text-center">
+              {captureStatus === "received" ? (
+                <div role="status">
+                  <Icon name="check" size={28} className="mx-auto" />
+                  <p className="mt-2 text-[15px] font-semibold">Receipt received from your phone</p>
+                  <TextButton onClick={generateQr}>Scan a different one</TextButton>
+                </div>
+              ) : qrSvg && captureStatus !== "expired" ? (
+                <div>
+                  <div className="mx-auto size-[180px] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                  <p className="mt-3 text-[15px] font-semibold">Scan with your phone camera</p>
+                  <p className="mt-1 text-sm text-fg2">Waiting for the photo. Keep this open.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-[15px] text-fg2">{captureStatus === "expired" ? "That code expired." : "Scan a code, then photograph the receipt."}</p>
+                  <Pill small variant="outline" onClick={generateQr} busy={generating}>
+                    {generating ? "Making a code…" : captureStatus === "expired" ? "Make a new code" : "Make a code"}
+                  </Pill>
+                </div>
+              )}
+            </Card>
+          )}
         </div>
       </div>
-    </div>
+
+      {error && (
+        <Notice tone="red" icon="alert" className="mt-5">
+          {error}
+        </Notice>
+      )}
+
+      <div className="mt-6 flex justify-end gap-2">
+        <Pill variant="secondary" onClick={onClose} disabled={busy}>
+          Cancel
+        </Pill>
+        <Pill onClick={submit} busy={busy}>
+          {busy ? "Saving…" : "Save spend"}
+        </Pill>
+      </div>
+    </Dialog>
   );
 }

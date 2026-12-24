@@ -160,6 +160,25 @@ export function Dialog({ label, onClose, children, wide = false }: { label: stri
   );
 }
 
+/** The "i" in a section's heading: the page says the key fact, this says the rest. */
+export function InfoButton({ about, children }: { about: string; children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  const title = about.charAt(0).toUpperCase() + about.slice(1);
+  return (
+    <>
+      <button type="button" aria-label={`More about ${about}`} onClick={() => setShown(true)} className="-my-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg2 hover:bg-grey hover:text-fg1">
+        <Icon name="info" size={20} />
+      </button>
+      {shown ? (
+        <Dialog label={title} onClose={() => setShown(false)}>
+          <h2 className="font-heading text-xl leading-tight tracking-[-0.02em]">{title}</h2>
+          <div className="mt-3 space-y-3 text-[15px] leading-[22px] text-fg2">{children}</div>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
 /** The round close button at the top of a pop-up. */
 export function CloseButton({ onClick, label = "Close" }: { onClick: () => void; label?: string }) {
   return (

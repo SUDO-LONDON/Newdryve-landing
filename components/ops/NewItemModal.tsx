@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { Founder, OpsBoard, OpsField } from "@/lib/ops/types";
 import FieldInput from "@/components/ops/FieldInput";
+import { Dialog, Notice, Pill } from "@/components/organisations/ui";
 
-// The "+ New" dialog for a board. Create runs once: the button is disabled
+// The "New item" dialog for a board. Create runs once: the button is disabled
 // from the first press until the server has answered, so a second press (or
 // a slow network) cannot make the same item twice.
 export default function NewItemModal({
@@ -51,57 +52,34 @@ export default function NewItemModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-ink/30" onClick={busy ? undefined : onCancel} aria-hidden />
-      <div
-        role="dialog"
-        aria-labelledby="new-item-title"
-        className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-border p-5 shadow-xl"
-      >
-        <h2 id="new-item-title" className="font-display text-xl text-ink mb-4">
-          New — {board.name}
-        </h2>
-        <div className="space-y-3">
-          {fields.map((f) => (
-            <div key={f.key}>
-              <label className="block text-sm font-medium text-ink mb-1">
-                {f.label}
-                {f.required && <span className="text-deep-rose"> *</span>}
-              </label>
-              <FieldInput
-                field={f}
-                board={board}
-                founders={founders}
-                value={values[f.key]}
-                onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
-              />
-            </div>
-          ))}
-        </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-deep-rose">
-            {error}
-          </p>
-        )}
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface disabled:opacity-60"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            className="rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-          >
-            {busy ? "Creating…" : "Create"}
-          </button>
-        </div>
+    <Dialog label={`New item, ${board.name}`} onClose={() => (busy ? undefined : onCancel())}>
+      <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">New in {board.name}</h2>
+      <div className="mt-5 space-y-5">
+        {fields.map((f) => (
+          <FieldInput
+            key={f.key}
+            field={f}
+            board={board}
+            founders={founders}
+            value={values[f.key]}
+            onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
+            help={f.required ? "Required" : undefined}
+          />
+        ))}
       </div>
-    </div>
+      {error && (
+        <Notice tone="red" icon="alert" className="mt-5">
+          {error}
+        </Notice>
+      )}
+      <div className="mt-6 flex justify-end gap-2">
+        <Pill variant="secondary" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Pill>
+        <Pill onClick={submit} busy={busy}>
+          {busy ? "Creating…" : "Create"}
+        </Pill>
+      </div>
+    </Dialog>
   );
 }
