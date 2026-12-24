@@ -37,11 +37,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://newdryve.com";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Newdryve · Early Access · Driving Lessons in Norwich",
+    default: "Newdryve · Book Driving Lessons in Norwich",
     template: "%s · Newdryve",
   },
   description:
-    "Find a verified driving instructor in Norwich and book in 60 seconds. Newdryve is the driving lesson app launching in Norwich — instant booking, real availability, and automatic cancellation protection for instructors.",
+    "Find a verified driving instructor in Norwich and book in 60 seconds. Newdryve is live on the App Store and Google Play, with real availability and automatic cancellation protection for instructors.",
   applicationName: "Newdryve",
   generator: "Next.js",
   keywords: [
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     "driving instructor Norwich",
     "Norwich driving school",
     "ADI instructor Norwich",
-    "early access driving app",
+    "driving lesson app",
     "Newdryve",
   ],
   authors: [{ name: "Newdryve", url: SITE_URL }],
@@ -71,9 +71,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Newdryve",
-    title: "Newdryve · Early Access in Norwich",
+    title: "Newdryve · Driving Lessons in Norwich",
     description:
-      "Find a verified driving instructor in Norwich and book in 60 seconds. Launching summer 2026 — apply for early access now.",
+      "Find a verified driving instructor in Norwich and book in 60 seconds. Live now on the App Store and Google Play.",
     url: "/",
     locale: "en_GB",
     images: [
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Newdryve · Early Access in Norwich",
+        alt: "Newdryve · Driving Lessons in Norwich",
         type: "image/png",
       },
     ],
@@ -90,9 +90,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@newdryve",
     creator: "@newdryve",
-    title: "Newdryve · Early Access in Norwich",
+    title: "Newdryve · Driving Lessons in Norwich",
     description:
-      "Find a verified driving instructor in Norwich and book in 60 seconds. Launching summer 2026 — apply for early access now.",
+      "Find a verified driving instructor in Norwich and book in 60 seconds. Live now on the App Store and Google Play.",
     images: ["/opengraph-image"],
   },
   robots: {

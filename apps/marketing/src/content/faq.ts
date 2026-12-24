@@ -67,7 +67,7 @@ const LEARNERS: Draft = {
         },
         {
           q: 'Where is Newdryve available?',
-          a: 'We are starting in Norwich and the wider NR postcode area, and adding areas as instructors join. Check your postcode on the newdryve.com home page. If we are not in your area yet, join the waitlist and we will tell you when we are.',
+          a: 'We are live in Norwich and the wider NR postcode area, and adding areas as instructors join. Check your postcode on the newdryve.com home page. If we are not in your area yet, join the waitlist and we will tell you when we are.',
         },
         {
           q: 'How old do I need to be?',

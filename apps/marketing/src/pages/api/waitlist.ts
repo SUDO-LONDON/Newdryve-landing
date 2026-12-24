@@ -96,8 +96,8 @@ function applicantEmail(s: Signup) {
     : "You're on the Newdryve waitlist";
 
   const body = isInstructor
-    ? `Thanks for putting your name forward. We're recruiting a small founding group of ADI-qualified instructors in Norwich, and we'll be in touch as we line up the first cohort.\n\nA quick reminder of what you can expect: membership is £29 per month and Newdryve takes 0% commission from lesson payments. At the end of each lesson, you choose cash, bank transfer or card through Stripe; Stripe's standard processing fee applies to card payments.\n\nIf you'd like to add anything (ADI number, transmission, what areas you cover), just reply to this email.`
-    : `Thanks for joining the Newdryve waitlist. We're building a faster way to book driving lessons in Norwich, and we'll be in touch as soon as we have an instructor lined up for you.\n\nIf you have any questions in the meantime, just reply to this email.`;
+    ? `Thanks for putting your name forward. Newdryve is live, and you can set up your account now at https://newdryve.com/instructors/apply.\n\nA quick reminder of what you can expect: membership is £29 per month and Newdryve takes 0% commission from lesson payments. At the end of each lesson, you choose cash, bank transfer or card through Stripe; Stripe's standard processing fee applies to card payments.\n\nIf you'd like to add anything (ADI number, transmission, what areas you cover), just reply to this email.`
+    : `Thanks for joining the Newdryve waitlist. The app is live in Norwich, and we'll email you when an instructor covers your area.\n\nIf you have any questions in the meantime, just reply to this email.`;
 
   const html = `
 <!doctype html><html><body style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#0A3B2C;background:#FBFAF6;padding:24px;margin:0;">
