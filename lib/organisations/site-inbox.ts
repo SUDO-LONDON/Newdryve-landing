@@ -39,6 +39,8 @@ export interface SiteOrder {
   items: Array<{ name: string; quantity: number; total_pence: number }>;
   slot: { date: string; time: string } | null;
   detail: { label: string; value: string } | null;
+  /** What the website's own form asked, such as the young driver's date of birth. Absent from an older API. */
+  answers?: Array<{ label: string; value: string }>;
   customer: { name: string | null; email: string | null; phone: string | null };
   address: string[] | null;
   /** What reaches the school after Stripe's fee. Null for an operator, before the money is in, or once any is refunded. */
