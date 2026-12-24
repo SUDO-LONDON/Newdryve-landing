@@ -10,6 +10,8 @@ export interface DiaryItem extends CalendarItem {
   price_pence?: number | null;
   /** A time offered to one of their learners, not booked yet. */
   offered?: boolean;
+  /** What an event from their Google Calendar says (Newdryve ADR-129). */
+  google?: { location: string | null; notes: string | null };
   reschedule?: { new_starts_at: string; new_ends_at: string; offered?: boolean } | null;
 }
 export interface DiaryDay extends CalendarDay {
