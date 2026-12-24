@@ -25,9 +25,10 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppBand from '../components/AppBand.astro';
-import Faq from '../components/Faq.astro';
 import Scallop from '../components/Scallop.astro';
 import TestCentreMap from '../components/TestCentreMap.astro';
+import ContentKeepReading from '../components/content/ContentKeepReading.astro';
+import ContentQuestions from '../components/content/ContentQuestions.astro';
 import { GUIDE_SOURCES } from '../content/guide-sources';
 import { getRelatedPages, pagePath, seoPageMap } from '../content/seo-pages';
 import {
@@ -266,90 +267,39 @@ const unit = 'ml-1.5 text-[0.36em] tracking-[-0.02em]';
       )
     }
 
-    <!-- 5. Questions and sources. On a wide screen the sources sit under the heading, beside the questions. -->
-    <section id="faq" class="nd-section" aria-labelledby="faq-heading">
-      <div
-        class="nd-container grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]"
-      >
-        <h2 id="faq-heading" class="nd-h2">questions</h2>
-        <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Faq items={page.faqs} openFirst={false} />
-        </div>
-
-        <div class="lg:col-start-1 lg:row-start-2">
-          <h3 class="nd-small-label">Sources, checked {page.lastReviewed}</h3>
-          <ul class="mt-1 flex flex-col">
-            {
-              page.sources.map((source) => (
-                <li>
-                  <a
-                    href={source.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex min-h-11 items-center py-1 text-[15px] leading-snug text-forest-soft underline"
-                  >
-                    {source.label}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-      </div>
-    </section>
+    <!-- 5. Questions and sources. -->
+    <ContentQuestions faqs={page.faqs} sources={page.sources} reviewed={page.lastReviewed} />
 
     <!-- 6. The one related list: guides, then lessons by town. -->
-    <section aria-labelledby="related-heading" class="bg-chip">
-      <Scallop color="paper" />
-      <div class="nd-container py-14 md:py-20">
-        <h2 id="related-heading" class="nd-h2">keep reading</h2>
-        <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ContentKeepReading guides={guides}>
+      <div class="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <div>
+          <h3 class="nd-h3">learning outside Norwich?</h3>
           {
-            guides.map((entry) => (
+            norfolkAreas && (
+              <p class="mt-4 max-w-[30em] text-[17px] leading-snug">
+                Around {norfolkAreas}, the centre that looks closest on a map is not always the best practical choice.
+                Compare travel time and where your instructor teaches before you pick one.
+              </p>
+            )
+          }
+        </div>
+        <ul class="flex flex-wrap content-start gap-2.5 lg:pt-1.5">
+          {
+            towns.map((entry) => (
               <li>
                 <a
                   href={pagePath(entry)}
-                  class="nd-card flex h-full flex-col gap-2 p-6 no-underline transition-transform hover:shadow-[0_5px_0_var(--forest)] motion-safe:hover:-translate-y-0.5"
+                  class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
                 >
-                  <span class="nd-small-label text-forest-soft">{entry.kicker}</span>
-                  <span class="nd-h4">{entry.h1}</span>
+                  {entry.h1}
                 </a>
               </li>
             ))
           }
         </ul>
-
-        <div
-          class="mt-12 grid gap-x-16 gap-y-6 border-t-2 border-dashed border-forest pt-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
-        >
-          <div>
-            <h3 class="nd-h3">learning outside Norwich?</h3>
-            {
-              norfolkAreas && (
-                <p class="mt-4 max-w-[30em] text-[17px] leading-snug">
-                  Around {norfolkAreas}, the centre that looks closest on a map is not always the best practical choice.
-                  Compare travel time and where your instructor teaches before you pick one.
-                </p>
-              )
-            }
-          </div>
-          <ul class="flex flex-wrap content-start gap-2.5 lg:pt-1.5">
-            {
-              towns.map((entry) => (
-                <li>
-                  <a
-                    href={pagePath(entry)}
-                    class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
-                  >
-                    {entry.h1}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
       </div>
-    </section>
+    </ContentKeepReading>
 
     <!-- 7. The one call to action. -->
     <AppBand checkHref="/#check" />

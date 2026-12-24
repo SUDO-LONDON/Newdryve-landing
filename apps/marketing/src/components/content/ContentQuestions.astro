@@ -1,0 +1,50 @@
+---
+/**
+ * "questions" band for the content pages that have their own layout
+ * (/test-centres, /guides/driving-lesson-cost): the page's questions, all
+ * closed, with its sources. On a wide screen the sources sit under the
+ * heading, beside the questions.
+ */
+import Faq from '../Faq.astro';
+import type { FaqItem } from '../../lib/schema';
+
+interface Props {
+  faqs: readonly FaqItem[];
+  sources: readonly { label: string; href: string }[];
+  /** When the sources were last checked, written out: "13 December 2026". */
+  reviewed: string;
+}
+
+const { faqs, sources, reviewed } = Astro.props;
+---
+
+<section id="faq" class="nd-section" aria-labelledby="faq-heading">
+  <div
+    class="nd-container grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]"
+  >
+    <h2 id="faq-heading" class="nd-h2">questions</h2>
+    <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <Faq items={faqs} openFirst={false} />
+    </div>
+
+    <div class="lg:col-start-1 lg:row-start-2">
+      <h3 class="nd-small-label">Sources, checked {reviewed}</h3>
+      <ul class="mt-1 flex flex-col">
+        {
+          sources.map((source) => (
+            <li>
+              <a
+                href={source.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 items-center py-1 text-[15px] leading-snug text-forest-soft underline"
+              >
+                {source.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

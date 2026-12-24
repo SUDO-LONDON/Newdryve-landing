@@ -4,8 +4,9 @@
  * two Norwich test centres (/test-centres/*) and guides (/guides/*). Content
  * comes from src/content/seo-pages.ts.
  *
- * /test-centres itself is not built here. It has its own page,
- * pages/test-centres.astro (the map and the four centres side by side).
+ * Two pages are not built here because they have their own layout:
+ * /test-centres (pages/test-centres.astro) and /guides/driving-lesson-cost
+ * (pages/guides/driving-lesson-cost.astro). See OWN_LAYOUT_SLUGS.
  *
  * Redesign (November 2026), following docs/redesign/HANDOFF.md "Not designed
  * yet > Content pages":
@@ -24,6 +25,7 @@ import Faq from '../components/Faq.astro';
 import Car from '../components/Car.astro';
 import Scallop from '../components/Scallop.astro';
 import {
+  OWN_LAYOUT_SLUGS,
   conversionLabel,
   getRelatedPages,
   pagePath,
@@ -40,9 +42,9 @@ import {
 } from '../lib/schema';
 
 export function getStaticPaths() {
-  // /test-centres has its own page: pages/test-centres.astro.
+  // Some pages have their own file in src/pages (see OWN_LAYOUT_SLUGS).
   return seoPages
-    .filter((page) => page.slug !== 'test-centres')
+    .filter((page) => !OWN_LAYOUT_SLUGS.has(page.slug))
     .map((page) => ({
       params: { slug: page.slug },
       props: { page },

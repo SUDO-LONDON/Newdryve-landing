@@ -1,0 +1,47 @@
+---
+/**
+ * "keep reading" band for the content pages that have their own layout: the
+ * page's related guides as cards. Anything passed as children goes under a
+ * dashed rule below the cards (lessons by town, for example).
+ */
+import Scallop from '../Scallop.astro';
+import { pagePath, type SeoPage } from '../../content/seo-pages';
+
+interface Props {
+  guides: readonly SeoPage[];
+}
+
+const { guides } = Astro.props;
+// What the page passed as children, if anything came out of it.
+const extra = Astro.slots.has('default') ? (await Astro.slots.render('default')).trim() : '';
+---
+
+<section aria-labelledby="related-heading" class="bg-chip">
+  <Scallop color="paper" />
+  <div class="nd-container py-14 md:py-20">
+    <h2 id="related-heading" class="nd-h2">keep reading</h2>
+    <ul class:list={['mt-10 grid gap-4 sm:grid-cols-2', guides.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']}>
+      {
+        guides.map((entry) => (
+          <li>
+            <a
+              href={pagePath(entry)}
+              class="nd-card flex h-full flex-col gap-2 p-6 no-underline transition-transform hover:shadow-[0_5px_0_var(--forest)] motion-safe:hover:-translate-y-0.5"
+            >
+              <span class="nd-small-label text-forest-soft">{entry.kicker}</span>
+              <span class="nd-h4">{entry.h1}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      extra && (
+        <div class="mt-12 border-t-2 border-dashed border-forest pt-10">
+          <Fragment set:html={extra} />
+        </div>
+      )
+    }
+  </div>
+</section>

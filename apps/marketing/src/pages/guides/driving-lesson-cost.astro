@@ -1,0 +1,285 @@
+---
+/**
+ * /guides/driving-lesson-cost: how much driving lessons cost. It is the
+ * "Costs" link in the site menu.
+ *
+ * Remade in December 2026, the same way as /test-centres. It used to be built
+ * by the shared content template ([...slug].astro), which gave it a tall fact
+ * card and long bands of text. It now has its own page, one idea per band:
+ *
+ *   1. Hero (mint): the answer, and a rough bill the reader can adjust
+ *   2. Who you pay: your instructor, the official fees, Newdryve (£0)
+ *   3. What moves the price
+ *   4. Forest band: a lower rate can cost more overall
+ *   5. Questions and sources
+ *   6. Keep reading
+ *   7. Get the app
+ *
+ * Its title, description, h1, quick facts, questions, sources and related
+ * pages still live in src/content/seo-pages.ts, because other pages link to
+ * it from there. The words on this page live here.
+ *
+ * Nothing here adds a price. Every one is read from the guide that already
+ * states it with its source (see src/lib/cost-figures.ts). The total on the
+ * bill is those prices added up for the hours and rate the reader picks.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppBand from '../../components/AppBand.astro';
+import CostReceipt from '../../components/CostReceipt.astro';
+import Scallop from '../../components/Scallop.astro';
+import ContentKeepReading from '../../components/content/ContentKeepReading.astro';
+import ContentQuestions from '../../components/content/ContentQuestions.astro';
+import { getRelatedPages, pagePath, seoPageMap } from '../../content/seo-pages';
+import { lessonHours, lessonRate, licenceFee, practicalFee, pounds, theoryFee } from '../../lib/cost-figures';
+import {
+  breadcrumbSchema,
+  contentPageSchema,
+  faqSchema,
+  isoDate,
+  organizationSchema,
+  websiteSchema,
+} from '../../lib/schema';
+
+const page = seoPageMap.get('guides/driving-lesson-cost');
+if (!page) throw new Error('driving-lesson-cost: the page is missing from seo-pages.ts');
+
+const path = pagePath(page);
+const breadcrumbTrail = [
+  { name: 'Home', path: '/' },
+  { name: 'Guides', path: '/guides' },
+  { name: page.h1, path },
+];
+const jsonLd = [
+  organizationSchema,
+  websiteSchema,
+  contentPageSchema(page),
+  ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
+  breadcrumbSchema(breadcrumbTrail),
+];
+
+const related = getRelatedPages(page);
+const guides = related.filter((entry) => !entry.slug.startsWith('driving-lessons/'));
+const towns = related.filter((entry) => entry.slug.startsWith('driving-lessons/'));
+
+const rateRange = `${pounds(lessonRate.low)} to ${pounds(lessonRate.high)}`;
+
+const MOVES_THE_PRICE = [
+  'Instructor experience',
+  'Location',
+  'Fuel and insurance costs',
+  'Car type',
+  'Lesson length',
+  'Peak-time demand',
+  'Manual or automatic',
+];
+
+const sourceLink = 'font-semibold underline';
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  path={path}
+  jsonLd={jsonLd}
+  type="article"
+  modified={isoDate(page.lastReviewed)}
+  footerEdge="pink"
+>
+  <article>
+    <!-- 1. Hero: the answer, and the bill. -->
+    <section class="bg-mint">
+      <div
+        class="nd-container grid items-center gap-10 pt-8 pb-16 md:pt-12 md:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16"
+      >
+        <div class="min-w-0">
+          <nav aria-label="Breadcrumb" class="text-[15px] font-semibold">
+            <ol class="flex flex-wrap items-center gap-x-2">
+              <li><a href="/" class="inline-flex min-h-11 items-center underline">Home</a></li>
+              <li class="flex items-center gap-2">
+                <span aria-hidden="true">/</span>
+                <a href="/guides" class="inline-flex min-h-11 items-center underline">Guides</a>
+              </li>
+              <li class="flex items-center gap-2">
+                <span aria-hidden="true">/</span><span aria-current="page">{page.h1}</span>
+              </li>
+            </ol>
+          </nav>
+
+          <h1 class="nd-h1 mt-4">{page.h1}</h1>
+          <p class="nd-lede mt-6 max-w-[30em]">
+            Roughly {rateRange} an hour, and it can be more in London. On top come three official fees: {
+              pounds(licenceFee.online)
+            } for your provisional licence, {pounds(theoryFee.fee)} for the theory test and {
+              pounds(practicalFee.weekday)
+            } for the practical. Newdryve adds nothing.
+          </p>
+          <p class="mt-6 max-w-[36em] text-[15px] text-forest-soft">Reviewed {page.lastReviewed}.</p>
+        </div>
+
+        <CostReceipt class="min-w-0" />
+      </div>
+    </section>
+
+    <!-- 2. Who you pay. -->
+    <section aria-labelledby="pay-heading">
+      <Scallop color="mint" />
+      <div class="nd-container py-14 md:py-20">
+        <h2 id="pay-heading" class="nd-h2">who you pay</h2>
+
+        <ul class="mt-10 grid gap-5 lg:grid-cols-3">
+          <li class="nd-card flex flex-col p-6 sm:p-7">
+            <h3 class="nd-small-label">Your instructor</h3>
+            <p class="nd-number mt-4 text-[clamp(40px,4.2vw,52px)]">{rateRange}</p>
+            <p class="nd-small-label mt-3">an hour</p>
+            <p class="mt-4 text-[17px] leading-snug">
+              RAC’s rough range for a UK lesson. Norwich prices can sit within it, but the only honest number is the
+              rate your instructor publishes.
+            </p>
+            <p class="mt-3 text-[17px] leading-snug">
+              Studies the DfT cites found learners averaged {lessonHours.low} to {lessonHours.high} hours with an
+              instructor.
+            </p>
+            <p class="nd-help mt-auto pt-5">
+              Source:{' '}
+              <a href={lessonRate.source.href} target="_blank" rel="noopener noreferrer" class={sourceLink}
+                >{lessonRate.source.label}</a
+              >{' '}and{' '}
+              <a href={lessonHours.source.href} target="_blank" rel="noopener noreferrer" class={sourceLink}
+                >{lessonHours.source.label}</a
+              >
+            </p>
+          </li>
+
+          <li class="nd-card flex flex-col p-6 sm:p-7">
+            <h3 class="nd-small-label">The official fees</h3>
+            <dl class="mt-4 flex flex-col text-[17px]">
+              <div class="flex items-baseline justify-between gap-4 border-b-2 border-dashed border-forest pb-3">
+                <dt>Provisional licence</dt>
+                <dd class="font-heading text-[26px] font-extrabold tracking-[-0.02em]">
+                  {pounds(licenceFee.online)}
+                </dd>
+              </div>
+              <div class="flex items-baseline justify-between gap-4 border-b-2 border-dashed border-forest py-3">
+                <dt>Theory test</dt>
+                <dd class="font-heading text-[26px] font-extrabold tracking-[-0.02em]">{pounds(theoryFee.fee)}</dd>
+              </div>
+              <div class="flex items-baseline justify-between gap-4 pt-3">
+                <dt>Practical test</dt>
+                <dd class="font-heading text-[26px] font-extrabold tracking-[-0.02em]">
+                  {pounds(practicalFee.weekday)}
+                </dd>
+              </div>
+            </dl>
+            <p class="mt-4 text-[17px] leading-snug">
+              The practical is {pounds(practicalFee.evening)} on an evening, weekend or bank holiday. The licence is {
+                pounds(licenceFee.post)
+              } by post. Paid on GOV.UK, not part of lesson prices.
+            </p>
+            <p class="nd-help mt-auto pt-5">
+              Source:{' '}
+              <a href={practicalFee.source.href} target="_blank" rel="noopener noreferrer" class={sourceLink}
+                >{practicalFee.source.label}</a
+              >{' '}and{' '}
+              <a href={licenceFee.source.href} target="_blank" rel="noopener noreferrer" class={sourceLink}
+                >{licenceFee.source.label}</a
+              >
+            </p>
+          </li>
+
+          <li class="nd-card flex flex-col bg-avatar-tile p-6 sm:p-7">
+            <h3 class="nd-small-label">Newdryve</h3>
+            <p class="nd-number mt-4 text-[clamp(64px,7vw,96px)] text-hot-pink">£0</p>
+            <p class="mt-5 text-[17px] leading-snug">
+              No booking fee. Instructors set their own rates, and you see the rate before you book. You pay your
+              instructor for the lesson.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3. What moves the price. -->
+    <section aria-labelledby="moves-heading" class="bg-chip">
+      <div class="nd-container py-14 md:py-20">
+        <div class="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
+          <h2 id="moves-heading" class="nd-h2">what moves the price</h2>
+          <ul class="flex flex-wrap gap-2.5">
+            {MOVES_THE_PRICE.map((reason) => <li class="nd-tag bg-paper">{reason}</li>)}
+          </ul>
+        </div>
+
+        <ul class="mt-10 grid gap-5 md:grid-cols-3">
+          <li class="nd-card flex flex-col p-6">
+            <h3 class="nd-h4">block booking</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              It can sometimes reduce the per-hour price. Do not buy a large block until you are comfortable with the
+              instructor and how they teach.
+            </p>
+          </li>
+          <li class="nd-card flex flex-col p-6">
+            <h3 class="nd-h4">manual or automatic</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              Manual is often easier to find. Automatic can be simpler for some learners, but availability and hourly
+              cost vary by area.
+            </p>
+            <a
+              href="/guides/manual-vs-automatic"
+              class="mt-auto inline-flex min-h-11 items-center pt-2 font-semibold underline">Manual or automatic?</a
+            >
+          </li>
+          <li class="nd-card flex flex-col p-6">
+            <h3 class="nd-h4">lessons near the test centre</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              Extra lessons near a test centre may be useful, but they should build judgement, not memorised routes.
+            </p>
+            <a href="/test-centres" class="mt-auto inline-flex min-h-11 items-center pt-2 font-semibold underline"
+              >Test centres near Norwich</a
+            >
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. The one thing to remember. -->
+    <section class="on-forest bg-forest text-paper">
+      <Scallop color="chip" />
+      <div class="nd-container py-16 md:py-24">
+        <p class="nd-hand text-[28px] text-mint">worth knowing</p>
+        <h2 class="nd-h2 mt-3 max-w-[16ch]">a lower hourly rate can cost more overall.</h2>
+        <p class="nd-lede mt-6 max-w-[32em]">
+          It does if lessons are poorly structured. Compare rate, reliability, teaching style and progress tracking, not
+          the rate alone.
+        </p>
+      </div>
+    </section>
+
+    <!-- 5. Questions and sources. -->
+    <ContentQuestions faqs={page.faqs} sources={page.sources} reviewed={page.lastReviewed} />
+
+    <!-- 6. The one related list. -->
+    <ContentKeepReading guides={guides}>
+      {
+        towns.length > 0 && (
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <h3 class="nd-small-label">Lessons by town</h3>
+            <ul class="flex flex-wrap gap-2.5">
+              {towns.map((entry) => (
+                <li>
+                  <a
+                    href={pagePath(entry)}
+                    class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
+                  >
+                    {entry.h1}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </ContentKeepReading>
+
+    <!-- 7. The one call to action. -->
+    <AppBand checkHref="/#check" />
+  </article>
+</BaseLayout>

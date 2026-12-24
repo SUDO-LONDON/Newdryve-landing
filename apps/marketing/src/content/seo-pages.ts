@@ -737,55 +737,20 @@ const basePages: readonly SeoPage[] = [
     h1: 'How much do driving lessons cost?',
     kicker: 'Learner cost guide',
     summary:
-      'Driving lesson costs vary by instructor, transmission, lesson length, and location. This guide separates instructor pricing from official test fees and explains how to budget honestly.',
-    lastReviewed: '11 August 2026',
+      'What a lesson costs by the hour, the three official fees on top, and what Newdryve adds: nothing.',
+    lastReviewed: '24 December 2026',
     schemaKind: 'Article',
     quickFacts: [
-      { label: 'Common hourly range', value: 'Around \u00a335 to \u00a345 per hour in many UK areas' },
+      // RAC, 24 December 2026: "roughly \u00a335-\u00a350 per hour", and London "can exceed \u00a350 an hour".
+      { label: 'Common hourly range', value: 'Roughly \u00a335 to \u00a350 per hour, and it can be more in London' },
       { label: 'Official practical test fee', value: '\u00a362 weekday, \u00a375 evening/weekend/bank holiday' },
       { label: 'Theory test fee', value: '\u00a323 for a car theory test' },
       { label: 'Newdryve learner fee', value: '\u00a30 platform fee' },
     ],
-    sections: [
-      {
-        heading: 'The real cost is lessons plus official fees',
-        body: [
-          'Most learners should budget for instructor lessons, the theory test, the practical test, and possible extra practice close to test day. The official practical car test fee is lower than the lesson total for most learners, but it still matters when planning.',
-          'RAC guidance puts many current UK lesson prices around the mid-\u00a330s to mid-\u00a340s per hour, with local variation. Norwich prices can sit within that range, but the only honest number is the rate your chosen instructor actually publishes.',
-        ],
-      },
-      {
-        heading: 'What changes lesson price',
-        body: [
-          'Instructor experience, location, fuel and insurance costs, car type, lesson length, peak-time demand, and whether you learn manual or automatic can all affect the rate.',
-          'Block booking can sometimes reduce the per-hour price, but do not buy a large block until you are comfortable with the instructor and their teaching style.',
-        ],
-        items: [
-          {
-            title: 'Manual lessons',
-            body: 'Often easier to find and may give more instructor choice in some areas.',
-            href: '/guides/manual-vs-automatic',
-          },
-          {
-            title: 'Automatic lessons',
-            body: 'Can be simpler mechanically for some learners, but availability and hourly cost can vary by area.',
-            href: '/guides/manual-vs-automatic',
-          },
-          {
-            title: 'Test-centre preparation',
-            body: 'Extra lessons near a test centre may be useful, but they should develop judgement rather than memorised routes.',
-            href: '/test-centres',
-          },
-        ],
-      },
-      {
-        heading: 'How Newdryve pricing works',
-        body: [
-          'Newdryve does not charge learners a booking fee. Instructors set their own lesson rates, and learners can see the rate before booking. You pay your instructor for the lesson.',
-          'That means your comparison should focus on fit, availability, car type, pickup area, and the instructor rate shown, rather than hidden platform charges.',
-        ],
-      },
-    ],
+    // This page has its own layout, pages/guides/driving-lesson-cost.astro, and
+    // its words live there. It is not built by the shared template, so it has no
+    // sections. lib/cost-figures.ts reads the prices out of the quick facts above.
+    sections: [],
     faqs: [
       {
         q: 'Is the cheapest driving instructor always best?',
@@ -807,7 +772,7 @@ const basePages: readonly SeoPage[] = [
       'guides/manual-vs-automatic',
       'driving-lessons/norwich',
     ],
-    sources: [sources.racCost, sources.govFees],
+    sources: [sources.racCost, sources.govFees, GUIDE_SOURCES.govLicenceFees, GUIDE_SOURCES.govMinLearning],
   },
   {
     slug: 'guides/manual-vs-automatic',
@@ -968,6 +933,13 @@ const basePages: readonly SeoPage[] = [
 export const seoPages: readonly SeoPage[] = [...basePages, ...NORWICH_TEST_CENTRES, ...LEARNER_GUIDES];
 
 export const seoPageMap = new Map(seoPages.map((page) => [page.slug, page]));
+
+/**
+ * Pages with their own file in src/pages, which the shared template
+ * (pages/[...slug].astro) therefore skips. Their entry above still gives the
+ * title, description, h1, questions, sources and related links.
+ */
+export const OWN_LAYOUT_SLUGS: ReadonlySet<string> = new Set(['test-centres', 'guides/driving-lesson-cost']);
 
 export function getRelatedPages(page: SeoPage) {
   return page.related

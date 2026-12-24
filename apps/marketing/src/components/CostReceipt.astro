@@ -1,0 +1,230 @@
+---
+/**
+ * "Your rough bill" on /guides/driving-lesson-cost: the three official fees,
+ * the lessons, and Newdryve's £0, added up. The reader sets the hours and the
+ * hourly price with two sliders and the total follows.
+ *
+ * Every price comes from lib/cost-figures.ts, which reads it from the guides.
+ * The sliders start in the middle of each sourced range, and the mint part of
+ * each bar marks that range. The total is a worked example, and says so.
+ *
+ * Without JavaScript the bill shows the starting example and the sliders do
+ * nothing, so they are hidden until the script runs.
+ */
+import { lessonHours, lessonRate, licenceFee, practicalFee, pounds, theoryFee } from '../lib/cost-figures';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+
+/* How far the sliders go. These are only the ends of the controls, not claims. */
+const HOURS = { min: 10, max: 80 };
+const RATE = { min: 20, max: 70 };
+
+const fixed = licenceFee.online + theoryFee.fee + practicalFee.weekday;
+const lessons = lessonHours.middle * lessonRate.middle;
+
+/** Where a value sits along a slider, 0 to 1, for the mint "usual range" mark. */
+const along = (value: number, { min, max }: { min: number; max: number }) => ((value - min) / (max - min)).toFixed(4);
+
+const row = 'flex items-baseline justify-between gap-4 px-6 sm:px-7';
+const amount = 'font-heading text-[22px] font-extrabold tracking-[-0.02em] tabular-nums';
+---
+
+<div class={`nd-card-lg nd-shadow overflow-hidden ${className}`} data-cost data-fixed={fixed}>
+  <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3.5 sm:px-7">
+    <h2 class="nd-h4">your rough bill</h2>
+    <span class="nd-chip">Example</span>
+  </div>
+
+  <div class="flex flex-col gap-2 border-t-2 border-dashed border-forest py-4 text-[17px]">
+    <p class={row}>
+      <span>Provisional licence</span><span class={amount}>{pounds(licenceFee.online)}</span>
+    </p>
+    <p class={row}>
+      <span>Theory test</span><span class={amount}>{pounds(theoryFee.fee)}</span>
+    </p>
+    <p class={row}>
+      <span>Practical test, on a weekday</span><span class={amount}>{pounds(practicalFee.weekday)}</span>
+    </p>
+  </div>
+
+  <div class="border-t-2 border-dashed border-forest bg-avatar-tile py-4 text-[17px]">
+    <p class={row}>
+      <span>
+        Lessons: <span data-cost-hours-text>{lessonHours.middle}</span> hours at{' '}
+        <span data-cost-rate-text>{pounds(lessonRate.middle)}</span>
+      </span>
+      <output class={amount} data-cost-lessons>{pounds(lessons)}</output>
+    </p>
+
+    <div class="mt-2.5 hidden flex-col px-6 sm:px-7" data-cost-controls>
+      <label class="block">
+        <span class="nd-small-label">Hours of lessons</span>
+        <input
+          type="range"
+          class="cost-range"
+          min={HOURS.min}
+          max={HOURS.max}
+          step="1"
+          value={lessonHours.middle}
+          data-cost-hours
+          style={`--from:${along(lessonHours.low, HOURS)};--to:${along(lessonHours.high, HOURS)}`}
+        />
+      </label>
+      <label class="block">
+        <span class="nd-small-label">Price of an hour</span>
+        <input
+          type="range"
+          class="cost-range"
+          min={RATE.min}
+          max={RATE.max}
+          step="1"
+          value={lessonRate.middle}
+          data-cost-rate
+          style={`--from:${along(lessonRate.low, RATE)};--to:${along(lessonRate.high, RATE)}`}
+        />
+      </label>
+      <p class="nd-help mt-1">
+        Mint is the usual range: {lessonHours.low} to {lessonHours.high} hours, {pounds(lessonRate.low)} to {
+          pounds(lessonRate.high)
+        } an hour.
+      </p>
+    </div>
+  </div>
+
+  <div class="border-t-2 border-dashed border-forest py-4 text-[17px]">
+    <p class={row}>
+      <span>Newdryve booking fee</span><span class={`${amount} text-hot-pink`}>£0</span>
+    </p>
+  </div>
+
+  <div class="border-t-2 border-forest bg-chip px-6 py-4 sm:px-7">
+    <p class="flex items-end justify-between gap-4">
+      <span class="nd-small-label pb-1">Total</span>
+      <output class="nd-number text-[clamp(44px,4.6vw,58px)] tabular-nums" data-cost-total aria-live="polite"
+        >{pounds(fixed + lessons)}</output
+      >
+    </p>
+    <p class="nd-help mt-2.5">An example, not a quote. Your instructor’s own rate is the real number.</p>
+  </div>
+</div>
+
+<style>
+  /* The sliders: a chip bar with a mint stretch for the usual range, and a
+     mint knob with the hard shadow the buttons use. --from and --to are how
+     far along the usual range starts and ends (0 to 1); the knob is 30px
+     wide, so the bar is measured between its two end positions. */
+  .cost-range {
+    --knob: 30px;
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .cost-range::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    height: 14px;
+    border: 2px solid var(--forest);
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--paper) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--from)),
+      var(--mint) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--from)),
+      var(--mint) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--to)),
+      var(--paper) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--to))
+    );
+  }
+
+  .cost-range::-moz-range-track {
+    box-sizing: border-box;
+    height: 14px;
+    border: 2px solid var(--forest);
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--paper) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--from)),
+      var(--mint) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--from)),
+      var(--mint) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--to)),
+      var(--paper) calc(var(--knob) / 2 + (100% - var(--knob)) * var(--to))
+    );
+  }
+
+  .cost-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    width: var(--knob);
+    height: var(--knob);
+    margin-top: -10px;
+    border: 2px solid var(--forest);
+    border-radius: 999px;
+    background: var(--forest);
+    box-shadow: 0 3px 0 var(--forest);
+  }
+
+  .cost-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--knob);
+    height: var(--knob);
+    border: 2px solid var(--forest);
+    border-radius: 999px;
+    background: var(--forest);
+    box-shadow: 0 3px 0 var(--forest);
+  }
+
+  .cost-range:focus-visible {
+    outline: none;
+  }
+
+  .cost-range:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid var(--hot-pink);
+    outline-offset: 3px;
+  }
+
+  .cost-range:focus-visible::-moz-range-thumb {
+    outline: 3px solid var(--hot-pink);
+    outline-offset: 3px;
+  }
+</style>
+
+<script>
+  const pounds = (amount: number) => `£${amount.toLocaleString('en-GB')}`;
+
+  document.querySelectorAll<HTMLElement>('[data-cost]').forEach((bill) => {
+    const hours = bill.querySelector<HTMLInputElement>('[data-cost-hours]');
+    const rate = bill.querySelector<HTMLInputElement>('[data-cost-rate]');
+    const controls = bill.querySelector<HTMLElement>('[data-cost-controls]');
+    const fixed = Number(bill.dataset.fixed);
+    if (!hours || !rate || !controls || Number.isNaN(fixed)) return;
+
+    const show = (name: string, text: string) => {
+      const target = bill.querySelector(`[data-cost-${name}]`);
+      if (target) target.textContent = text;
+    };
+
+    const update = () => {
+      const h = Number(hours.value);
+      const r = Number(rate.value);
+      hours.setAttribute('aria-valuetext', `${h} hours`);
+      rate.setAttribute('aria-valuetext', `${pounds(r)} an hour`);
+      show('hours-text', String(h));
+      show('rate-text', pounds(r));
+      show('lessons', pounds(h * r));
+      show('total', pounds(fixed + h * r));
+    };
+
+    hours.addEventListener('input', update);
+    rate.addEventListener('input', update);
+    controls.classList.remove('hidden');
+    controls.classList.add('flex');
+    update();
+  });
+</script>

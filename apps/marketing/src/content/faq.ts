@@ -446,7 +446,7 @@ const LEARNING_TO_DRIVE: Draft = {
         },
         {
           q: 'How much do driving lessons cost?',
-          a: `Instructors set their own prices; RAC guidance puts many UK lessons between the mid-£30s and mid-£40s an hour. On ${BRAND.name} you see each instructor’s price before you book, and pay no booking fee.`,
+          a: `Instructors set their own prices; RAC puts a UK lesson at roughly £35 to £50 an hour, and it can be more in London. On ${BRAND.name} you see each instructor’s price before you book, and pay no booking fee.`,
           more: guide('guides/driving-lesson-cost', 'What lessons cost'),
         },
         {
