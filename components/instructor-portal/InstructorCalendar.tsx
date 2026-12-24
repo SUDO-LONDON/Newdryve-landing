@@ -321,6 +321,8 @@ function ItemCard({ item, onClose }: { item: DiaryItem; onClose: () => void }) {
         </div>
         <Detail icon="info">{statusOf(item)}</Detail>
         {item.pickup_label ? <Detail icon="pin">{item.pickup_label}</Detail> : null}
+        {item.google?.location ? <Detail icon="pin">{item.google.location}</Detail> : null}
+        {item.google?.notes ? <Detail icon="doc"><span className="whitespace-pre-line">{item.google.notes}</span></Detail> : null}
         {item.price_pence ? <Detail icon="card">{gbp(item.price_pence)}</Detail> : null}
         {item.reschedule ? (
           <Detail icon="sync">{item.reschedule.offered ? "You offered to move it to" : "They asked to move it to"} {day(londonDateOf(item.reschedule.new_starts_at))}, {time(item.reschedule.new_starts_at)}</Detail>
