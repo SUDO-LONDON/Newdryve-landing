@@ -1,22 +1,27 @@
 ---
 /**
  * Learner home, third pass (December 2026): the same colours, type and
- * characters as before, with far less on each screen. Sinan asked for the
- * page to stop feeling crowded and allowed a redesign within the brand.
+ * characters as before, with less on each screen. Sinan asked for the page
+ * to stop feeling crowded and allowed a redesign within the brand.
  *
  * Seven bands, one idea each:
  *   hero            what it is, and the postcode check
- *   from green      four short steps along one straight road; the car drives
- *   to pink         it as the page scrolls and takes the colour you pick
+ *   from green      the winding road from the green provisional licence to
+ *   to pink         the pink full one: four steps, a card at each bend, and
+ *                   the car driving it as the page scrolls
  *   inside the app  three real screens, one word each
  *   £0              the price of booking
  *   starting small  who is behind newdryve, as two quiet rows
  *   questions       four, all closed; the rest are on /faq
  *   get the app
  *
- * What went: the winding road with a mock-up card at every bend (the cards
- * repeated the three app screens), the strip of names under the hero, the
- * ticks under the postcode field and three of the four hand-written asides.
+ * The winding road stays. It was swapped for a straight one in this pass
+ * and Sinan asked for it back the same day ("it was sick"). Lighten the page
+ * around it, never the road itself, unless he asks.
+ *
+ * What went: the strip of names under the hero, the ticks under the postcode
+ * field, the captions under the app screens, the car beside the questions
+ * and three of the four hand-written asides.
  *
  * Before adding anything here, ask whether it belongs on /faq or a guide.
  * A new block should replace one, not join them.
@@ -46,31 +51,11 @@ const jsonLd = [
   breadcrumbSchema([{ name: 'Home', path: '/' }]),
 ];
 
-/* The four stops on the road. The first marker is mint and the last pink:
-   the provisional licence and the full one. */
-const STEPS = [
-  {
-    title: 'Find an instructor we’ve checked',
-    body: 'Every instructor’s DVSA registration is checked before their profile goes live.',
-    marker: '',
-  },
-  {
-    title: 'Book a slot that’s actually free',
-    body: 'Real open slots, not a contact form.',
-    link: { href: '/driving-lessons/norwich/availability', label: 'See who’s free in Norwich this week' },
-    marker: 'bg-paper',
-  },
-  {
-    title: 'Know what to practise next',
-    body: 'Every lesson and signed-off skill in one place.',
-    marker: 'bg-paper',
-  },
-  {
-    title: 'Swap the green one for the pink one',
-    body: 'Your instructor tells you when you’re test-ready. You book the test on GOV.UK.',
-    marker: 'bg-pink',
-  },
-];
+/* The example slots on the road's second card. */
+const SLOTS = ['Tue 4:00pm', 'Wed 9:30am', 'Fri 1:00pm', 'Sat 10:00am'];
+const SELECTED_SLOT = 'Sat 10:00am';
+
+const check = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`;
 
 const CAR_COLOURS = [
   { name: 'Mint', value: '#A5F0BC' },
@@ -123,6 +108,14 @@ const FAQ = [
   },
 ];
 
+/* The wide road. A 1136 x 1120 serpentine: five runs 280px apart joined by
+   140px-radius U-turns. ROAD_LENGTH and the run boundaries are used by the
+   script that drives the car along it. */
+const ROAD_PATH =
+  'M120 0H996A140 140 0 0 1 996 280H140A140 140 0 0 0 140 560H996A140 140 0 0 1 996 840H140A140 140 0 0 0 140 1120H1016';
+
+const licence =
+  'flex h-20 w-[124px] flex-col justify-between rounded-xl border-2 border-forest px-3 py-2.5 shadow-[0_4px_0_var(--forest)]';
 const summaryClass = 'flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold';
 const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-forest transition-transform duration-200 group-open:rotate-45" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg></span>`;
 ---
@@ -175,65 +168,200 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     </div>
   </section>
 
-  <!-- FROM GREEN TO PINK: four steps along one straight road. -->
-  <section id="route" class="nd-section" aria-labelledby="route-title" data-route>
+  <!-- FROM GREEN TO PINK -->
+  <section id="route" class="route pt-16 pb-20 md:pt-24 md:pb-28" aria-labelledby="route-title" data-route>
     <div class="nd-container">
-      <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5">
-        <h2 id="route-title" class="nd-display leading-[1.02]">
-          from <span class="nd-mark-mint">green</span> <br class="lg:hidden" />to <span class="nd-mark-pink">pink</span>
-        </h2>
-        <p class="nd-lede max-w-[21em] lg:pb-2">
-          Your provisional licence is green. The full one is pink. Here&rsquo;s the bit in between.
-        </p>
-      </div>
+      <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+        <div>
+          <h2 id="route-title" class="nd-display leading-[1.02]">
+            from <span class="nd-mark-mint">green</span><br />to <span class="nd-mark-pink">pink</span>
+          </h2>
+          <p class="nd-lede mt-5 max-w-[24em]">
+            Your provisional licence is green. The full one is pink. Here&rsquo;s the bit in between.
+          </p>
+        </div>
 
-      <!-- The car takes the colour you pick. Below 1024px it stands here,
-           above the swatches; from 1024px it is the one on the road. -->
-      <div class="mt-10 flex flex-col items-start gap-3 lg:mt-12 lg:flex-row lg:items-center lg:gap-5">
-        <Car width={150} label="The newdryve car and its driver" class="lg:hidden" />
-        <p class="nd-hand text-[26px]">pick your car</p>
-        <div role="group" aria-label="Car colour" class="flex items-center gap-3 rounded-full bg-chip px-4 py-3">
-          {
-            CAR_COLOURS.map((colour, index) => (
-              <button
-                type="button"
-                class="size-9 rounded-full border-2 border-forest outline-offset-3 aria-pressed:outline-3 aria-pressed:outline-forest"
-                style={`background:${colour.value}`}
-                aria-label={`${colour.name} car`}
-                aria-pressed={index === 0 ? 'true' : 'false'}
-                data-car-colour={colour.value}
-              />
-            ))
-          }
+        <!-- The car you are colouring sits beside the swatches at every
+             width. From 1200px a second one drives the road below. -->
+        <div class="flex flex-col items-start gap-3 min-[1200px]:items-end">
+          <Car width={150} label="The newdryve car and its driver" />
+          <p class="nd-hand text-[26px]">pick your car</p>
+          <div role="group" aria-label="Car colour" class="flex items-center gap-3 rounded-full bg-chip px-4 py-3">
+            {
+              CAR_COLOURS.map((colour, index) => (
+                <button
+                  type="button"
+                  class="size-9 rounded-full border-2 border-forest outline-offset-3 aria-pressed:outline-3 aria-pressed:outline-forest"
+                  style={`background:${colour.value}`}
+                  aria-label={`${colour.name} car`}
+                  aria-pressed={index === 0 ? 'true' : 'false'}
+                  data-car-colour={colour.value}
+                />
+              ))
+            }
+          </div>
         </div>
       </div>
 
       <div class="road" data-road>
-        <div class="road-line nd-roadline" aria-hidden="true"></div>
+        <svg class="road-line" width="1136" height="1120" viewBox="0 0 1136 1120" aria-hidden="true">
+          <defs>
+            <linearGradient id="road-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1120">
+              <stop offset="0.27" stop-color="#A5F0BC"></stop>
+              <stop offset="0.48" stop-color="#FFC4DC"></stop>
+            </linearGradient>
+          </defs>
+          <path d={ROAD_PATH} fill="none" stroke="url(#road-fill)" stroke-width="52" stroke-linecap="round"></path>
+          <path d={ROAD_PATH} fill="none" stroke="#0A3B2C" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 16"
+          ></path>
+        </svg>
+
+        <div aria-hidden="true" class={`road-end road-start -rotate-5 bg-mint ${licence}`}>
+          <span class="text-[13px] leading-none font-semibold">provisional</span>
+          <span class="flex items-end gap-2">
+            <span class="h-7 w-6 rounded border-2 border-forest bg-paper"></span>
+            <span class="flex flex-1 flex-col gap-1.5 pb-0.5">
+              <span class="h-1 rounded bg-forest"></span>
+              <span class="h-1 w-3/5 rounded bg-forest"></span>
+            </span>
+          </span>
+        </div>
+        <div aria-hidden="true" class={`road-end road-finish rotate-5 bg-pink ${licence}`}>
+          <span class="text-[13px] leading-none font-semibold">full</span>
+          <span class="flex items-end gap-2">
+            <span class="h-7 w-6 rounded border-2 border-forest bg-paper"></span>
+            <span class="flex flex-1 flex-col gap-1.5 pb-0.5">
+              <span class="h-1 rounded bg-forest"></span>
+              <span class="h-1 w-3/5 rounded bg-forest"></span>
+            </span>
+          </span>
+        </div>
+
         <ol class="road-steps">
-          {
-            STEPS.map((step, index) => (
-              <li>
-                <span class={`nd-marker ${step.marker}`} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <div class="road-text">
-                  <h3 class="nd-h4 text-balance">{step.title}</h3>
-                  <p class="mt-2.5 text-[17px]">
-                    {step.body}
-                    {step.link && (
-                      <Fragment>
-                        {' '}
-                        <a href={step.link.href} class="font-semibold underline">{step.link.label}</a>.
-                      </Fragment>
-                    )}
-                  </p>
+          <!-- 1 -->
+          <li>
+            <span class="nd-marker road-marker" aria-hidden="true">1</span>
+            <div class="road-text">
+              <h3 class="nd-h3">Find an instructor we&rsquo;ve checked</h3>
+              <p class="mt-2.5 text-[17px]">
+                Every instructor&rsquo;s DVSA registration is checked before their profile goes live.
+              </p>
+            </div>
+            <div class="road-card nd-card nd-shadow flex flex-col gap-3 px-5 py-4 text-left">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span aria-hidden="true" class="size-11 shrink-0 rounded-full bg-forest"></span>
+                  <div class="min-w-0">
+                    <p class="leading-tight font-semibold md:whitespace-nowrap">Sample instructor</p>
+                    <p class="text-sm md:whitespace-nowrap">Manual, £38 an hour</p>
+                  </div>
                 </div>
+                <span class="nd-chip">Example</span>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[13px] font-semibold">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-forest px-2.5 py-1 whitespace-nowrap text-paper">
+                  <Fragment set:html={check.replace(/18/g, '14')} />
+                  DVSA registration checked
+                </span>
+                <span class="nd-tag py-0.5 text-[13px]">NR2, NR4</span>
+              </div>
+              <p class="border-t-2 border-dashed border-forest pt-3 text-[15px]">
+                Next free: <strong>Tue 4:00pm</strong>
+              </p>
+            </div>
+          </li>
+
+          <!-- 2 -->
+          <li>
+            <span class="nd-marker road-marker" aria-hidden="true">2</span>
+            <div class="road-text">
+              <h3 class="nd-h3">Book a slot that&rsquo;s actually free</h3>
+              <p class="mt-2.5 text-[17px]">
+                Real open slots, not a contact form.
+                <a href="/driving-lessons/norwich/availability" class="font-semibold underline"
+                  >See who&rsquo;s free in Norwich this week</a
+                >.
+              </p>
+            </div>
+            <div class="road-card nd-card nd-shadow flex flex-col gap-3 px-5 py-4 text-left" data-slot-picker>
+              <div class="flex items-center justify-between gap-3">
+                <p class="font-semibold" id="slots-title">Free this week</p>
+                <span class="nd-chip">Example</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2" role="group" aria-labelledby="slots-title">
+                {
+                  SLOTS.map((slot) => (
+                    <button
+                      type="button"
+                      class="h-11 rounded-xl border-2 border-chip bg-chip text-[15px] font-semibold aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-paper"
+                      aria-pressed={slot === SELECTED_SLOT ? 'true' : 'false'}
+                      data-slot
+                    >
+                      {slot}
+                    </button>
+                  ))
+                }
+              </div>
+              <p class="sr-only" aria-live="polite">
+                Selected: <span data-slot-label>{SELECTED_SLOT}</span>
+              </p>
+            </div>
+          </li>
+
+          <!-- 3 -->
+          <li>
+            <span class="nd-marker road-marker" aria-hidden="true">3</span>
+            <div class="road-text">
+              <h3 class="nd-h3">Know what to practise next</h3>
+              <p class="mt-2.5 text-[17px]">
+                Every lesson and signed-off skill in one place.
+              </p>
+            </div>
+            <ul class="road-card flex flex-col rounded-3xl bg-forest px-5 py-2.5 text-left font-semibold text-paper">
+              <li class="flex min-h-12 items-center justify-between gap-3">
+                <span>Roundabouts</span>
+                <span class="rounded-full border-2 border-paper px-3 py-0.5 text-[13px] whitespace-nowrap">Getting there</span>
               </li>
-            ))
-          }
+              <li class="flex min-h-12 items-center justify-between gap-3">
+                <span>Parallel parking</span>
+                <span class="rounded-full border-2 border-mint bg-mint px-3 py-0.5 text-[13px] whitespace-nowrap text-forest"
+                  >Practise next</span
+                >
+              </li>
+              <li class="flex min-h-12 items-center justify-between gap-3">
+                <span>Dual carriageways</span>
+                <span class="rounded-full border-2 border-dashed border-paper px-3 py-0.5 text-[13px] whitespace-nowrap"
+                  >Coming up</span
+                >
+              </li>
+            </ul>
+          </li>
+
+          <!-- 4 -->
+          <li>
+            <span class="nd-marker road-marker bg-pink" aria-hidden="true">4</span>
+            <div class="road-text">
+              <h3 class="nd-h3">Swap the green one for the pink one</h3>
+              <p class="mt-2.5 text-[17px]">
+                Your instructor tells you when you&rsquo;re test-ready. You book the test on GOV.UK.
+              </p>
+            </div>
+            <div class="road-card nd-card nd-shadow flex flex-col gap-3 p-5 text-left">
+              <div class="flex items-center justify-between gap-3">
+                <p class="font-semibold">Test readiness</p>
+                <span class="nd-chip">Example</span>
+              </div>
+              <div class="h-4 overflow-hidden rounded-full bg-chip" aria-hidden="true">
+                <div class="h-full w-[85%] rounded-full bg-hot-pink"></div>
+              </div>
+              <p class="text-[15px]"><strong>23 of 27 skills</strong> signed off by your instructor</p>
+            </div>
+          </li>
         </ol>
-        <div class="road-car" aria-hidden="true" data-road-car><Car width={120} /></div>
+
+        <div class="road-car" aria-hidden="true" data-road-car>
+          <div class="road-car-in"><Car width={132} /></div>
+        </div>
       </div>
     </div>
   </section>
@@ -376,15 +504,16 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
 </BaseLayout>
 
 <style>
-  /* The road. Below 1024px it is a strip down the left with the four steps
-     stacked beside it. From 1024px it runs across the page behind the four
-     markers, and the car drives along it. */
+  /* The road. Below 1200px it is a straight strip down the left with the
+     steps stacked beside it; from 1200px it is the serpentine drawn by the
+     SVG, with the steps placed in its bends. */
   .road {
     position: relative;
-    margin-top: 44px;
+    margin-top: 48px;
   }
 
   .road-line,
+  .road-end,
   .road-car {
     display: none;
   }
@@ -393,8 +522,7 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 36px;
-    max-width: 34em;
+    gap: 48px;
   }
 
   .road-steps::before {
@@ -405,7 +533,7 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     left: 14px;
     width: 28px;
     border-radius: 999px;
-    background: linear-gradient(180deg, var(--mint) 42%, var(--pink) 58%);
+    background: linear-gradient(180deg, var(--mint) 25%, var(--pink) 60%);
   }
 
   .road-steps::after {
@@ -422,37 +550,78 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     z-index: 1;
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
-    column-gap: 18px;
+    column-gap: 16px;
+    row-gap: 16px;
     align-items: start;
   }
 
-  .road-text {
-    padding-top: 12px;
+  .road-marker {
+    grid-row: 1 / span 2;
+    background: var(--paper);
   }
 
-  @media (min-width: 1024px) {
-    /* Room above the road for the car, which stands 67px taller than it. */
-    .road {
-      margin-top: 104px;
+  .road-text {
+    padding-top: 10px;
+  }
+
+  .road-text,
+  .road-card {
+    grid-column: 2;
+    max-width: 420px;
+  }
+
+  @media (min-width: 768px) {
+    .road-steps > li {
+      grid-template-columns: 56px minmax(0, 1fr) minmax(0, 340px);
+      column-gap: 28px;
+      align-items: center;
     }
 
-    /* Mint up to the middle and pink after it, with a short blend between:
-       a long one turns grey. */
+    .road-marker {
+      grid-row: 1;
+    }
+
+    .road-text {
+      padding-top: 0;
+    }
+
+    .road-card {
+      grid-column: 3;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .road {
+      width: 1136px;
+      height: 1120px;
+      margin-top: 136px;
+    }
+
     .road-line {
       display: block;
       position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+
+    .road-end {
+      display: flex;
+      position: absolute;
+    }
+
+    .road-start {
       left: 0;
+      top: -40px;
+    }
+
+    .road-finish {
       right: 0;
-      top: 14px;
-      height: 28px;
-      background: linear-gradient(90deg, var(--mint) 44%, var(--pink) 56%);
+      top: 1080px;
     }
 
     .road-steps {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 40px;
-      max-width: none;
+      position: static;
+      display: block;
     }
 
     .road-steps::before,
@@ -461,31 +630,99 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     }
 
     .road-steps > li {
-      display: block;
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      width: 692px;
+      height: 192px;
     }
+
+    .road-steps > li:nth-child(odd) {
+      left: 258px;
+      text-align: right;
+    }
+
+    .road-steps > li:nth-child(even) {
+      left: 186px;
+      flex-direction: row-reverse;
+    }
+
+    .road-steps > li:nth-child(1) { top: 44px; }
+    .road-steps > li:nth-child(2) { top: 324px; }
+    .road-steps > li:nth-child(3) { top: 604px; }
+    .road-steps > li:nth-child(4) { top: 884px; }
 
     .road-text {
-      padding-top: 0;
-      margin-top: 24px;
+      flex: 1 1 0;
+      max-width: none;
     }
 
-    /* The car stands on the road just past the first marker and ends just
-       past the last. --road-p (0 to 1) is set by the script from the scroll
-       position; without the script it stays parked at the start. */
+    .road-card {
+      flex: 0 0 352px;
+      max-width: none;
+    }
+
+    /* Markers sit on the apex of each U-turn. */
+    .road-marker {
+      position: absolute;
+      top: 64px;
+      width: 64px;
+      height: 64px;
+      font-size: 28px;
+    }
+
+    .road-steps > li:nth-child(odd) .road-marker { left: 846px; }
+    .road-steps > li:nth-child(even) .road-marker { left: -218px; }
+
+    /* The car rides the same path as the SVG road. Its position along it
+       (offset-distance) is set by the script from the scroll position. */
     .road-car {
       display: block;
       position: absolute;
-      z-index: 2;
-      top: 42px;
-      left: calc(132px + var(--road-p, 0) * (100% - 204px));
-      width: 120px;
-      translate: -50% -100%;
-      pointer-events: none;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      offset-path: path(
+        'M120 0H996A140 140 0 0 1 996 280H140A140 140 0 0 0 140 560H996A140 140 0 0 1 996 840H140A140 140 0 0 0 140 1120H1016'
+      );
+      offset-rotate: 0deg;
+      offset-distance: 9%;
+    }
+
+    .road-car-in {
+      position: absolute;
+      left: -66px;
+      top: -94px;
+      width: 132px;
+      transition: transform 250ms ease;
+    }
+
+    .road-car.is-left .road-car-in {
+      transform: scaleX(-1);
+    }
+
+    /* A mirrored L plate would read backwards, so it goes when the car turns. */
+    .road-car.is-left :global(.nd-car-plate) {
+      opacity: 0;
     }
   }
 </style>
 
 <script>
+  // Example slot picker: one slot pressed at a time, mirrored for screen readers.
+  document.querySelectorAll<HTMLElement>('[data-slot-picker]').forEach((picker) => {
+    const slots = picker.querySelectorAll<HTMLButtonElement>('[data-slot]');
+    const label = picker.querySelector<HTMLElement>('[data-slot-label]');
+    slots.forEach((slot) =>
+      slot.addEventListener('click', () => {
+        slots.forEach((other) => other.setAttribute('aria-pressed', other === slot ? 'true' : 'false'));
+        if (label) label.textContent = slot.textContent?.trim() || '';
+      })
+    );
+  });
+
   // Car colour: the swatches set --car on the section, which every car in it reads.
   const route = document.querySelector<HTMLElement>('[data-route]');
   const swatches = route ? Array.from(route.querySelectorAll<HTMLButtonElement>('[data-car-colour]')) : [];
@@ -496,24 +733,39 @@ const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-cent
     })
   );
 
-  // The car drives the road as the page scrolls. It waits at the start until
-  // the road is 70% of the way down the screen, and reaches the far end when
-  // the road is 20% down. Left parked for reduced motion.
+  // The car drives the road as the page scrolls: its distance along the path
+  // follows how far the middle of the viewport is down the road. It faces left
+  // on the two right-to-left runs. Left parked for reduced motion.
   const road = route?.querySelector<HTMLElement>('[data-road]');
   const car = route?.querySelector<HTMLElement>('[data-road-car]');
-  const wide = window.matchMedia('(min-width: 1024px)');
+  const wide = window.matchMedia('(min-width: 1200px)');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   if (road && car) {
+    const ARC = Math.PI * 140;
+    const RUNS = [876, 856, 856, 856, 876];
+    const LENGTH = RUNS.reduce((sum, run) => sum + run, 0) + ARC * 4;
+    // Distances at which the car starts and stops facing left: the middle of
+    // U-turns 1 and 2, then 3 and 4.
+    const turn = (index: number) =>
+      RUNS.slice(0, index).reduce((sum, run) => sum + run, 0) + ARC * (index - 1) + ARC / 2;
+    const LEFT_RANGES = [
+      [turn(1), turn(2)],
+      [turn(3), turn(4)],
+    ];
     let queued = false;
 
     const place = () => {
       queued = false;
       if (!wide.matches || still.matches) return;
-      const height = window.innerHeight;
-      const top = road.getBoundingClientRect().top;
-      const progress = Math.min(1, Math.max(0, (height * 0.7 - top) / (height * 0.5)));
-      car.style.setProperty('--road-p', progress.toFixed(4));
+      const rect = road.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, (window.innerHeight * 0.55 - rect.top) / rect.height));
+      const distance = (0.04 + progress * 0.92) * LENGTH;
+      car.style.offsetDistance = `${((distance / LENGTH) * 100).toFixed(2)}%`;
+      car.classList.toggle(
+        'is-left',
+        LEFT_RANGES.some(([from, to]) => distance >= from && distance < to)
+      );
     };
     const queue = () => {
       if (queued) return;
