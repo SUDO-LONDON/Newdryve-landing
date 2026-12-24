@@ -26,7 +26,7 @@ const linkClass = 'font-semibold underline';
 <BaseLayout title={title} description={description} path="/privacy" jsonLd={jsonLd} footerEdge="paper">
   <!-- Mint hero, carrying on from the header band. -->
   <PageHero hand="the small print" title="Privacy Policy" car="long-hair">
-        <p class="mt-4 text-base font-semibold">Last updated 6 December 2026</p>
+        <p class="mt-4 text-base font-semibold">Last updated 24 December 2026</p>
 
         <p class="nd-card nd-shadow mt-8 max-w-[44em] px-6 py-5 text-base leading-relaxed">
           <strong>Data controller:</strong> NEWDRYVE LTD, trading as Newdryve, company
@@ -205,7 +205,10 @@ const linkClass = 'font-semibold underline';
           <li>
             Anthropic, to understand typed messages and diary photos an instructor sends the WhatsApp diary
             assistant. In typed messages learners are named only by first name and last initial, and photos
-            are read once and not kept.
+            are read once and not kept. If the instructor has connected Google Calendar, the assistant also
+            reads the titles of their events, which may include a learner&rsquo;s name. Phone numbers, email
+            addresses, links and full postcodes in those titles are removed first, and events marked private
+            in Google are not included.
           </li>
           <li>OpenAI, when you request receipt extraction or an AI-generated summary.</li>
           <li>Resend, for website waitlist and service emails.</li>
