@@ -1,4 +1,4 @@
-import { APP, BRAND } from '../config/site';
+import { APP } from '../config/site';
 import { GUIDE_SOURCES } from './guide-sources';
 import { LEARNER_GUIDES, NORWICH_TEST_CENTRES } from './learner-guides';
 
@@ -957,8 +957,4 @@ export function conversionHref() {
 
 export function conversionLabel() {
   return 'Get the app';
-}
-
-export function waitlistLabel() {
-  return `Join the ${BRAND.city} waitlist`;
 }

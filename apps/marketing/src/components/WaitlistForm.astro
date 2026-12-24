@@ -27,7 +27,7 @@ interface Props {
 
 const { id, submitLabel } = Astro.props;
 
-const label = submitLabel || 'Join the Norwich waitlist';
+const label = submitLabel || 'Join the waitlist';
 const cities = ['Norwich', 'London'].filter((city) => city in testCentresByCity);
 ---
 
@@ -128,8 +128,8 @@ const cities = ['Norwich', 'London'].filter((city) => city in testCentresByCity)
     </span>
     <h3 class="nd-h4">You&rsquo;re on the list.</h3>
     <p class="max-w-[28em] text-[17px]">
-      We&rsquo;ll be in touch from <span class="font-semibold">hello@newdryve.com</span> as the
-      early-access cohort opens up.
+      We&rsquo;ll be in touch from <span class="font-semibold">hello@newdryve.com</span> when
+      an instructor covers your area.
     </p>
   </div>
 </div>
