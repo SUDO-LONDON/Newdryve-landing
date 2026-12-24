@@ -1,42 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Card, EmptyCopy, Notice, Pill, Segmented, StatusPill } from "@/components/organisations/ui";
-import WebsiteOrders, { Contact, Unread, when } from "@/components/organisations/WebsiteOrders";
+import { Card, EmptyCopy, Notice, Pill, StatusPill } from "@/components/organisations/ui";
+import { Contact, Unread, when } from "@/components/organisations/WebsiteOrders";
 import { errorMessage } from "@/lib/organisations/call";
 import { requestJson } from "@/lib/organisations/http";
-import type { SiteEnquiriesResponse, SiteEnquiry, SiteOrdersResponse } from "@/lib/organisations/site-inbox";
+import type { SiteEnquiriesResponse, SiteEnquiry } from "@/lib/organisations/site-inbox";
 
-/** Messages and orders from the school's own website. Null for a half that could not be read. */
-export default function WebsiteInbox({ enquiries, orders }: { enquiries: SiteEnquiriesResponse | null; orders: SiteOrdersResponse | null }) {
-  const [tab, setTab] = useState<"enquiries" | "orders">("enquiries");
+/** Messages from the school's own website. Null when they could not be read. */
+export default function WebsiteInbox({ enquiries }: { enquiries: SiteEnquiriesResponse | null }) {
   const [list, setList] = useState<SiteEnquiry[]>(enquiries?.enquiries ?? []);
-  const waiting = list.filter((e) => !e.handled_at);
-  const handled = list.filter((e) => e.handled_at);
-
   return (
-    <div className="space-y-6">
-      <Segmented
-        label="What to show"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: "enquiries", label: waiting.length ? `Enquiries (${waiting.length} waiting)` : "Enquiries" },
-          { value: "orders", label: orders?.orders.length ? `Orders (${orders.orders.length}${orders.more ? "+" : ""})` : "Orders" },
-        ]}
-      />
-      {tab === "enquiries" ? (
-        <Enquiries
-          failed={!enquiries}
-          more={Boolean(enquiries?.more)}
-          waiting={waiting}
-          handled={handled}
-          onChange={(next) => setList((all) => all.map((e) => (e.id === next.id ? next : e)))}
-        />
-      ) : (
-        <WebsiteOrders data={orders} refunds="To refund an order, open it in your Stripe dashboard." />
-      )}
-    </div>
+    <Enquiries
+      failed={!enquiries}
+      more={Boolean(enquiries?.more)}
+      waiting={list.filter((e) => !e.handled_at)}
+      handled={list.filter((e) => e.handled_at)}
+      onChange={(next) => setList((all) => all.map((e) => (e.id === next.id ? next : e)))}
+    />
   );
 }
 

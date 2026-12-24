@@ -12,6 +12,7 @@ import PaymentsPage from "@/app/organisations/(portal)/payments/page";
 import WebsiteEnquiriesPage from "@/app/organisations/(portal)/website-enquiries/page";
 import PortalShell, { isActive, navFor } from "@/components/organisations/PortalShell";
 import WebsiteInbox from "@/components/organisations/WebsiteInbox";
+import WebsiteOrders from "@/components/organisations/WebsiteOrders";
 import { OrganisationPortalApiError } from "@/lib/organisations/api";
 import { mailHref, telHref, type SiteEnquiry, type SiteOrder } from "@/lib/organisations/site-inbox";
 
@@ -25,9 +26,8 @@ const order = (id: string, over: Partial<SiteOrder> = {}): SiteOrder => ({
   slot: { date: "2027-04-17", time: "09:00" }, detail: { label: "Name of the young driver", value: "Test Child" },
   customer: { name: "Test Buyer", email: "buyer@example.com", phone: "+447700900002" }, address: ["1 Test Street", "Norwich", "NR1 1AA"], ...over,
 });
-const inbox = (enquiries: SiteEnquiry[] = [], orders: SiteOrder[] = [], more = false) =>
-  render(<WebsiteInbox enquiries={{ connected: true, enquiries, more }} orders={{ connected: true, orders, more }} />);
-const openOrders = () => fireEvent.click(screen.getByRole("radio", { name: /^Orders/ }));
+const inbox = (enquiries: SiteEnquiry[] = [], more = false) => render(<WebsiteInbox enquiries={{ connected: true, enquiries, more }} />);
+const list = (orders: SiteOrder[]) => render(<WebsiteOrders data={{ connected: true, orders, more: false }} refunds="" />);
 
 beforeEach(() => { role = "admin"; });
 afterEach(() => { vi.unstubAllGlobals(); orgRead.mockReset(); });
@@ -50,20 +50,20 @@ describe("Website enquiries page", () => {
   });
 
   it("says so when the school has no website connected", async () => {
-    orgRead.mockResolvedValueOnce({ connected: false, enquiries: [], more: false }).mockResolvedValueOnce({ connected: false, orders: [], more: false });
+    orgRead.mockResolvedValueOnce({ connected: false, enquiries: [], more: false });
     render(await WebsiteEnquiriesPage());
     expect(screen.getByText("Your website is not connected yet. Ask Newdryve to connect it.")).toBeTruthy();
   });
 
-  it("still shows one half when the other cannot be read", async () => {
-    orgRead.mockImplementation(async (path: string) => {
-      if (path.endsWith("/orders")) throw new OrganisationPortalApiError("Stripe is down", 502);
-      return { connected: true, enquiries: [enquiry("e1")], more: false };
-    });
-    render(await WebsiteEnquiriesPage());
+  it("shows the messages, asking for nothing else, and says when they could not be read", async () => {
+    orgRead.mockResolvedValueOnce({ connected: true, enquiries: [enquiry("e1")], more: false });
+    const first = render(await WebsiteEnquiriesPage());
     expect(screen.getByRole("article", { name: "Enquiry from Test Pupil" })).toBeTruthy();
-    openOrders();
-    expect(screen.getByRole("alert").textContent).toContain("Your website orders could not be loaded");
+    expect(orgRead.mock.calls.map((c) => c[0])).toEqual(["/v1/school-desk/site/enquiries"]);
+    first.unmount();
+    orgRead.mockRejectedValueOnce(new OrganisationPortalApiError("Down", 502));
+    render(await WebsiteEnquiriesPage());
+    expect(screen.getByRole("alert").textContent).toContain("Your website enquiries could not be loaded");
   });
 
   it("lets a sign-in redirect through", async () => {
@@ -75,7 +75,7 @@ describe("Website enquiries page", () => {
 describe("enquiries", () => {
   it("shows who wrote, what they asked and how to reach them, those waiting apart from those dealt with", () => {
     inbox([enquiry("e1"), enquiry("e2", { name: "Done Person", handled_at: "2026-12-22T11:00:00Z", handled_by: { name: "Alan" } })]);
-    expect(screen.getByRole("radio", { name: "Enquiries (1 waiting)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Waiting for a reply (1)" })).toBeTruthy();
     const card = within(screen.getByRole("article", { name: "Enquiry from Test Pupil" }));
     expect(card.getByText(/Do you have Saturdays\?/)).toBeTruthy();
     expect(card.getByText("Tue 22 Dec 2026, 9:05am · NR1")).toBeTruthy();
@@ -121,15 +121,12 @@ describe("enquiries", () => {
   it("says when there are none", () => {
     inbox();
     expect(screen.getByText("No enquiries yet")).toBeTruthy();
-    openOrders();
-    expect(screen.getByText("No orders yet")).toBeTruthy();
   });
 });
 
 describe("orders", () => {
   it("shows what was bought, for when, for whom and where it goes", () => {
-    inbox([], [order("o1")]);
-    openOrders();
+    list([order("o1")]);
     const card = within(screen.getByRole("article", { name: "Order from Test Buyer" }));
     for (const text of ["£73.00", "Paid", "Standard manual experience", "£69.00", "Sat 17 Apr 2027, 9:00am", "Name of the young driver:", "Test Child", "1 Test Street, Norwich, NR1 1AA"]) {
       expect(card.getByText(text)).toBeTruthy();
@@ -138,12 +135,34 @@ describe("orders", () => {
   });
 
   it("says when money went back or is not in yet", () => {
-    inbox([], [order("a", { status: "part_refunded", refunded_pence: 1000 }), order("b", { status: "processing" }), order("c", { status: "refunded", refunded_pence: 7300 })]);
-    openOrders();
+    list([order("a", { status: "part_refunded", refunded_pence: 1000 }), order("b", { status: "processing" }), order("c", { status: "refunded", refunded_pence: 7300 })]);
     expect(screen.getByText("Part refunded")).toBeTruthy();
     expect(screen.getByText("£10.00")).toBeTruthy();
     expect(screen.getByText("Payment processing")).toBeTruthy();
     expect(screen.getByText("Refunded")).toBeTruthy();
+  });
+});
+
+describe("the admin's Orders page", () => {
+  const open = async () => render(<PortalShell email="boss@school.test" role="admin">{await OrdersPage()}</PortalShell>);
+
+  it("is in the admin's menu and lists what was bought, with how to refund it", async () => {
+    expect(navFor("admin").find((i) => i.label === "Orders")?.href).toBe("/organisations/orders");
+    orgRead.mockResolvedValueOnce({ connected: true, orders: [order("o1")], more: false });
+    await open();
+    expect(screen.getByRole("heading", { level: 1, name: "Orders" })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "Order from Test Buyer" })).toBeTruthy();
+    expect(screen.getByText(/To refund an order, open it in your Stripe dashboard\./)).toBeTruthy();
+  });
+
+  it("says when there is no website, or the orders could not be read", async () => {
+    orgRead.mockResolvedValueOnce({ connected: false, orders: [], more: false });
+    const first = await open();
+    expect(screen.getByText("Your website is not connected yet. Ask Newdryve to connect it.")).toBeTruthy();
+    first.unmount();
+    orgRead.mockRejectedValueOnce(new OrganisationPortalApiError("Stripe is down", 502));
+    await open();
+    expect(screen.getByRole("alert").textContent).toContain("Your website orders could not be loaded");
   });
 });
 
@@ -179,6 +198,5 @@ describe("an operator's Orders tab", () => {
     await expect(PaymentsPage()).rejects.toThrow("redirect /organisations/orders");
     role = "admin";
     await expect(PaymentsPage()).rejects.toThrow("redirect /organisations/settings#payments");
-    await expect(OrdersPage()).rejects.toThrow("redirect /organisations/website-enquiries");
   });
 });

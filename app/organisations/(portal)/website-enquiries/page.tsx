@@ -5,22 +5,12 @@ import { Notice, PillLink } from "@/components/organisations/ui";
 import { OrganisationPortalApiError } from "@/lib/organisations/api";
 import { orgRead } from "@/lib/organisations/portal";
 import { getPortalRole } from "@/lib/organisations/role-server";
-import type { SiteEnquiriesResponse, SiteOrdersResponse } from "@/lib/organisations/site-inbox";
+import type { SiteEnquiriesResponse } from "@/lib/organisations/site-inbox";
 
 export const metadata: Metadata = { title: "Website enquiries" };
 export const dynamic = "force-dynamic";
 
 const PAGE = "/organisations/website-enquiries";
-
-/** Null when this half could not be read, so the other half still shows. A redirect (signed out, no school) carries on. */
-async function readHalf<T>(path: string): Promise<T | null> {
-  try {
-    return await orgRead<T>(path, { returnTo: PAGE });
-  } catch (e) {
-    if (e instanceof OrganisationPortalApiError) return null;
-    throw e;
-  }
-}
 
 export default async function WebsiteEnquiriesPage() {
   // Enquiries are the school admin's to see: an operator has the orders in their own tab, and the API is not asked.
@@ -36,20 +26,22 @@ export default async function WebsiteEnquiriesPage() {
       </div>
     );
   }
-  const [enquiries, orders] = await Promise.all([
-    readHalf<SiteEnquiriesResponse>("/v1/school-desk/site/enquiries"),
-    readHalf<SiteOrdersResponse>("/v1/school-desk/site/orders"),
-  ]);
-  const connected = enquiries?.connected ?? orders?.connected ?? true;
+  let enquiries: SiteEnquiriesResponse | null = null;
+  try {
+    enquiries = await orgRead<SiteEnquiriesResponse>("/v1/school-desk/site/enquiries", { returnTo: PAGE });
+  } catch (error) {
+    // Said on the page; a redirect (signed out, no school) carries on.
+    if (!(error instanceof OrganisationPortalApiError)) throw error;
+  }
   return (
     <>
       <PageHeading title="Website enquiries">
-        Everything that comes in from your school&apos;s own website: messages people send, and orders they pay for.
+        Messages people send from your school&apos;s own website.
       </PageHeading>
-      {connected ? (
-        <WebsiteInbox enquiries={enquiries} orders={orders} />
-      ) : (
+      {enquiries && !enquiries.connected ? (
         <p className="text-[15px] leading-[22px] text-fg2">Your website is not connected yet. Ask Newdryve to connect it.</p>
+      ) : (
+        <WebsiteInbox enquiries={enquiries} />
       )}
     </>
   );

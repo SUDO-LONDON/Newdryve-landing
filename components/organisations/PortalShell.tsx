@@ -16,7 +16,9 @@ export const NAV: NavItem[] = [
   { href: "/organisations/students", label: "Students", icon: "phone" },
   { href: "/organisations/live", label: "Live", icon: "car" },
   { href: "/organisations/requests", label: "Requests", icon: "message" },
-  // Messages, orders and visits from the school's own website: a school admin's, never an operator's.
+  // What was bought on the school's own website. An operator has it too, in their own nav.
+  { href: "/organisations/orders", label: "Orders", icon: "card" },
+  // Messages and visits from the school's own website: a school admin's, never an operator's.
   { href: "/organisations/website-enquiries", label: "Website enquiries", icon: "send" },
   { href: "/organisations/website-stats", label: "Website stats", icon: "trending" },
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
