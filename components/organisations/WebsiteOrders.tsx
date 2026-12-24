@@ -32,9 +32,8 @@ export function Contact({ email, phone }: { email: string | null; phone: string 
 }
 
 /**
- * Orders paid through the school's own website, for the admin's Website
- * enquiries page and the operator's Orders tab. Null when they could not be
- * read. `refunds` says where a refund is made, which differs by who is looking.
+ * Orders paid through the school's own website, for the Orders page of its
+ * admin and its operators. Null when they could not be read. `refunds` says where a refund is made, which differs by who is looking.
  */
 export default function WebsiteOrders({ data, refunds }: { data: SiteOrdersResponse | null; refunds: string }) {
   if (!data) return <Unread what="orders" />;

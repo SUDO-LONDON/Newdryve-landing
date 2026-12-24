@@ -1,8 +1,8 @@
 /**
- * What comes in from the school's own website, as the portal's Website
- * enquiries page shows it: messages from its form
+ * What comes in from the school's own website, as the portal shows it:
+ * messages from its form on Website enquiries
  * (`GET /v1/school-desk/site/enquiries`) and orders paid through its checkout
- * (`GET /v1/school-desk/site/orders`). Client-safe.
+ * on Orders (`GET /v1/school-desk/site/orders`). Client-safe.
  */
 
 export interface SiteEnquiry {
