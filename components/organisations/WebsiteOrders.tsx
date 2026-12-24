@@ -54,7 +54,7 @@ export default function WebsiteOrders({ data, refunds }: { data: SiteOrdersRespo
           </li>
         ))}
       </ul>
-      {data.more ? <p className="text-sm leading-5 text-fg2">Older orders are in your school&apos;s Stripe dashboard.</p> : null}
+      {data.more ? <p className="text-sm leading-5 text-fg2">Older orders are in your school&apos;s Stripe account.</p> : null}
     </div>
   );
 }
@@ -88,6 +88,12 @@ function OrderCard({ order }: { order: SiteOrder }) {
         {order.slot ? <Fact label="Booked for" value={`${day(order.slot.date)} ${order.slot.date.slice(0, 4)}, ${slotTime(order.slot.time)}`} /> : null}
         {order.detail ? <Fact label={order.detail.label} value={order.detail.value} /> : null}
         {order.address ? <Fact label="Post to" value={order.address.join(", ")} /> : null}
+        {order.money ? (
+          <Fact
+            label="You receive"
+            value={`${gbp(order.money.net_pence)} after Stripe's ${gbp(order.money.fee_pence)} fee, can be paid out from ${day(londonDateOf(order.money.available_on))}`}
+          />
+        ) : null}
         {order.refunded_pence > 0 ? <Fact label="Refunded" value={gbp(order.refunded_pence)} /> : null}
       </dl>
       <div className="mt-1">

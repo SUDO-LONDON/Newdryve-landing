@@ -41,6 +41,8 @@ export interface SiteOrder {
   detail: { label: string; value: string } | null;
   customer: { name: string | null; email: string | null; phone: string | null };
   address: string[] | null;
+  /** What reaches the school after Stripe's fee. Null for an operator, before the money is in, or once any is refunded. */
+  money?: { fee_pence: number; net_pence: number; available_on: string } | null;
 }
 
 export interface SiteOrdersResponse {
