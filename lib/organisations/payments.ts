@@ -6,6 +6,8 @@
  *
  *   GET  /v1/organisations/me/payments?organisation_id=
  *   POST /v1/organisations/me/payments/onboard   { organisation_id? } -> { url, expires_at }
+ *   GET  /v1/organisations/me/payments/money
+ *   POST /v1/organisations/me/payments/dashboard-link   { organisation_id? } -> { url }
  */
 
 export type SchoolPaymentsStatus = "not_started" | "pending" | "onboarded" | "disabled";
@@ -62,3 +64,23 @@ export function paymentsSummary(payments: SchoolPayments): {
     action: "Set up payments with Stripe",
   };
 }
+
+/** `GET /v1/organisations/me/payments/money`, the admin's only: read live from the school's Stripe account. */
+export interface SchoolMoney {
+  connected: boolean;
+  /** Free to be paid out now. */
+  available_pence: number;
+  /** Paid by customers, still held by Stripe. */
+  pending_pence: number;
+  /** The held money by the day it can be paid out. */
+  coming: Array<{ date: string; amount_pence: number }>;
+  payouts: Array<{ id: string; amount_pence: number; status: string; arrival_date: string }>;
+}
+
+export const PAYOUT_STATUS: Record<string, { label: string; tone: "mint" | "amber" | "grey" | "red" }> = {
+  paid: { label: "Paid", tone: "mint" },
+  in_transit: { label: "On its way", tone: "amber" },
+  pending: { label: "On its way", tone: "amber" },
+  canceled: { label: "Cancelled", tone: "grey" },
+  failed: { label: "Failed", tone: "red" },
+};

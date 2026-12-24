@@ -12,8 +12,10 @@ import PaymentsPage from "@/app/organisations/(portal)/payments/page";
 import WebsiteEnquiriesPage from "@/app/organisations/(portal)/website-enquiries/page";
 import PortalShell, { isActive, navFor } from "@/components/organisations/PortalShell";
 import WebsiteInbox from "@/components/organisations/WebsiteInbox";
+import SchoolMoneyCard from "@/components/organisations/SchoolMoneyCard";
 import WebsiteOrders from "@/components/organisations/WebsiteOrders";
 import { OrganisationPortalApiError } from "@/lib/organisations/api";
+import type { SchoolMoney } from "@/lib/organisations/payments";
 import { mailHref, telHref, type SiteEnquiry, type SiteOrder } from "@/lib/organisations/site-inbox";
 
 const enquiry = (id: string, over: Partial<SiteEnquiry> = {}): SiteEnquiry => ({
@@ -144,25 +146,68 @@ describe("orders", () => {
 });
 
 describe("the admin's Orders page", () => {
-  const open = async () => render(<PortalShell email="boss@school.test" role="admin">{await OrdersPage()}</PortalShell>);
+  const MONEY: SchoolMoney = {
+    connected: true, available_pence: 0, pending_pence: 7766, coming: [{ date: "2026-12-31", amount_pence: 7766 }],
+    payouts: [{ id: "po_1", amount_pence: 4000, status: "in_transit", arrival_date: "2026-12-29" }],
+  };
+  /** Each read's answer; null fails it. */
+  const open = async (orders: unknown, money: unknown = MONEY) => {
+    orgRead.mockImplementation(async (path: string) => {
+      const body = path.endsWith("/money") ? money : orders;
+      if (!body) throw new OrganisationPortalApiError("Stripe is down", 502);
+      return body;
+    });
+    return render(<PortalShell email="boss@school.test" role="admin">{await OrdersPage()}</PortalShell>);
+  };
+  const paid = { fee_pence: 130, net_pence: 7170, available_on: "2099-12-31T00:00:00Z" };
 
-  it("is in the admin's menu and lists what was bought, with how to refund it", async () => {
+  it("is in the admin's menu and lists what was bought, what they receive and how to refund it", async () => {
     expect(navFor("admin").find((i) => i.label === "Orders")?.href).toBe("/organisations/orders");
-    orgRead.mockResolvedValueOnce({ connected: true, orders: [order("o1")], more: false });
-    await open();
+    await open({ connected: true, orders: [order("o1", { money: paid })], more: false });
     expect(screen.getByRole("heading", { level: 1, name: "Orders" })).toBeTruthy();
-    expect(screen.getByRole("article", { name: "Order from Test Buyer" })).toBeTruthy();
-    expect(screen.getByText(/To refund an order, open it in your Stripe dashboard\./)).toBeTruthy();
+    const card = within(screen.getByRole("article", { name: "Order from Test Buyer" }));
+    expect(card.getByText(/^£71\.70 after Stripe's £1\.30 fee, can be paid out from Thu 31 Dec$/)).toBeTruthy();
+    expect(screen.getByText(/To refund an order, open Stripe\./)).toBeTruthy();
   });
 
-  it("says when there is no website, or the orders could not be read", async () => {
-    orgRead.mockResolvedValueOnce({ connected: false, orders: [], more: false });
-    const first = await open();
-    expect(screen.getByText("Your website is not connected yet. Ask Newdryve to connect it.")).toBeTruthy();
+  it("shows what Stripe holds, when it can be paid out, and the payouts", async () => {
+    await open({ connected: true, orders: [], more: false });
+    expect(screen.getByRole("heading", { name: "Money to your bank" })).toBeTruthy();
+    expect(screen.getAllByText("£77.66")).toHaveLength(2);
+    expect(screen.getByText("Can be paid out from Thu 31 Dec")).toBeTruthy();
+    expect(screen.getByText("£40.00")).toBeTruthy();
+    expect(screen.getByText("On its way")).toBeTruthy();
+  });
+
+  it("opens the school's Stripe, and says when that failed", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+    let fail = true;
+    const fetched = vi.fn(async () => (fail
+      ? new Response(JSON.stringify({ error: "Try later." }), { status: 502 })
+      : new Response(JSON.stringify({ url: "https://connect.stripe.com/express/x" }), { status: 200 })));
+    vi.stubGlobal("fetch", fetched);
+    render(<SchoolMoneyCard money={MONEY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Stripe" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Open Stripe" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://connect.stripe.com/express/x"));
+    expect((fetched.mock.calls as unknown[][])[0]).toMatchObject(["/organisations/api/payments/dashboard-link", { method: "POST" }]);
+  });
+
+  it("keeps each half when the other cannot be read, and hides the money until Stripe is set up", async () => {
+    const first = await open({ connected: true, orders: [order("o1")], more: false }, null);
+    expect(screen.getByRole("article", { name: "Order from Test Buyer" })).toBeTruthy();
+    expect(screen.getByText("Your payouts could not be loaded")).toBeTruthy();
     first.unmount();
-    orgRead.mockRejectedValueOnce(new OrganisationPortalApiError("Stripe is down", 502));
-    await open();
-    expect(screen.getByRole("alert").textContent).toContain("Your website orders could not be loaded");
+    const second = await open(null);
+    expect(screen.getByText("Your website orders could not be loaded")).toBeTruthy();
+    expect(screen.getByText("£40.00")).toBeTruthy();
+    second.unmount();
+    await open({ connected: false, orders: [], more: false }, { ...MONEY, connected: false });
+    expect(screen.getByText("Your website is not connected yet. Ask Newdryve to connect it.")).toBeTruthy();
+    expect(screen.queryByText("Money to your bank")).toBeNull();
   });
 });
 
