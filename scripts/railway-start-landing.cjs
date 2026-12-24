@@ -2,6 +2,7 @@
 const http = require("node:http");
 const { spawn } = require("node:child_process");
 const { submitSitemapAfterStart } = require("./indexnow.cjs");
+const { liveAddressFor } = require("./live-address.cjs");
 
 const PUBLIC_PORT = Number(process.env.PORT || 3000);
 const ASTRO_PORT = Number(process.env.ASTRO_INTERNAL_PORT || 4300);
@@ -139,6 +140,13 @@ spawnService("next", "npx", ["next", "start", "-H", INTERNAL_HOST, "-p", String(
 });
 
 const server = http.createServer((req, res) => {
+  const liveAddress = liveAddressFor(req);
+  if (liveAddress) {
+    res.writeHead(301, { location: liveAddress });
+    res.end();
+    return;
+  }
+
   const target = routeTarget(req);
 
   if (target.redirect) {

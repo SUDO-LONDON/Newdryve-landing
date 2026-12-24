@@ -58,7 +58,9 @@ export type ListingCard = {
   instructorCount: number;
   ratingAvg: number | null;
   ratingCount: number;
-  /** Free one-hour slots across the next WINDOW_DAYS, earliest first. */
+  /** The lesson the free times are for: the shortest one this listing sells. */
+  lessonMinutes: number;
+  /** Free start times for that lesson across the next WINDOW_DAYS. */
   freeSlotCount: number;
   nextFree: FreeSlot[];
   /** A school's named instructors; empty for a solo instructor. */
@@ -146,6 +148,11 @@ export function formatPrice(minPence: number | null, maxPence: number | null): s
   return maxPence != null && maxPence !== minPence ? `${pounds(minPence)}–${pounds(maxPence)}/hr` : `${pounds(minPence)}/hr`;
 }
 
+/** "1-hour lessons", "90-minute lessons", "2-hour lessons". */
+export function lessonLabel(minutes: number): string {
+  return minutes % 60 === 0 ? `${minutes / 60}-hour lessons` : `${minutes}-minute lessons`;
+}
+
 export function gearboxLabel(gearboxes: Gearbox[]): string {
   const manual = gearboxes.includes('manual');
   const auto = gearboxes.includes('auto');
@@ -169,6 +176,8 @@ type ApiInstructor = {
   rating_count?: number | null;
 };
 
+type ApiLessonType = { code: string; duration_minutes?: number | null };
+
 type ApiOrganisation = {
   id: string;
   name: string;
@@ -179,6 +188,7 @@ type ApiOrganisation = {
   service_areas?: string[] | null;
   price_per_hour_pence_min?: number | null;
   price_per_hour_pence_max?: number | null;
+  lesson_types?: ApiLessonType[] | null;
   rating_avg?: number | null;
   rating_count?: number | null;
 };
@@ -213,6 +223,19 @@ const gearboxesOf = (values: string[] | null | undefined): Gearbox[] =>
 
 const isNorwich = (values: Array<string | null | undefined>) =>
   values.some((v) => (v ?? '').trim().toLowerCase() === CITY.toLowerCase());
+
+/**
+ * The shortest ordinary lesson on offer. Free times must be asked for a lesson
+ * the listing sells: Chilled sells no 1-hour lesson, so asking for one made a
+ * school with free times read as fully booked. 1h only when none are listed.
+ */
+export function shortestLesson(types: ApiLessonType[] | null | undefined): { code: string; minutes: number } {
+  const offered = (types ?? [])
+    .filter((t) => t.code !== 'mock_test' && (t.duration_minutes ?? 0) > 0)
+    .map((t) => ({ code: t.code, minutes: t.duration_minutes as number }))
+    .sort((a, b) => a.minutes - b.minutes);
+  return offered[0] ?? { code: '1h', minutes: 60 };
+}
 
 /** Runs `fn` over `items`, at most `limit` at a time. */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -264,9 +287,13 @@ export async function fetchNorwichAvailability(
   const soloCards = await mapLimit(solo, 4, async (inst): Promise<ListingCard | null> => {
     const name = publicName(inst.display_name);
     if (!name) return null;
+    const types = (await fetcher(`${origin}/v1/instructors/${inst.id}/lesson-types`).catch(() => null)) as {
+      items?: ApiLessonType[];
+    } | null;
+    const lesson = shortestLesson(types?.items);
     const starts = await slotStarts(
       fetcher,
-      `${origin}/v1/instructors/${inst.id}/availability?${range}&duration_minutes=60&step_minutes=30`
+      `${origin}/v1/instructors/${inst.id}/availability?${range}&duration_minutes=${lesson.minutes}&step_minutes=30`
     );
     return {
       kind: 'instructor',
@@ -280,6 +307,7 @@ export async function fetchNorwichAvailability(
       instructorCount: 1,
       ratingAvg: inst.rating_avg ?? null,
       ratingCount: inst.rating_count ?? 0,
+      lessonMinutes: lesson.minutes,
       freeSlotCount: starts?.length ?? 0,
       nextFree: previewSlots(starts ?? []),
       teachers: [],
@@ -288,8 +316,9 @@ export async function fetchNorwichAvailability(
 
   const schoolCards = await mapLimit(schools, 2, async (org): Promise<ListingCard> => {
     const base = `${origin}/v1/discovery/organisations/${org.id}`;
+    const lesson = shortestLesson(org.lesson_types);
     const [starts, detail] = await Promise.all([
-      slotStarts(fetcher, `${base}/availability?${range}&lesson_type_code=1h`),
+      slotStarts(fetcher, `${base}/availability?${range}&lesson_type_code=${encodeURIComponent(lesson.code)}`),
       fetcher(base).catch(() => null) as Promise<{ members?: ApiMember[] } | null>,
     ]);
     const members = (detail?.members ?? []).slice(0, MAX_MEMBERS_PER_SCHOOL);
@@ -297,7 +326,11 @@ export async function fetchNorwichAvailability(
       await mapLimit(members, 3, async (m): Promise<TeacherCard | null> => {
         const name = publicName(m.display_name);
         if (!name) return null;
-        const own = await slotStarts(fetcher, `${base}/availability?${range}&lesson_type_code=1h&instructor_id=${m.instructor_id}`);
+        // The school's lesson, so every time on the card is for the same length.
+        const own = await slotStarts(
+          fetcher,
+          `${base}/availability?${range}&lesson_type_code=${encodeURIComponent(lesson.code)}&instructor_id=${m.instructor_id}`
+        );
         return {
           name,
           gearboxes: gearboxesOf(m.transmissions),
@@ -318,6 +351,7 @@ export async function fetchNorwichAvailability(
       instructorCount: org.instructor_count ?? members.length,
       ratingAvg: org.rating_avg ?? null,
       ratingCount: org.rating_count ?? 0,
+      lessonMinutes: lesson.minutes,
       freeSlotCount: starts?.length ?? 0,
       nextFree: previewSlots(starts ?? []),
       teachers,

@@ -116,9 +116,9 @@ const sources = {
 const basePages: readonly SeoPage[] = [
   {
     slug: 'driving-lessons/norwich',
-    title: 'Driving Instructors in Norwich with Real Availability',
+    title: 'Driving Lessons in Norwich: See Who Is Free | Newdryve',
     description:
-      'Find verified driving instructors in Norwich, see their real free slots, manual or automatic, and request a lesson in the app. No ringing round, no learner fees.',
+      'Driving lessons in Norwich, manual or automatic. See verified instructors, their prices and real free times, then request a lesson in the app. No learner fees.',
     h1: 'Driving lessons in Norwich',
     kicker: 'Norwich learner hub',
     summary:
@@ -266,18 +266,18 @@ const basePages: readonly SeoPage[] = [
   },
   {
     slug: 'driving-lessons/wymondham',
-    title: 'Driving Lessons in Wymondham | Learner Guide | Newdryve',
+    title: 'Driving Lessons in Wymondham: Book in the Newdryve App',
     description:
-      'Wymondham learner guide for driving lessons, Norwich test-centre choices, A11 practice, nearby villages, and Newdryve waitlist demand registration.',
+      'Driving lessons in Wymondham, manual or automatic, with home pickup. See which instructors are free and request a time in the app. Free for learners.',
     h1: 'Driving lessons in Wymondham',
     kicker: 'Wymondham learner guide',
     summary:
-      'Newdryve is building its instructor network in Wymondham. This guide explains the local lesson context, Norwich test-centre choices, nearby villages, and how to register learner demand without assuming instructor coverage already exists.',
-    lastReviewed: '11 August 2026',
+      'Newdryve instructors pick up in Wymondham for manual and automatic lessons. See who is free and request a time in the app, then use this guide to plan local practice and your test.',
+    lastReviewed: '24 December 2026',
     schemaKind: 'Service',
     quickFacts: [
-      { label: 'Coverage status', value: 'No Newdryve instructor coverage is currently confirmed' },
-      { label: 'Transmission', value: 'Manual and automatic availability not yet recorded' },
+      { label: 'Coverage status', value: 'Yes: Newdryve instructors pick up in Wymondham' },
+      { label: 'Transmission', value: 'Manual and automatic' },
       { label: 'Likely test-centre area', value: 'Normally Norwich: Peachman Way for car tests' },
       {
         label: 'Nearby places',
@@ -332,25 +332,25 @@ const basePages: readonly SeoPage[] = [
         ],
       },
       {
-        heading: 'Newdryve coverage status',
+        heading: 'Booking a lesson in Wymondham',
         body: [
-          'No Newdryve instructor coverage is currently confirmed in Wymondham. Manual or automatic availability is not yet recorded, and pickup availability will need individual confirmation before lessons become available.',
-          'Newdryve is building its instructor network in Wymondham. Join the learner waitlist and tell us your postcode, availability and whether you prefer manual or automatic lessons. We will use local demand to recruit verified instructors and confirm pickup coverage before any lesson is offered.',
+          'Newdryve instructors pick up in Wymondham for manual and automatic lessons. Each instructor sets their own area, so put in your pickup address and the app shows who can reach you, their price and their free times.',
+          'In a village nearby, such as Hethersett, Spooner Row or Wicklewood? Check your own address in the app, because coverage stops at a different place for each instructor.',
         ],
       },
     ],
     faqs: [
       {
-        q: 'Are Newdryve instructors already available in Wymondham?',
-        a: 'Not confirmed yet. This page is a local learner guide and waitlist page, not a claim that instructors already cover Wymondham.',
+        q: 'Are Newdryve instructors available in Wymondham?',
+        a: 'Yes. Instructors on Newdryve pick up in Wymondham in manual and automatic cars. Free times change daily, and the app shows the latest.',
       },
       {
         q: 'Which test centre should Wymondham learners use?',
         a: 'Norwich is normally the nearest practical-test area, and Norwich car tests are taken at Peachman Way. Confirm the plan with your instructor.',
       },
       {
-        q: 'Can nearby villages join the Wymondham waitlist?',
-        a: 'Yes. Learners around Hethersett, Spooner Row, Wicklewood, Hethel, Ashwellthorpe, Bunwell and nearby villages can register demand with their postcode.',
+        q: 'Do instructors pick up from villages near Wymondham?',
+        a: 'It depends on the instructor. Put your address into the app and it shows who can reach you.',
       },
     ],
     related: [
@@ -364,18 +364,18 @@ const basePages: readonly SeoPage[] = [
   },
   {
     slug: 'driving-lessons/dereham',
-    title: 'Driving Lessons in Dereham | Local Learner Guide | Newdryve',
+    title: 'Driving Lessons in Dereham: Book in the Newdryve App',
     description:
-      'Dereham learner guide for driving lessons, Norwich and west Norfolk test-centre choices, A47 practice, nearby villages, and Newdryve waitlist demand.',
+      'Automatic driving lessons in Dereham with home pickup. See which instructors are free, request a time in the app, and plan for the Norwich test centre.',
     h1: 'Driving lessons in Dereham',
     kicker: 'Dereham learner guide',
     summary:
-      'Newdryve is measuring demand for driving lessons in Dereham, Toftwood and nearby villages. Use this guide to understand local practice, test-centre choices and honest current coverage status.',
-    lastReviewed: '11 August 2026',
+      'Newdryve instructors pick up in Dereham for automatic lessons. See who is free and request a time in the app, then use this guide to plan local practice and your test.',
+    lastReviewed: '24 December 2026',
     schemaKind: 'Service',
     quickFacts: [
-      { label: 'Coverage status', value: 'No Newdryve instructor coverage is currently confirmed' },
-      { label: 'Transmission', value: 'Manual and automatic availability not yet recorded' },
+      { label: 'Coverage status', value: 'Yes: Newdryve instructors pick up in Dereham' },
+      { label: 'Transmission', value: 'Automatic. No manual instructor covers Dereham yet' },
       { label: 'Likely test-centre area', value: 'Normally Norwich, with a western King\'s Lynn boundary' },
       {
         label: 'Nearby places',
@@ -430,25 +430,25 @@ const basePages: readonly SeoPage[] = [
         ],
       },
       {
-        heading: 'Newdryve coverage status',
+        heading: 'Booking a lesson in Dereham',
         body: [
-          'No Newdryve instructor coverage is currently confirmed in Dereham. Manual and automatic availability are unknown, and exact pickup coverage is not established.',
-          'Newdryve is currently measuring demand for manual and automatic driving lessons in Dereham, Toftwood and nearby villages. Join the waitlist so we can prioritise instructors whose pickup area matches your postcode.',
+          'Newdryve instructors pick up in Dereham for automatic lessons. Each instructor sets their own area, so put in your pickup address and the app shows who can reach you, their price and their free times.',
+          'No manual instructor on Newdryve covers Dereham yet. If you want manual lessons, check the app from time to time, because it shows new instructors as they join.',
         ],
       },
     ],
     faqs: [
       {
-        q: 'Are Newdryve instructors available in Dereham now?',
-        a: 'No confirmed coverage is recorded yet. Registering demand helps Newdryve decide where to recruit verified instructors.',
+        q: 'Are Newdryve instructors available in Dereham?',
+        a: 'Yes, for automatic lessons. No manual instructor covers Dereham yet. Free times change daily, and the app shows the latest.',
       },
       {
         q: 'Should Dereham learners choose Norwich or King\'s Lynn?',
         a: 'Dereham itself normally points toward Norwich, and Peachman Way is the usual car-test centre. West-of-town learners should still compare King\'s Lynn as well.',
       },
       {
-        q: 'What should the waitlist ask for?',
-        a: 'Postcode, manual or automatic preference, weekday/evening/weekend availability, and whether you can meet in Dereham if home pickup is unavailable.',
+        q: 'Can I take manual lessons in Dereham?',
+        a: 'Not through Newdryve yet. The instructors who cover Dereham teach in automatic cars, and passing in an automatic normally means you can only drive automatics.',
       },
     ],
     related: [
@@ -462,18 +462,18 @@ const basePages: readonly SeoPage[] = [
   },
   {
     slug: 'driving-lessons/attleborough',
-    title: 'Driving Lessons in Attleborough | Learner Guide | Newdryve',
+    title: 'Driving Lessons in Attleborough: Book in the Newdryve App',
     description:
-      'Attleborough learner guide for driving lessons, Norwich test-centre choices, A11 and B1077 practice, nearby villages, and Newdryve waitlist demand.',
+      'Automatic driving lessons in Attleborough with home pickup. See which instructors are free, request a time in the app, and plan your Norwich driving test.',
     h1: 'Driving lessons in Attleborough',
     kicker: 'Attleborough learner guide',
     summary:
-      'Newdryve is building demand for driving lessons in Attleborough and surrounding villages. This page explains Norwich test-centre logic, local road practice, and the honest current coverage position.',
-    lastReviewed: '11 August 2026',
+      'Newdryve instructors pick up in Attleborough for automatic lessons. See who is free and request a time in the app, then use this guide to plan local practice and your test.',
+    lastReviewed: '24 December 2026',
     schemaKind: 'Service',
     quickFacts: [
-      { label: 'Coverage status', value: 'No Newdryve instructor coverage is currently confirmed' },
-      { label: 'Transmission', value: 'Manual and automatic availability not yet recorded' },
+      { label: 'Coverage status', value: 'Yes: Newdryve instructors pick up in Attleborough' },
+      { label: 'Transmission', value: 'Automatic. No manual instructor covers Attleborough yet' },
       { label: 'Likely test-centre area', value: 'Normally Norwich, with Bury St Edmunds more relevant farther south-west' },
       {
         label: 'Nearby places',
@@ -528,25 +528,25 @@ const basePages: readonly SeoPage[] = [
         ],
       },
       {
-        heading: 'Newdryve coverage status',
+        heading: 'Booking a lesson in Attleborough',
         body: [
-          'No Newdryve instructor coverage is currently confirmed in Attleborough. Manual and automatic status is unknown, and pickup requires confirmation before lessons can be offered.',
-          'We are building the Newdryve learner waitlist in Attleborough and surrounding villages. Register your postcode and transmission preference to help us recruit verified local instructors where demand is strongest.',
+          'Newdryve instructors pick up in Attleborough for automatic lessons. Each instructor sets their own area, so put in your pickup address and the app shows who can reach you, their price and their free times.',
+          'No manual instructor on Newdryve covers Attleborough yet. If you want manual lessons, check the app from time to time, because it shows new instructors as they join.',
         ],
       },
     ],
     faqs: [
       {
         q: 'Are Newdryve instructors available in Attleborough?',
-        a: 'No confirmed instructor coverage is recorded yet. This page is a local guide and waitlist page.',
+        a: 'Yes, for automatic lessons. No manual instructor covers Attleborough yet. Free times change daily, and the app shows the latest.',
       },
       {
         q: 'Is Attleborough a Norwich test-centre town?',
         a: 'Normally yes for Attleborough itself, but Bury St Edmunds becomes more relevant farther south-west toward Thetford.',
       },
       {
-        q: 'Can nearby villages register?',
-        a: 'Yes. Learners around Old Buckenham, New Buckenham, Great Ellingham, Little Ellingham, Banham and Shropham can register demand with their postcode.',
+        q: 'Do instructors pick up from villages near Attleborough?',
+        a: 'It depends on the instructor. Put your address into the app and it shows who can reach you.',
       },
     ],
     related: [
@@ -731,9 +731,9 @@ const basePages: readonly SeoPage[] = [
   },
   {
     slug: 'guides/driving-lesson-cost',
-    title: 'Driving Lesson Costs UK and Norwich | Newdryve',
+    title: 'Driving Lesson Prices 2026: UK and Norwich Costs',
     description:
-      'A practical guide to UK driving lesson costs, Norwich context, manual vs automatic pricing, test fees, and how Newdryve stays free for learners.',
+      'Driving lessons cost roughly £35 to £50 an hour in the UK. See what Norwich instructors charge, the test and licence fees on top, and work out your own bill.',
     h1: 'How much do driving lessons cost?',
     kicker: 'Learner cost guide',
     summary:
@@ -752,6 +752,11 @@ const basePages: readonly SeoPage[] = [
     // sections. lib/cost-figures.ts reads the prices out of the quick facts above.
     sections: [],
     faqs: [
+      {
+        // Read from the live app on the date in the answer; re-check it when the page is next reviewed.
+        q: 'How much are driving lessons in Norwich?',
+        a: 'On 24 December 2026, Norwich instructors on Newdryve charged between £39 and £54 an hour. The price depends on the instructor, the car and the lesson length. Our live list of who is free in Norwich shows each instructor\'s current price.',
+      },
       {
         q: 'Is the cheapest driving instructor always best?',
         a: 'No. A lower hourly rate can cost more overall if lessons are poorly structured. Compare rate, reliability, teaching style, and progress tracking.',
