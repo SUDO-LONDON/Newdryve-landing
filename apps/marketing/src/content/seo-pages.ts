@@ -182,6 +182,26 @@ const basePages: readonly SeoPage[] = [
             body: 'Costessey, Bowthorpe, Eaton, Cringleford, Wymondham, Long Stratton and nearby villages should choose by instructor pickup and realistic test-centre preparation.',
             href: '/test-centres',
           },
+          {
+            title: 'Thorpe St Andrew',
+            body: 'Home of the Peachman Way test centre, with the A47 and the Broadland Northway close by.',
+            href: '/driving-lessons/thorpe-st-andrew',
+          },
+          {
+            title: 'Sprowston',
+            body: 'North-east Norwich, next to Thorpe St Andrew and a short drive from the test centre.',
+            href: '/driving-lessons/sprowston',
+          },
+          {
+            title: 'Hellesdon',
+            body: 'North-west Norwich, where learners now plan for a test across the city.',
+            href: '/driving-lessons/hellesdon',
+          },
+          {
+            title: 'Costessey',
+            body: 'West Norwich, including Queen’s Hills and New Costessey, beside the A47.',
+            href: '/driving-lessons/costessey',
+          },
         ],
       },
       {
@@ -252,6 +272,7 @@ const basePages: readonly SeoPage[] = [
       },
     ],
     related: [
+      'driving-lessons/norwich/automatic',
       'driving-lessons/wymondham',
       'driving-lessons/dereham',
       'driving-lessons/attleborough',
@@ -660,6 +681,478 @@ const basePages: readonly SeoPage[] = [
       sources.govBookTest,
       sources.govTestCentres,
     ],
+  },
+  {
+    slug: 'driving-lessons/norwich/automatic',
+    title: 'Automatic Driving Lessons in Norwich | Newdryve',
+    description:
+      'Automatic driving lessons in Norwich. See which automatic instructors are free this week and what they charge, then request a lesson in the app. No booking fee.',
+    h1: 'Automatic driving lessons in Norwich',
+    kicker: 'Norwich automatic lessons',
+    summary:
+      'Automatic instructors in Norwich take bookings on Newdryve. See who is free and what they charge, request a time in the app, and check what an automatic licence lets you drive.',
+    lastReviewed: '24 December 2026',
+    schemaKind: 'Service',
+    quickFacts: [
+      { label: 'Coverage status', value: 'Yes: automatic instructors in Norwich take bookings on Newdryve' },
+      {
+        label: 'Price when last reviewed',
+        value: 'From £40 an hour in a 10-hour block, or £45 to £50 an hour for single lessons',
+        source: { label: 'Newdryve: Norwich instructors free this week', href: '/driving-lessons/norwich/availability' },
+      },
+      { label: 'Licence you get', value: 'Automatic only (code 78). You cannot drive a manual car on it' },
+      { label: 'Test centre', value: 'Peachman Way, the same centre as manual tests' },
+    ],
+    sections: [
+      {
+        heading: 'Who teaches automatic in Norwich on Newdryve',
+        body: [
+          'Chilled Driving, a Norwich driving school, takes automatic bookings on Newdryve. When this page was last reviewed, two of its instructors taught in automatic cars and both had free lessons within the next fortnight.',
+          'Free times and prices change every day, so this page does not list them. The live list shows each instructor, their gearbox, their price and their next free lessons.',
+        ],
+        items: [
+          {
+            title: 'See who is free this week',
+            body: 'The live Norwich list marks every instructor as manual or automatic, with their price and next free start times.',
+            href: '/driving-lessons/norwich/availability',
+          },
+          {
+            title: 'Request a lesson in the app',
+            body: 'Pick a time from the instructor’s real diary and set your pickup point. Learners pay no booking fee, and you are not charged when you send a request.',
+          },
+        ],
+      },
+      {
+        heading: 'What automatic lessons cost in Norwich',
+        body: [
+          'On Newdryve, automatic lessons in Norwich were £45 to £50 an hour for single lessons when this page was last reviewed, and from £40 an hour when booked as a 10-hour block. Automatic lessons often cost a little more than manual ones because automatic cars cost more to buy and run.',
+          'Many learners need fewer hours in an automatic, because there is no clutch control or gear changing to learn. That can cancel out the higher hourly price. Your instructor can tell you after a first lesson how many hours you are likely to need.',
+        ],
+        items: [
+          {
+            title: 'Work out your own total',
+            body: 'The lesson cost guide adds up lessons, the licence and both tests, and lets you set the hours and the hourly price.',
+            href: '/guides/driving-lesson-cost',
+          },
+        ],
+      },
+      {
+        heading: 'What an automatic licence lets you drive',
+        body: [
+          'If you pass your test in an automatic car, your licence only covers automatic cars. It carries code 78, and you would need to pass another practical test in a manual car to drive one.',
+          'Electric cars have no clutch or gears, so an automatic licence covers them. If you expect to drive only automatics or electric cars, an automatic licence is enough. If you may need to drive a manual van for work or share a manual family car, learn in a manual.',
+        ],
+        items: [
+          {
+            title: 'Manual or automatic?',
+            body: 'A plain comparison of the two, including cost, how long each takes and what each licence allows.',
+            href: '/guides/manual-vs-automatic',
+          },
+        ],
+      },
+      {
+        heading: 'Taking the test in an automatic',
+        body: [
+          'The practical test is the same length and follows the same routes in an automatic. Norwich car tests are taken at Peachman Way. You take the test in the car you learned in, so book it with your instructor to make sure the car is free on the day.',
+        ],
+        items: [
+          {
+            title: 'Peachman Way test centre',
+            body: 'Where it is, what the roads around it are like, and how learners get on there.',
+            href: '/test-centres/norwich-peachman-way',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I book automatic driving lessons in Norwich on Newdryve?',
+        a: 'Yes. Chilled Driving takes automatic bookings in Norwich on Newdryve. The app and the live Norwich list show which automatic instructors have free lessons.',
+      },
+      {
+        q: 'How much are automatic driving lessons in Norwich?',
+        a: 'On Newdryve they were £45 to £50 an hour for single lessons when this page was last reviewed, and from £40 an hour in a 10-hour block. The live list has today’s prices.',
+      },
+      {
+        q: 'Can I drive a manual car if I pass in an automatic?',
+        a: 'No. An automatic pass gives you a licence with code 78, which covers automatic cars only. You would need to pass another test in a manual car.',
+      },
+      {
+        q: 'Is the driving test easier in an automatic?',
+        a: 'The test is marked the same way. Many learners find the car simpler to control because there is no clutch or gear lever, which leaves more attention for the road.',
+      },
+    ],
+    related: [
+      'driving-lessons/norwich',
+      'guides/manual-vs-automatic',
+      'guides/driving-lesson-cost',
+      'test-centres/norwich-peachman-way',
+      'guides/how-many-lessons-to-pass',
+    ],
+    sources: [sources.govLicenceCodes, sources.govBookTest, sources.govTestCentres],
+  },
+  {
+    slug: 'driving-lessons/thorpe-st-andrew',
+    title: 'Driving Lessons in Thorpe St Andrew | Newdryve',
+    description:
+      'Driving lessons in Thorpe St Andrew, a few minutes from the Peachman Way test centre. See which Norwich instructors are free and request a time in the app.',
+    h1: 'Driving lessons in Thorpe St Andrew',
+    kicker: 'Thorpe St Andrew learner guide',
+    summary:
+      'Thorpe St Andrew is on the east side of Norwich, where the city’s test centre is. See which Norwich instructors on Newdryve are free, and use this guide to plan local practice.',
+    lastReviewed: '24 December 2026',
+    schemaKind: 'Service',
+    quickFacts: [
+      { label: 'Coverage status', value: 'Yes: Thorpe St Andrew is inside the Norwich area instructors on Newdryve cover' },
+      { label: 'Transmission', value: 'Manual and automatic' },
+      { label: 'Test centre', value: 'Peachman Way, on Broadland Business Park in Thorpe St Andrew' },
+      { label: 'Nearby places', value: 'Dussindale, Heartsease, Thorpe End, Postwick, Sprowston and Brundall' },
+    ],
+    sections: [
+      {
+        heading: 'Learning on the same roads as the test',
+        body: [
+          'Norwich car tests are taken at Peachman Way, on Broadland Business Park, which is in Thorpe St Andrew. Learners who live here practise on the roads around the test centre from their first lessons, without a drive across the city to reach them.',
+          'That is a real advantage, but it is not a shortcut. Examiners use a range of routes, so lessons still need to reach the ring road, faster roads and parts of the city you know less well.',
+        ],
+        items: [
+          {
+            title: 'Peachman Way test centre',
+            body: 'Where the centre is, what the roads around it are like, and how learners get on there.',
+            href: '/test-centres/norwich-peachman-way',
+          },
+          {
+            title: 'Peachman Way test routes',
+            body: 'The kinds of road and junction that tests from Peachman Way tend to include.',
+            href: '/guides/peachman-way-test-routes',
+          },
+        ],
+      },
+      {
+        heading: 'Local Thorpe St Andrew driving practice',
+        body: [
+          'Yarmouth Road runs through the middle of Thorpe St Andrew beside the river, with parked cars, bus stops, crossings and side roads that test observation at low speed. The residential streets off Thunder Lane and Pound Lane, and the Dussindale estate, are useful for early lessons and for manoeuvres.',
+          'Broadland Business Park and the Postwick junction add larger roundabouts and lane choices, and the A47 and the Broadland Northway are close by for dual carriageway practice once you are ready.',
+        ],
+        items: [
+          {
+            title: 'Roundabouts at every size',
+            body: 'From mini roundabouts on residential roads to the multi-lane junctions around the business park and Postwick.',
+          },
+          {
+            title: 'Faster roads nearby',
+            body: 'The A47 and the Broadland Northway give practice at joining, leaving and keeping pace on dual carriageways.',
+          },
+        ],
+      },
+      {
+        heading: 'Booking a lesson in Thorpe St Andrew',
+        body: [
+          'Instructors on Newdryve list Norwich as their area, and Thorpe St Andrew is part of it. Each instructor sets how far they travel, so put your pickup address into the app and it shows who can reach you, their price and their free times.',
+        ],
+        items: [
+          {
+            title: 'See who is free this week',
+            body: 'The live Norwich list shows each instructor, their gearbox, their price and their next free lessons.',
+            href: '/driving-lessons/norwich/availability',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I book driving lessons in Thorpe St Andrew on Newdryve?',
+        a: 'Yes. Thorpe St Andrew is inside the Norwich area instructors on Newdryve cover. Put your address into the app to see who can pick you up and when they are free.',
+      },
+      {
+        q: 'Which test centre do Thorpe St Andrew learners use?',
+        a: 'Peachman Way. It is on Broadland Business Park in Thorpe St Andrew, and it is where every Norwich car test is taken.',
+      },
+      {
+        q: 'Does living near the test centre make the test easier?',
+        a: 'It helps you get used to the nearby roads, but test routes vary and cover more of the city. You still need lessons on the ring road and on faster roads.',
+      },
+    ],
+    related: [
+      'driving-lessons/norwich',
+      'driving-lessons/sprowston',
+      'test-centres/norwich-peachman-way',
+      'guides/peachman-way-test-routes',
+      'driving-lessons/norwich/automatic',
+    ],
+    sources: [sources.govTestCentres, sources.govBookTest, sources.govAdi],
+  },
+  {
+    slug: 'driving-lessons/sprowston',
+    title: 'Driving Lessons in Sprowston, Norwich | Newdryve',
+    description:
+      'Driving lessons in Sprowston, north-east Norwich. See which instructors are free this week and what they charge, then request a time in the Newdryve app.',
+    h1: 'Driving lessons in Sprowston',
+    kicker: 'Sprowston learner guide',
+    summary:
+      'Sprowston is on the north-east side of Norwich, a short drive from the Peachman Way test centre. See which Norwich instructors on Newdryve are free, and use this guide to plan local practice.',
+    lastReviewed: '24 December 2026',
+    schemaKind: 'Service',
+    quickFacts: [
+      { label: 'Coverage status', value: 'Yes: Sprowston is inside the Norwich area instructors on Newdryve cover' },
+      { label: 'Transmission', value: 'Manual and automatic' },
+      { label: 'Test centre', value: 'Peachman Way, in neighbouring Thorpe St Andrew' },
+      { label: 'Nearby places', value: 'Old Catton, Rackheath, Thorpe St Andrew, Heartsease, Spixworth and Catton Grove' },
+    ],
+    sections: [
+      {
+        heading: 'Sprowston and the Norwich test centre',
+        body: [
+          'Norwich car tests are taken at Peachman Way in Thorpe St Andrew, which borders Sprowston. Lessons that start in Sprowston can reach the roads around the test centre quickly, so you can practise there often without losing lesson time to travel.',
+        ],
+        items: [
+          {
+            title: 'Peachman Way test centre',
+            body: 'Where the centre is, what the roads around it are like, and how learners get on there.',
+            href: '/test-centres/norwich-peachman-way',
+          },
+          {
+            title: 'Norwich pass rate',
+            body: 'How learners do at the Norwich centre, with the official figures.',
+            href: '/guides/norwich-driving-test-pass-rate',
+          },
+        ],
+      },
+      {
+        heading: 'Local Sprowston driving practice',
+        body: [
+          'Wroxham Road and North Walsham Road are the main routes through Sprowston, with steady traffic, bus stops and frequent side roads. The newer estates off Blue Boar Lane and Salhouse Road are quieter and suit early lessons, junction work and manoeuvres.',
+          'The outer ring road at Mousehold Lane gives practice at busy roundabouts and lane discipline, and the Broadland Northway is close for dual carriageway driving once you are ready for higher speeds.',
+        ],
+        items: [
+          {
+            title: 'Quiet estates first',
+            body: 'Residential roads with little traffic are where most learners get comfortable with moving off, stopping and turning.',
+          },
+          {
+            title: 'Ring road next',
+            body: 'Mousehold Lane and the ring road roundabouts build the lane choice and timing that test routes ask for.',
+          },
+        ],
+      },
+      {
+        heading: 'Booking a lesson in Sprowston',
+        body: [
+          'Instructors on Newdryve list Norwich as their area, and Sprowston is part of it. Each instructor sets how far they travel, so put your pickup address into the app and it shows who can reach you, their price and their free times.',
+        ],
+        items: [
+          {
+            title: 'See who is free this week',
+            body: 'The live Norwich list shows each instructor, their gearbox, their price and their next free lessons.',
+            href: '/driving-lessons/norwich/availability',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I book driving lessons in Sprowston on Newdryve?',
+        a: 'Yes. Sprowston is inside the Norwich area instructors on Newdryve cover. Put your address into the app to see who can pick you up and when they are free.',
+      },
+      {
+        q: 'Which test centre do Sprowston learners use?',
+        a: 'Peachman Way in Thorpe St Andrew, which is next to Sprowston. Every Norwich car test is taken there.',
+      },
+      {
+        q: 'Can I get automatic lessons in Sprowston?',
+        a: 'Automatic instructors in Norwich take bookings on Newdryve. The app shows which of them can pick up from your address.',
+      },
+    ],
+    related: [
+      'driving-lessons/norwich',
+      'driving-lessons/thorpe-st-andrew',
+      'test-centres/norwich-peachman-way',
+      'guides/norwich-driving-test-pass-rate',
+      'driving-lessons/norwich/automatic',
+    ],
+    sources: [sources.govTestCentres, sources.govBookTest, sources.govAdi],
+  },
+  {
+    slug: 'driving-lessons/hellesdon',
+    title: 'Driving Lessons in Hellesdon, Norwich | Newdryve',
+    description:
+      'Driving lessons in Hellesdon, north-west Norwich. See which instructors are free and what they charge, and plan for a test at Peachman Way across the city.',
+    h1: 'Driving lessons in Hellesdon',
+    kicker: 'Hellesdon learner guide',
+    summary:
+      'Hellesdon is on the north-west side of Norwich. See which Norwich instructors on Newdryve are free, and plan for a test at Peachman Way now that the nearby Jupiter Road centre has closed.',
+    lastReviewed: '24 December 2026',
+    schemaKind: 'Service',
+    quickFacts: [
+      { label: 'Coverage status', value: 'Yes: Hellesdon is inside the Norwich area instructors on Newdryve cover' },
+      { label: 'Transmission', value: 'Manual and automatic' },
+      { label: 'Test centre', value: 'Peachman Way, on the east side of Norwich' },
+      { label: 'Nearby places', value: 'Drayton, Taverham, Mile Cross, Old Catton, Horsford and New Costessey' },
+    ],
+    sections: [
+      {
+        heading: 'Hellesdon after the Jupiter Road closure',
+        body: [
+          'Hellesdon learners used to have a test centre close by at Jupiter Road. It has closed, and every Norwich car test is now taken at Peachman Way on the east side of the city.',
+          'That changes how lessons should be planned. Local practice in Hellesdon is still the right place to start, but as the test gets closer you need longer lessons that cross the city to the roads around Peachman Way. Ask your instructor for 90-minute or 2-hour lessons at that stage, so the travel does not use up the session.',
+        ],
+        items: [
+          {
+            title: 'Peachman Way test centre',
+            body: 'Where the centre is, what the roads around it are like, and how learners get on there.',
+            href: '/test-centres/norwich-peachman-way',
+          },
+          {
+            title: 'Jupiter Road',
+            body: 'What happened to the Jupiter Road centre and what it means for learners north of the city.',
+            href: '/test-centres/norwich-jupiter-road',
+          },
+        ],
+      },
+      {
+        heading: 'Local Hellesdon driving practice',
+        body: [
+          'Reepham Road and Middletons Lane carry steady local traffic past schools and shops, which is good practice for hazards and speed changes. The residential roads between them are quiet enough for early lessons and manoeuvres.',
+          'Drayton High Road and Cromer Road are busier, faster routes into the city, and the Boundary junction on the outer ring road is one of the more demanding junctions in Norwich for lane choice. The Broadland Northway is close for dual carriageway practice.',
+        ],
+        items: [
+          {
+            title: 'Busy junctions',
+            body: 'The Boundary junction and the ring road roundabouts teach lane choice and reading signals under pressure.',
+          },
+          {
+            title: 'Across the city',
+            body: 'The ring road or the Broadland Northway both lead toward Peachman Way, and each is worth driving before test day.',
+          },
+        ],
+      },
+      {
+        heading: 'Booking a lesson in Hellesdon',
+        body: [
+          'Instructors on Newdryve list Norwich as their area, and Hellesdon is part of it. Each instructor sets how far they travel, so put your pickup address into the app and it shows who can reach you, their price and their free times.',
+        ],
+        items: [
+          {
+            title: 'See who is free this week',
+            body: 'The live Norwich list shows each instructor, their gearbox, their price and their next free lessons.',
+            href: '/driving-lessons/norwich/availability',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I book driving lessons in Hellesdon on Newdryve?',
+        a: 'Yes. Hellesdon is inside the Norwich area instructors on Newdryve cover. Put your address into the app to see who can pick you up and when they are free.',
+      },
+      {
+        q: 'Which test centre do Hellesdon learners use now?',
+        a: 'Peachman Way, on the east side of Norwich. The Jupiter Road centre near Hellesdon has closed.',
+      },
+      {
+        q: 'How should I prepare for a test across the city?',
+        a: 'Book some longer lessons before the test, so you have time to drive to Peachman Way, practise on the roads around it and get back.',
+      },
+    ],
+    related: [
+      'driving-lessons/norwich',
+      'driving-lessons/costessey',
+      'test-centres/norwich-peachman-way',
+      'test-centres/norwich-jupiter-road',
+      'driving-lessons/norwich/automatic',
+    ],
+    sources: [sources.govTestCentres, sources.govBookTest, sources.govAdi],
+  },
+  {
+    slug: 'driving-lessons/costessey',
+    title: 'Driving Lessons in Costessey, Norwich | Newdryve',
+    description:
+      'Driving lessons in Costessey, Queen’s Hills and New Costessey. See which Norwich instructors are free and what they charge, then request a time in the app.',
+    h1: 'Driving lessons in Costessey',
+    kicker: 'Costessey learner guide',
+    summary:
+      'Costessey is on the west side of Norwich, next to the A47. See which Norwich instructors on Newdryve are free, and use this guide to plan local practice and the trip to the test centre.',
+    lastReviewed: '24 December 2026',
+    schemaKind: 'Service',
+    quickFacts: [
+      { label: 'Coverage status', value: 'Yes: Costessey is inside the Norwich area instructors on Newdryve cover' },
+      { label: 'Transmission', value: 'Manual and automatic' },
+      { label: 'Test centre', value: 'Peachman Way, on the east side of Norwich' },
+      { label: 'Nearby places', value: 'Queen’s Hills, New Costessey, Bowthorpe, Easton, Taverham and Drayton' },
+    ],
+    sections: [
+      {
+        heading: 'Costessey and the Norwich test centre',
+        body: [
+          'Norwich car tests are taken at Peachman Way, on the opposite side of the city from Costessey. The A47 southern bypass links the two, so the drive is straightforward, but it takes a good part of an hour-long lesson there and back.',
+          'Start with local practice, then ask your instructor for 90-minute or 2-hour lessons as the test gets closer, so you have time to practise on the roads around the centre.',
+        ],
+        items: [
+          {
+            title: 'Peachman Way test centre',
+            body: 'Where the centre is, what the roads around it are like, and how learners get on there.',
+            href: '/test-centres/norwich-peachman-way',
+          },
+          {
+            title: 'How many lessons you need',
+            body: 'What the official figures say about hours with an instructor and private practice.',
+            href: '/guides/how-many-lessons-to-pass',
+          },
+        ],
+      },
+      {
+        heading: 'Local Costessey driving practice',
+        body: [
+          'Costessey gives learners three different kinds of road close together. Old Costessey has a narrow village street where meeting traffic and judging gaps matter. Queen’s Hills and New Costessey have quiet residential roads for early lessons and manoeuvres. Dereham Road is a busy main route into the city with bus lanes and frequent junctions.',
+          'The Longwater interchange connects to the A47, which is useful for dual carriageway practice and for the retail park roundabouts, where lane choice and other drivers’ signals take attention.',
+        ],
+        items: [
+          {
+            title: 'Narrow roads',
+            body: 'The old village street teaches positioning, patience and when to give way to oncoming traffic.',
+          },
+          {
+            title: 'The A47',
+            body: 'Joining and leaving at Longwater builds the dual carriageway skills that the drive to the test centre also needs.',
+          },
+        ],
+      },
+      {
+        heading: 'Booking a lesson in Costessey',
+        body: [
+          'Instructors on Newdryve list Norwich as their area, and Costessey is part of it. Each instructor sets how far they travel, so put your pickup address into the app and it shows who can reach you, their price and their free times.',
+        ],
+        items: [
+          {
+            title: 'See who is free this week',
+            body: 'The live Norwich list shows each instructor, their gearbox, their price and their next free lessons.',
+            href: '/driving-lessons/norwich/availability',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I book driving lessons in Costessey on Newdryve?',
+        a: 'Yes. Costessey is inside the Norwich area instructors on Newdryve cover. Put your address into the app to see who can pick you up and when they are free.',
+      },
+      {
+        q: 'Do instructors pick up from Queen’s Hills?',
+        a: 'It depends on the instructor, because each one sets how far they travel. Put your address into the app and it shows who can reach you.',
+      },
+      {
+        q: 'Which test centre do Costessey learners use?',
+        a: 'Peachman Way, on the east side of Norwich. It is where every Norwich car test is taken.',
+      },
+    ],
+    related: [
+      'driving-lessons/norwich',
+      'driving-lessons/hellesdon',
+      'test-centres/norwich-peachman-way',
+      'guides/how-many-lessons-to-pass',
+      'driving-lessons/norwich/automatic',
+    ],
+    sources: [sources.govTestCentres, sources.govBookTest, sources.govAdi],
   },
   {
     slug: 'test-centres',
