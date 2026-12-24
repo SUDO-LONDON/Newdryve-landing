@@ -1,15 +1,25 @@
 ---
 /**
- * Learner home, second pass (November 2026): the steps are a road from the
- * green provisional licence to the pink full one, with the car driving it as
- * the page scrolls; £0 gets its own forest band; cancelling and paying moved
- * into the FAQ.
+ * Learner home, third pass (December 2026): the same colours, type and
+ * characters as before, with far less on each screen. Sinan asked for the
+ * page to stop feeling crowded and allowed a redesign within the brand.
  *
- * Tidy (December 2026), back to the order in docs/redesign/
- * learner-home.reference.html: hero, a slim strip of who is behind newdryve,
- * the road, the app screens, £0, "starting small", four questions, get the
- * app. Each section says one thing; anything longer lives on /faq. Keep it
- * that way: add to an existing section or to /faq before adding a section.
+ * Seven bands, one idea each:
+ *   hero            what it is, and the postcode check
+ *   from green      four short steps along one straight road; the car drives
+ *   to pink         it as the page scrolls and takes the colour you pick
+ *   inside the app  three real screens, one word each
+ *   £0              the price of booking
+ *   starting small  who is behind newdryve, as two quiet rows
+ *   questions       four, all closed; the rest are on /faq
+ *   get the app
+ *
+ * What went: the winding road with a mock-up card at every bend (the cards
+ * repeated the three app screens), the strip of names under the hero, the
+ * ticks under the postcode field and three of the four hand-written asides.
+ *
+ * Before adding anything here, ask whether it belongs on /faq or a guide.
+ * A new block should replace one, not join them.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CoverageCheck from '../components/CoverageCheck.astro';
@@ -36,10 +46,63 @@ const jsonLd = [
   breadcrumbSchema([{ name: 'Home', path: '/' }]),
 ];
 
-const TRUST_POINTS = ['DVSA registration checked', 'Real availability', 'No booking fee'];
+/* The four stops on the road. The first marker is mint and the last pink:
+   the provisional licence and the full one. */
+const STEPS = [
+  {
+    title: 'Find an instructor we’ve checked',
+    body: 'Every instructor’s DVSA registration is checked before their profile goes live.',
+    marker: '',
+  },
+  {
+    title: 'Book a slot that’s actually free',
+    body: 'Real open slots, not a contact form.',
+    link: { href: '/driving-lessons/norwich/availability', label: 'See who’s free in Norwich this week' },
+    marker: 'bg-paper',
+  },
+  {
+    title: 'Know what to practise next',
+    body: 'Every lesson and signed-off skill in one place.',
+    marker: 'bg-paper',
+  },
+  {
+    title: 'Swap the green one for the pink one',
+    body: 'Your instructor tells you when you’re test-ready. You book the test on GOV.UK.',
+    marker: 'bg-pink',
+  },
+];
 
-const SLOTS = ['Tue 4:00pm', 'Wed 9:30am', 'Fri 1:00pm', 'Sat 10:00am'];
-const SELECTED_SLOT = 'Sat 10:00am';
+const CAR_COLOURS = [
+  { name: 'Mint', value: '#A5F0BC' },
+  { name: 'Pink', value: '#FF9CC4' },
+  { name: 'Yellow', value: '#FFD96B' },
+  { name: 'Blue', value: '#9CCBFA' },
+  { name: 'Coral', value: '#FF9B85' },
+  { name: 'Lilac', value: '#CDB9F7' },
+];
+
+const SCREENS = [
+  {
+    screen: 'learner-discover',
+    title: 'Find',
+    alt: 'The newdryve Discover screen listing a driving school and an instructor near Norwich, with ratings, prices and next free slots',
+  },
+  {
+    screen: 'learner-bookDate',
+    title: 'Book',
+    alt: 'The newdryve booking screen with a calendar for December and five open times on the chosen day',
+  },
+  {
+    screen: 'learner-progress',
+    title: 'Progress',
+    alt: 'The newdryve Progress screen showing 12 of 27 skills signed off and a summary of strengths and what to focus on next',
+  },
+];
+
+const WHO = [
+  { label: 'Backed by', names: BACKERS.backedBy },
+  { label: 'Teaching on newdryve', names: BACKERS.teachingOnNewdryve },
+];
 
 const CANCELLATION = [
   { when: 'At least 24 hours before', cost: 'Free' },
@@ -60,46 +123,8 @@ const FAQ = [
   },
 ];
 
-const check = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`;
-
-const CAR_COLOURS = [
-  { name: 'Mint', value: '#A5F0BC' },
-  { name: 'Pink', value: '#FF9CC4' },
-  { name: 'Yellow', value: '#FFD96B' },
-  { name: 'Blue', value: '#9CCBFA' },
-  { name: 'Coral', value: '#FF9B85' },
-  { name: 'Lilac', value: '#CDB9F7' },
-];
-
-const SCREENS = [
-  {
-    screen: 'learner-discover',
-    title: 'Find',
-    body: 'Instructors and schools near you, with their next free slot.',
-    alt: 'The newdryve Discover screen listing a driving school and an instructor near Norwich, with ratings, prices and next free slots',
-  },
-  {
-    screen: 'learner-bookDate',
-    title: 'Book',
-    body: 'Pick a day, then a time that is open.',
-    alt: 'The newdryve booking screen with a calendar for December and five open times on the chosen day',
-  },
-  {
-    screen: 'learner-progress',
-    title: 'Progress',
-    body: 'See what is signed off and what comes next.',
-    alt: 'The newdryve Progress screen showing 12 of 27 skills signed off and a summary of strengths and what to focus on next',
-  },
-];
-
-/* The wide road. A 1136 x 1120 serpentine: five runs 280px apart joined by
-   140px-radius U-turns. ROAD_LENGTH and the run boundaries are used by the
-   script that drives the car along it. */
-const ROAD_PATH =
-  'M120 0H996A140 140 0 0 1 996 280H140A140 140 0 0 0 140 560H996A140 140 0 0 1 996 840H140A140 140 0 0 0 140 1120H1016';
-
-const licence =
-  'flex h-20 w-[124px] flex-col justify-between rounded-xl border-2 border-forest px-3 py-2.5 shadow-[0_4px_0_var(--forest)]';
+const summaryClass = 'flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold';
+const plus = `<span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-forest transition-transform duration-200 group-open:rotate-45" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg></span>`;
 ---
 
 <BaseLayout
@@ -110,11 +135,10 @@ const licence =
   audience="learner"
   footerEdge="pink"
 >
-  <!-- HERO -->
+  <!-- HERO: a headline, one sentence, one field. -->
   <section class="bg-mint" aria-labelledby="hero-title">
-    <div class="nd-container flex flex-wrap items-end gap-x-12 gap-y-8 pt-12 md:pt-[72px]">
-      <div class="flex min-w-0 flex-[1.4_1_520px] flex-col items-start pb-12 md:pb-[88px]">
-        <p class="nd-hand mb-3 ml-1.5">no ringing round</p>
+    <div class="nd-container flex flex-wrap items-end gap-x-12 gap-y-10 pt-12 md:pt-20">
+      <div class="flex min-w-0 flex-[1.4_1_520px] flex-col items-start pb-4 md:pb-28">
         <h1 id="hero-title" class="nd-display">
           driving <span
             aria-hidden="true"
@@ -134,20 +158,9 @@ const licence =
         -->
         <StoreBadges class="mt-7 md:hidden" />
 
-        <div class="mt-9 w-full">
+        <div class="mt-9 w-full md:mt-10">
           <CoverageCheck />
         </div>
-
-        <ul class="mt-7 flex flex-wrap gap-x-[22px] gap-y-2.5 text-base font-semibold">
-          {
-            TRUST_POINTS.map((point) => (
-              <li class="inline-flex items-center gap-2">
-                <Fragment set:html={check} />
-                {point}
-              </li>
-            ))
-          }
-        </ul>
       </div>
 
       <div class="flex min-w-0 flex-[1_1_300px] justify-center">
@@ -156,251 +169,89 @@ const licence =
           alt="The newdryve app home screen: the next lesson with its pick-up point, skills signed off so far, and shortcuts to book a lesson or find an instructor"
           eager
           crop
-          class="h-[440px] w-full max-w-[330px] sm:h-[560px]"
+          class="h-[400px] w-full max-w-[330px] sm:h-[560px]"
         />
       </div>
     </div>
   </section>
 
-  <!-- WHO IS BEHIND IT: one slim strip of names. No heading, no paragraph. -->
-  {
-    BACKERS.show && (
-      <section aria-label="Who is behind newdryve" class="border-b-2 border-forest">
-        <div class="nd-container flex flex-wrap gap-x-[72px] gap-y-4 py-7 md:py-9">
-          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 sm:gap-x-7">
-            <p class="nd-small-label w-full sm:w-auto">Backed by</p>
-            <ul class="contents">
-              {BACKERS.backedBy.map((name) => (
-                <li class="font-heading text-[17px] font-bold tracking-[-0.02em] sm:text-[19px] md:text-[21px]">{name}</li>
-              ))}
-            </ul>
-          </div>
-          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 sm:gap-x-7">
-            <p class="nd-small-label w-full sm:w-auto">Teaching on newdryve</p>
-            <ul class="contents">
-              {BACKERS.teachingOnNewdryve.map((name) => (
-                <li class="font-heading text-[17px] font-bold tracking-[-0.02em] sm:text-[19px] md:text-[21px]">{name}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  <!-- FROM GREEN TO PINK -->
-  <section id="route" class="route pt-16 pb-20 md:pt-24 md:pb-28" aria-labelledby="route-title" data-route>
+  <!-- FROM GREEN TO PINK: four steps along one straight road. -->
+  <section id="route" class="nd-section" aria-labelledby="route-title" data-route>
     <div class="nd-container">
-      <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
-        <div>
-          <h2 id="route-title" class="nd-display leading-[1.02]">
-            from <span class="nd-mark-mint">green</span><br />to <span class="nd-mark-pink">pink</span>
-          </h2>
-          <p class="nd-lede mt-5 max-w-[24em]">
-            Your provisional licence is green. The full one is pink. Here&rsquo;s the bit in between.
-          </p>
-        </div>
+      <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5">
+        <h2 id="route-title" class="nd-display leading-[1.02]">
+          from <span class="nd-mark-mint">green</span> <br class="lg:hidden" />to <span class="nd-mark-pink">pink</span>
+        </h2>
+        <p class="nd-lede max-w-[21em] lg:pb-2">
+          Your provisional licence is green. The full one is pink. Here&rsquo;s the bit in between.
+        </p>
+      </div>
 
-        <!-- The car you are colouring sits beside the swatches at every
-             width. From 1200px a second one drives the road below. -->
-        <div class="flex flex-col items-start gap-3 min-[1200px]:items-end">
-          <Car width={150} label="The newdryve car and its driver" />
-          <p class="nd-hand text-[26px]">pick your car</p>
-          <div role="group" aria-label="Car colour" class="flex items-center gap-3 rounded-full bg-chip px-4 py-3">
-            {
-              CAR_COLOURS.map((colour, index) => (
-                <button
-                  type="button"
-                  class="size-9 rounded-full border-2 border-forest outline-offset-3 aria-pressed:outline-3 aria-pressed:outline-forest"
-                  style={`background:${colour.value}`}
-                  aria-label={`${colour.name} car`}
-                  aria-pressed={index === 0 ? 'true' : 'false'}
-                  data-car-colour={colour.value}
-                />
-              ))
-            }
-          </div>
+      <!-- The car takes the colour you pick. Below 1024px it stands here,
+           above the swatches; from 1024px it is the one on the road. -->
+      <div class="mt-10 flex flex-col items-start gap-3 lg:mt-12 lg:flex-row lg:items-center lg:gap-5">
+        <Car width={150} label="The newdryve car and its driver" class="lg:hidden" />
+        <p class="nd-hand text-[26px]">pick your car</p>
+        <div role="group" aria-label="Car colour" class="flex items-center gap-3 rounded-full bg-chip px-4 py-3">
+          {
+            CAR_COLOURS.map((colour, index) => (
+              <button
+                type="button"
+                class="size-9 rounded-full border-2 border-forest outline-offset-3 aria-pressed:outline-3 aria-pressed:outline-forest"
+                style={`background:${colour.value}`}
+                aria-label={`${colour.name} car`}
+                aria-pressed={index === 0 ? 'true' : 'false'}
+                data-car-colour={colour.value}
+              />
+            ))
+          }
         </div>
       </div>
 
       <div class="road" data-road>
-        <svg class="road-line" width="1136" height="1120" viewBox="0 0 1136 1120" aria-hidden="true">
-          <defs>
-            <linearGradient id="road-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1120">
-              <stop offset="0.27" stop-color="#A5F0BC"></stop>
-              <stop offset="0.48" stop-color="#FFC4DC"></stop>
-            </linearGradient>
-          </defs>
-          <path d={ROAD_PATH} fill="none" stroke="url(#road-fill)" stroke-width="52" stroke-linecap="round"></path>
-          <path d={ROAD_PATH} fill="none" stroke="#0A3B2C" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 16"
-          ></path>
-        </svg>
-
-        <div aria-hidden="true" class={`road-end road-start -rotate-5 bg-mint ${licence}`}>
-          <span class="text-[13px] leading-none font-semibold">provisional</span>
-          <span class="flex items-end gap-2">
-            <span class="h-7 w-6 rounded border-2 border-forest bg-paper"></span>
-            <span class="flex flex-1 flex-col gap-1.5 pb-0.5">
-              <span class="h-1 rounded bg-forest"></span>
-              <span class="h-1 w-3/5 rounded bg-forest"></span>
-            </span>
-          </span>
-        </div>
-        <div aria-hidden="true" class={`road-end road-finish rotate-5 bg-pink ${licence}`}>
-          <span class="text-[13px] leading-none font-semibold">full</span>
-          <span class="flex items-end gap-2">
-            <span class="h-7 w-6 rounded border-2 border-forest bg-paper"></span>
-            <span class="flex flex-1 flex-col gap-1.5 pb-0.5">
-              <span class="h-1 rounded bg-forest"></span>
-              <span class="h-1 w-3/5 rounded bg-forest"></span>
-            </span>
-          </span>
-        </div>
-
+        <div class="road-line nd-roadline" aria-hidden="true"></div>
         <ol class="road-steps">
-          <!-- 1 -->
-          <li>
-            <span class="nd-marker road-marker" aria-hidden="true">1</span>
-            <div class="road-text">
-              <h3 class="nd-h3">Find an instructor we&rsquo;ve checked</h3>
-              <p class="mt-2.5 text-[17px]">
-                Every instructor&rsquo;s DVSA registration is checked before their profile goes live.
-              </p>
-            </div>
-            <div class="road-card nd-card nd-shadow flex flex-col gap-3 px-5 py-4 text-left">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex min-w-0 items-center gap-3">
-                  <span aria-hidden="true" class="size-11 shrink-0 rounded-full bg-forest"></span>
-                  <div class="min-w-0">
-                    <p class="leading-tight font-semibold md:whitespace-nowrap">Sample instructor</p>
-                    <p class="text-sm md:whitespace-nowrap">Manual, £38 an hour</p>
-                  </div>
-                </div>
-                <span class="nd-chip">Example</span>
-              </div>
-              <div class="flex flex-wrap gap-2 text-[13px] font-semibold">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-forest px-2.5 py-1 whitespace-nowrap text-paper">
-                  <Fragment set:html={check.replace(/18/g, '14')} />
-                  DVSA registration checked
+          {
+            STEPS.map((step, index) => (
+              <li>
+                <span class={`nd-marker ${step.marker}`} aria-hidden="true">
+                  {index + 1}
                 </span>
-                <span class="nd-tag py-0.5 text-[13px]">NR2, NR4</span>
-              </div>
-              <p class="border-t-2 border-dashed border-forest pt-3 text-[15px]">
-                Next free: <strong>Tue 4:00pm</strong>
-              </p>
-            </div>
-          </li>
-
-          <!-- 2 -->
-          <li>
-            <span class="nd-marker road-marker" aria-hidden="true">2</span>
-            <div class="road-text">
-              <h3 class="nd-h3">Book a slot that&rsquo;s actually free</h3>
-              <p class="mt-2.5 text-[17px]">
-                Real open slots, not a contact form.
-                <a href="/driving-lessons/norwich/availability" class="font-semibold underline"
-                  >See who&rsquo;s free in Norwich this week</a
-                >.
-              </p>
-            </div>
-            <div class="road-card nd-card nd-shadow flex flex-col gap-3 px-5 py-4 text-left" data-slot-picker>
-              <div class="flex items-center justify-between gap-3">
-                <p class="font-semibold" id="slots-title">Free this week</p>
-                <span class="nd-chip">Example</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2" role="group" aria-labelledby="slots-title">
-                {
-                  SLOTS.map((slot) => (
-                    <button
-                      type="button"
-                      class="h-11 rounded-xl border-2 border-chip bg-chip text-[15px] font-semibold aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-paper"
-                      aria-pressed={slot === SELECTED_SLOT ? 'true' : 'false'}
-                      data-slot
-                    >
-                      {slot}
-                    </button>
-                  ))
-                }
-              </div>
-              <p class="sr-only" aria-live="polite">
-                Selected: <span data-slot-label>{SELECTED_SLOT}</span>
-              </p>
-            </div>
-          </li>
-
-          <!-- 3 -->
-          <li>
-            <span class="nd-marker road-marker" aria-hidden="true">3</span>
-            <div class="road-text">
-              <h3 class="nd-h3">Know what to practise next</h3>
-              <p class="mt-2.5 text-[17px]">
-                Every lesson and signed-off skill in one place.
-              </p>
-            </div>
-            <ul class="road-card flex flex-col rounded-3xl bg-forest px-5 py-2.5 text-left font-semibold text-paper">
-              <li class="flex min-h-12 items-center justify-between gap-3">
-                <span>Roundabouts</span>
-                <span class="rounded-full border-2 border-paper px-3 py-0.5 text-[13px] whitespace-nowrap">Getting there</span>
+                <div class="road-text">
+                  <h3 class="nd-h4 text-balance">{step.title}</h3>
+                  <p class="mt-2.5 text-[17px]">
+                    {step.body}
+                    {step.link && (
+                      <Fragment>
+                        {' '}
+                        <a href={step.link.href} class="font-semibold underline">{step.link.label}</a>.
+                      </Fragment>
+                    )}
+                  </p>
+                </div>
               </li>
-              <li class="flex min-h-12 items-center justify-between gap-3">
-                <span>Parallel parking</span>
-                <span class="rounded-full border-2 border-mint bg-mint px-3 py-0.5 text-[13px] whitespace-nowrap text-forest"
-                  >Practise next</span
-                >
-              </li>
-              <li class="flex min-h-12 items-center justify-between gap-3">
-                <span>Dual carriageways</span>
-                <span class="rounded-full border-2 border-dashed border-paper px-3 py-0.5 text-[13px] whitespace-nowrap"
-                  >Coming up</span
-                >
-              </li>
-            </ul>
-          </li>
-
-          <!-- 4 -->
-          <li>
-            <span class="nd-marker road-marker bg-pink" aria-hidden="true">4</span>
-            <div class="road-text">
-              <h3 class="nd-h3">Swap the green one for the pink one</h3>
-              <p class="mt-2.5 text-[17px]">
-                Your instructor tells you when you&rsquo;re test-ready. You book the test on GOV.UK.
-              </p>
-            </div>
-            <div class="road-card nd-card nd-shadow flex flex-col gap-3 p-5 text-left">
-              <div class="flex items-center justify-between gap-3">
-                <p class="font-semibold">Test readiness</p>
-                <span class="nd-chip">Example</span>
-              </div>
-              <div class="h-4 overflow-hidden rounded-full bg-chip" aria-hidden="true">
-                <div class="h-full w-[85%] rounded-full bg-hot-pink"></div>
-              </div>
-              <p class="text-[15px]"><strong>23 of 27 skills</strong> signed off by your instructor</p>
-            </div>
-          </li>
+            ))
+          }
         </ol>
-
-        <div class="road-car" aria-hidden="true" data-road-car>
-          <div class="road-car-in"><Car width={132} /></div>
-        </div>
+        <div class="road-car" aria-hidden="true" data-road-car><Car width={120} /></div>
       </div>
     </div>
   </section>
 
-  <!-- INSIDE THE APP -->
+  <!-- INSIDE THE APP: three real screens, one word each. -->
   <section id="inside" class="bg-chip" aria-labelledby="inside-title">
     <Scallop color="paper" />
-    <div class="nd-container pt-14 md:pt-20">
+    <div class="nd-container pt-14 md:pt-24">
       <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
         <h2 id="inside-title" class="nd-h2">inside the app</h2>
-        <p class="nd-hand text-[26px]">sample data, real screens</p>
+        <p class="text-[17px] text-forest-soft md:pb-2">Real screens, sample data.</p>
       </div>
-      <ul class="scrollbar-none -mx-5 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible">
+      <ul class="scrollbar-none -mx-5 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 md:mt-14 md:grid md:grid-cols-3 md:gap-10 md:overflow-visible">
         {
           SCREENS.map((item) => (
-            <li class="flex w-[78%] max-w-[330px] shrink-0 snap-center flex-col md:w-auto md:max-w-none">
-              <p class="font-heading text-2xl font-extrabold tracking-[-0.02em]">{item.title}</p>
-              <p class="mt-1 mb-5 min-h-[3em] max-w-[22em] text-[17px]">{item.body}</p>
-              <Phone screen={item.screen} alt={item.alt} crop class="mt-auto h-[380px] w-full md:mx-auto md:h-[420px] md:max-w-[320px]" />
+            <li class="flex w-[78%] max-w-[330px] shrink-0 snap-center flex-col items-center md:w-auto md:max-w-none">
+              <p class="mb-5 font-heading text-2xl font-extrabold tracking-[-0.02em]">{item.title}</p>
+              <Phone screen={item.screen} alt={item.alt} crop class="h-[380px] w-full md:h-[440px] md:max-w-[320px]" />
             </li>
           ))
         }
@@ -408,55 +259,65 @@ const licence =
     </div>
   </section>
 
-  <!-- THE MONEY BIT -->
+  <!-- THE MONEY BIT: one number, one sentence. -->
   <section id="money" class="on-forest bg-forest text-paper" aria-labelledby="money-title">
-    <div class="nd-container flex flex-wrap items-center gap-x-[72px] gap-y-8 py-16 md:py-24">
+    <div class="nd-container flex flex-wrap items-center gap-x-[72px] gap-y-8 py-20 md:py-28">
       <p class="nd-number text-[clamp(150px,24vw,300px)] text-pink" aria-hidden="true">£0</p>
       <div class="flex min-w-0 flex-[1_1_360px] flex-col items-start">
-        <p class="nd-hand text-[30px] text-mint">the money bit</p>
-        <h2 id="money-title" class="nd-h2 mt-3"><span class="sr-only">£0 </span>in booking fees</h2>
+        <h2 id="money-title" class="nd-h2"><span class="sr-only">£0 </span>in booking fees</h2>
         <p class="nd-lede mt-5 max-w-[26em]">
           Instructors set their own rate, shown before you book. You pay them for the lesson and
           nothing to us.
         </p>
-        <a href="#faq-cancel" class="mt-5 inline-flex min-h-11 items-center font-semibold text-mint underline">
-          Cancelling and paying, answered below
-        </a>
       </div>
     </div>
   </section>
 
-  <!-- WHERE WE ARE -->
-  <section id="where-we-are" class="pt-16 md:pt-24" aria-labelledby="where-title">
-    <div class="nd-container grid items-start gap-x-[72px] gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+  <!-- WHERE WE ARE, and who is behind it. -->
+  <section id="where-we-are" class="pt-[72px] md:pt-[104px]" aria-labelledby="where-title">
+    <div class="nd-container grid items-start gap-x-[72px] gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <h2 id="where-title" class="nd-h2">starting small, on purpose</h2>
-      <p class="nd-lede max-w-[30em] lg:pt-2">
-        The app is live on the App Store and Google Play, and we&rsquo;re hand-picking founding
-        instructors in Norwich one at a time. No inflated numbers, no invented reviews.
-      </p>
+      <div class="lg:pt-2">
+        <p class="nd-lede max-w-[30em]">
+          The app is live on the App Store and Google Play, and we&rsquo;re hand-picking founding
+          instructors in Norwich one at a time. No inflated numbers, no invented reviews.
+        </p>
+        {
+          BACKERS.show && (
+            <dl class="mt-9 border-t-2 border-forest">
+              {WHO.map((row) => (
+                <div class="border-b-2 border-dashed border-forest py-4 last:border-solid">
+                  <dt class="nd-small-label text-forest-soft">{row.label}</dt>
+                  <dd class="mt-1 text-lg font-semibold">
+                    {row.names.map((name, index) => (
+                      <Fragment>
+                        <span class="whitespace-nowrap">{name}{index < row.names.length - 1 ? ',' : ''}</span>{' '}
+                      </Fragment>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+      </div>
     </div>
   </section>
 
-  <!-- FAQ -->
+  <!-- QUESTIONS: four, all closed. -->
   <section id="faq" class="nd-section" aria-labelledby="faq-title">
     <div class="nd-container grid items-start gap-x-[72px] gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div class="flex flex-col items-start gap-8">
         <h2 id="faq-title" class="nd-h2">learner questions</h2>
         <a href="/faq#learners" class="nd-btn-secondary">See every learner question</a>
-        <Car width={260} color="#FF9CC4" look="long-hair" class="hidden lg:block" />
       </div>
       <div class="flex flex-col border-t-2 border-forest">
         <!-- The first two answers carry a link and a table, so they are
              written out here; the other two come from FAQ above. -->
-        <details class="group border-b-2 border-forest" open>
-          <summary class="flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold">
+        <details class="group border-b-2 border-forest">
+          <summary class={summaryClass}>
             Is Newdryve available in my area?
-            <span
-              class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-forest transition-transform duration-200 group-open:rotate-45"
-              aria-hidden="true"
-            >
-              <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>
-            </span>
+            <Fragment set:html={plus} />
           </summary>
           <p class="mb-6 max-w-[34em] text-[17px]">
             Newdryve is live in Norwich and the surrounding Norfolk area, including Thorpe St Andrew,
@@ -466,14 +327,9 @@ const licence =
           </p>
         </details>
         <details id="faq-cancel" class="group border-b-2 border-forest">
-          <summary class="flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold">
+          <summary class={summaryClass}>
             What if I need to cancel?
-            <span
-              class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-forest transition-transform duration-200 group-open:rotate-45"
-              aria-hidden="true"
-            >
-              <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>
-            </span>
+            <Fragment set:html={plus} />
           </summary>
           <div class="mb-6">
             <p class="mb-4 max-w-[34em] text-[17px]">
@@ -504,16 +360,9 @@ const licence =
         {
           FAQ.map((item) => (
             <details class="group border-b-2 border-forest">
-              <summary class="flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold">
+              <summary class={summaryClass}>
                 {item.q}
-                <span
-                  class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-forest transition-transform duration-200 group-open:rotate-45"
-                  aria-hidden="true"
-                >
-                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
-                    <path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                  </svg>
-                </span>
+                <Fragment set:html={plus} />
               </summary>
               <p class="mb-6 max-w-[34em] text-[17px]">{item.a}</p>
             </details>
@@ -527,16 +376,15 @@ const licence =
 </BaseLayout>
 
 <style>
-  /* The road. Below 1200px it is a straight strip down the left with the
-     steps stacked beside it; from 1200px it is the serpentine drawn by the
-     SVG, with the steps placed in its bends. */
+  /* The road. Below 1024px it is a strip down the left with the four steps
+     stacked beside it. From 1024px it runs across the page behind the four
+     markers, and the car drives along it. */
   .road {
     position: relative;
-    margin-top: 48px;
+    margin-top: 44px;
   }
 
   .road-line,
-  .road-end,
   .road-car {
     display: none;
   }
@@ -545,7 +393,8 @@ const licence =
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 48px;
+    gap: 36px;
+    max-width: 34em;
   }
 
   .road-steps::before {
@@ -556,7 +405,7 @@ const licence =
     left: 14px;
     width: 28px;
     border-radius: 999px;
-    background: linear-gradient(180deg, var(--mint) 25%, var(--pink) 60%);
+    background: linear-gradient(180deg, var(--mint) 42%, var(--pink) 58%);
   }
 
   .road-steps::after {
@@ -573,78 +422,37 @@ const licence =
     z-index: 1;
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
-    column-gap: 16px;
-    row-gap: 16px;
+    column-gap: 18px;
     align-items: start;
   }
 
-  .road-marker {
-    grid-row: 1 / span 2;
-    background: var(--paper);
-  }
-
   .road-text {
-    padding-top: 10px;
+    padding-top: 12px;
   }
 
-  .road-text,
-  .road-card {
-    grid-column: 2;
-    max-width: 420px;
-  }
-
-  @media (min-width: 768px) {
-    .road-steps > li {
-      grid-template-columns: 56px minmax(0, 1fr) minmax(0, 340px);
-      column-gap: 28px;
-      align-items: center;
-    }
-
-    .road-marker {
-      grid-row: 1;
-    }
-
-    .road-text {
-      padding-top: 0;
-    }
-
-    .road-card {
-      grid-column: 3;
-    }
-  }
-
-  @media (min-width: 1200px) {
+  @media (min-width: 1024px) {
+    /* Room above the road for the car, which stands 67px taller than it. */
     .road {
-      width: 1136px;
-      height: 1120px;
-      margin-top: 136px;
+      margin-top: 104px;
     }
 
+    /* Mint up to the middle and pink after it, with a short blend between:
+       a long one turns grey. */
     .road-line {
       display: block;
       position: absolute;
-      inset: 0;
-      overflow: visible;
-    }
-
-    .road-end {
-      display: flex;
-      position: absolute;
-    }
-
-    .road-start {
       left: 0;
-      top: -40px;
-    }
-
-    .road-finish {
       right: 0;
-      top: 1080px;
+      top: 14px;
+      height: 28px;
+      background: linear-gradient(90deg, var(--mint) 44%, var(--pink) 56%);
     }
 
     .road-steps {
-      position: static;
-      display: block;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 40px;
+      max-width: none;
     }
 
     .road-steps::before,
@@ -653,99 +461,31 @@ const licence =
     }
 
     .road-steps > li {
-      position: absolute;
-      display: flex;
-      align-items: center;
-      gap: 36px;
-      width: 692px;
-      height: 192px;
+      display: block;
     }
-
-    .road-steps > li:nth-child(odd) {
-      left: 258px;
-      text-align: right;
-    }
-
-    .road-steps > li:nth-child(even) {
-      left: 186px;
-      flex-direction: row-reverse;
-    }
-
-    .road-steps > li:nth-child(1) { top: 44px; }
-    .road-steps > li:nth-child(2) { top: 324px; }
-    .road-steps > li:nth-child(3) { top: 604px; }
-    .road-steps > li:nth-child(4) { top: 884px; }
 
     .road-text {
-      flex: 1 1 0;
-      max-width: none;
+      padding-top: 0;
+      margin-top: 24px;
     }
 
-    .road-card {
-      flex: 0 0 352px;
-      max-width: none;
-    }
-
-    /* Markers sit on the apex of each U-turn. */
-    .road-marker {
-      position: absolute;
-      top: 64px;
-      width: 64px;
-      height: 64px;
-      font-size: 28px;
-    }
-
-    .road-steps > li:nth-child(odd) .road-marker { left: 846px; }
-    .road-steps > li:nth-child(even) .road-marker { left: -218px; }
-
-    /* The car rides the same path as the SVG road. Its position along it
-       (offset-distance) is set by the script from the scroll position. */
+    /* The car stands on the road just past the first marker and ends just
+       past the last. --road-p (0 to 1) is set by the script from the scroll
+       position; without the script it stays parked at the start. */
     .road-car {
       display: block;
       position: absolute;
-      left: 0;
-      top: 0;
-      width: 0;
-      height: 0;
-      offset-path: path(
-        'M120 0H996A140 140 0 0 1 996 280H140A140 140 0 0 0 140 560H996A140 140 0 0 1 996 840H140A140 140 0 0 0 140 1120H1016'
-      );
-      offset-rotate: 0deg;
-      offset-distance: 9%;
-    }
-
-    .road-car-in {
-      position: absolute;
-      left: -66px;
-      top: -94px;
-      width: 132px;
-      transition: transform 250ms ease;
-    }
-
-    .road-car.is-left .road-car-in {
-      transform: scaleX(-1);
-    }
-
-    /* A mirrored L plate would read backwards, so it goes when the car turns. */
-    .road-car.is-left :global(.nd-car-plate) {
-      opacity: 0;
+      z-index: 2;
+      top: 42px;
+      left: calc(132px + var(--road-p, 0) * (100% - 204px));
+      width: 120px;
+      translate: -50% -100%;
+      pointer-events: none;
     }
   }
 </style>
 
 <script>
-  // Example slot picker: one slot pressed at a time, mirrored for screen readers.
-  document.querySelectorAll<HTMLElement>('[data-slot-picker]').forEach((picker) => {
-    const slots = picker.querySelectorAll<HTMLButtonElement>('[data-slot]');
-    const label = picker.querySelector<HTMLElement>('[data-slot-label]');
-    slots.forEach((slot) =>
-      slot.addEventListener('click', () => {
-        slots.forEach((other) => other.setAttribute('aria-pressed', other === slot ? 'true' : 'false'));
-        if (label) label.textContent = slot.textContent?.trim() || '';
-      })
-    );
-  });
-
   // Car colour: the swatches set --car on the section, which every car in it reads.
   const route = document.querySelector<HTMLElement>('[data-route]');
   const swatches = route ? Array.from(route.querySelectorAll<HTMLButtonElement>('[data-car-colour]')) : [];
@@ -756,39 +496,24 @@ const licence =
     })
   );
 
-  // The car drives the road as the page scrolls: its distance along the path
-  // follows how far the middle of the viewport is down the road. It faces left
-  // on the two right-to-left runs. Left parked for reduced motion.
+  // The car drives the road as the page scrolls. It waits at the start until
+  // the road is 70% of the way down the screen, and reaches the far end when
+  // the road is 20% down. Left parked for reduced motion.
   const road = route?.querySelector<HTMLElement>('[data-road]');
   const car = route?.querySelector<HTMLElement>('[data-road-car]');
-  const wide = window.matchMedia('(min-width: 1200px)');
+  const wide = window.matchMedia('(min-width: 1024px)');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   if (road && car) {
-    const ARC = Math.PI * 140;
-    const RUNS = [876, 856, 856, 856, 876];
-    const LENGTH = RUNS.reduce((sum, run) => sum + run, 0) + ARC * 4;
-    // Distances at which the car starts and stops facing left: the middle of
-    // U-turns 1 and 2, then 3 and 4.
-    const turn = (index: number) =>
-      RUNS.slice(0, index).reduce((sum, run) => sum + run, 0) + ARC * (index - 1) + ARC / 2;
-    const LEFT_RANGES = [
-      [turn(1), turn(2)],
-      [turn(3), turn(4)],
-    ];
     let queued = false;
 
     const place = () => {
       queued = false;
       if (!wide.matches || still.matches) return;
-      const rect = road.getBoundingClientRect();
-      const progress = Math.min(1, Math.max(0, (window.innerHeight * 0.55 - rect.top) / rect.height));
-      const distance = (0.04 + progress * 0.92) * LENGTH;
-      car.style.offsetDistance = `${((distance / LENGTH) * 100).toFixed(2)}%`;
-      car.classList.toggle(
-        'is-left',
-        LEFT_RANGES.some(([from, to]) => distance >= from && distance < to)
-      );
+      const height = window.innerHeight;
+      const top = road.getBoundingClientRect().top;
+      const progress = Math.min(1, Math.max(0, (height * 0.7 - top) / (height * 0.5)));
+      car.style.setProperty('--road-p', progress.toFixed(4));
     };
     const queue = () => {
       if (queued) return;
