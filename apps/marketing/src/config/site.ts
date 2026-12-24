@@ -158,6 +158,7 @@ export const FOOTER_COLUMNS = [
     title: 'Lessons by town',
     links: [
       { href: '/driving-lessons/norwich', label: 'Norwich' },
+      { href: '/driving-lessons/norwich/automatic', label: 'Automatic in Norwich' },
       { href: '/driving-lessons/wymondham', label: 'Wymondham' },
       { href: '/driving-lessons/dereham', label: 'Dereham' },
       { href: '/driving-lessons/attleborough', label: 'Attleborough' },
