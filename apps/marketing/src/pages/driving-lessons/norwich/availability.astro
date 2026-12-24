@@ -21,7 +21,8 @@ import {
   getNorwichAvailability,
   lessonLabel,
 } from '../../../lib/norwich-availability';
-import { pageMeta } from '../../../lib/seo';
+import { schoolPagePaths } from '../../../lib/school-pages';
+import { abs, pageMeta } from '../../../lib/seo';
 
 export const prerender = false;
 
@@ -30,6 +31,8 @@ const data = await getNorwichAvailability();
 const now = new Date();
 const listings = currentListings(data?.listings ?? [], now);
 const freeListings = listings.filter((l) => l.nextFree.length > 0);
+/** Each school's own page (/driving-schools/<slug>), by the school's id. */
+const schoolPaths = schoolPagePaths(listings);
 const teacherCount = listings.reduce((n, l) => n + (l.kind === 'school' ? l.instructorCount : 1), 0);
 const soonest = freeListings[0]?.nextFree[0]?.startsAt ?? null;
 const manual = listings.some((l) => l.gearboxes.includes('manual'));
@@ -62,6 +65,10 @@ const jsonLd = [
         l.kind === 'school'
           ? {
               '@type': 'DrivingSchool',
+              // The same @id as on the school's own page, so both read as one school.
+              ...(schoolPaths.has(l.id)
+                ? { '@id': `${abs(schoolPaths.get(l.id)!)}#school`, mainEntityOfPage: abs(schoolPaths.get(l.id)!) }
+                : {}),
               name: l.name,
               areaServed: { '@type': 'City', name: CITY },
               ...(formatPrice(l.priceMinPence, l.priceMaxPence) ? { priceRange: formatPrice(l.priceMinPence, l.priceMaxPence) } : {}),
@@ -164,7 +171,13 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                           : 'Driving instructor'}
                       </p>
                       <h3 id={`l-${l.id}`} class="nd-h3 mt-1">
-                        {l.name}
+                        {schoolPaths.has(l.id) ? (
+                          <a href={schoolPaths.get(l.id)} class="underline">
+                            {l.name}
+                          </a>
+                        ) : (
+                          l.name
+                        )}
                       </h3>
                       <p class="mt-2 text-[17px] font-semibold">
                         {[gearboxLabel(l.gearboxes), formatPrice(l.priceMinPence, l.priceMaxPence), l.areas.slice(0, 3).join(', ')]

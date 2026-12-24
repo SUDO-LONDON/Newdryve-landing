@@ -50,6 +50,18 @@ carries its own strict security headers (`src/lib/app-links.ts`):
   let the live app open `/i/*` and `/claim/*` itself. They must answer 200
   with JSON and never redirect.
 
+Two kinds of indexable page are server-rendered as well, because they show
+live data from the API in `NEWDRYVE_API_ORIGIN`
+(`src/lib/norwich-availability.ts`, one cached read every five minutes):
+
+- `/driving-lessons/norwich/availability`: who teaches in Norwich and when
+  they are next free.
+- `/driving-schools/<slug>`: a page for each driving school on that list, at
+  an address made from its name (`/driving-schools/chilled-driving-tuition`).
+  It is what a search for the school by name should find: its prices, its
+  instructors and their free times, and a button that opens the school in the
+  app. See "Driving school pages" below.
+
 `/reset-password` is the one page with a JS bundle, because it talks to Supabase
 in the browser. It is `noindex`. It needs the live product Supabase public URL
 and anon/publishable key. The Astro-native names are
@@ -63,6 +75,10 @@ also accepts the existing `NEXT_PUBLIC_PRODUCT_SUPABASE_URL` and
 | --- | --- |
 | `/` | Learner homepage |
 | `/instructors` | Instructor page |
+| `/driving-lessons/norwich/availability` | Live list of who is free in Norwich. Server-rendered. |
+| `/driving-schools/<slug>` | One page per driving school on that list. Server-rendered. |
+| `/driving-schools` | No page of its own: 307 to the live list. |
+| `/sitemap-schools.xml` | The school pages' addresses, live. Named in `sitemap-index.xml`. |
 | `/privacy` | Real policy text, ported verbatim. Indexed. |
 | `/terms` | Real T&Cs, ported verbatim. `noindex`, preserving prior behaviour. |
 | `/datadeletion` | Deletion request form |
@@ -102,6 +118,32 @@ the last step of the form. The route therefore sends the applicant's address
 `NEWDRYVE_API_OPS_SECRET`. The API only believes a forwarded address from a
 caller presenting that secret, so without it every applicant shares one bucket.
 
+### Driving school pages
+
+A school gets a page as soon as it is on the live list, with no deploy, and
+loses it when it leaves. Solo instructors do not get one.
+
+- **Which schools, and where**: `src/lib/school-pages.ts`. The address comes
+  from the school's name, so renaming a school in the app moves its page: add
+  a 301 from the old address to the legacy redirects in
+  `scripts/railway-start-landing.cjs`. To keep a listed school from having a
+  page, add its id to `SCHOOLS_WITHOUT_A_PAGE`; to take it off the site
+  altogether, add it to `EXCLUDED_SCHOOL_IDS` in `norwich-availability.ts`.
+- **What a page says**: `src/lib/school-page-copy.ts`. Every sentence comes
+  from the list (what the app shows anyone browsing) or from a platform rule
+  the site already states. Nothing else may be said about a school: no
+  reviews, awards, pass rates or history. The page is Newdryve's page about
+  the school, and says so; it is not the school's own website.
+- **Finding it**: the school's name on the live list links to its page,
+  `/sitemap-schools.xml` lists it, and IndexNow is told when it changes.
+- **Answers**: an address that is no school's is a 404. If the API cannot be
+  read and nothing is cached, the page cannot tell whether the school exists
+  and answers 503 with `Retry-After`, so a search engine neither drops the
+  page nor indexes an empty one.
+- **Booking**: the button is the school's own link, `/i/school/<id>`, with
+  `utm_campaign=school-page`. A phone goes to its store and Google Play hands
+  the school back on first launch; a computer gets the QR modal.
+
 ## Content and factual claims
 
 `src/config/site.ts` is the single source of truth for every factual claim:
@@ -139,7 +181,9 @@ The same rules as the Neat website, checked on every build by
   page) carry `noindex, follow`, no canonical, and stay out of the sitemap.
 - **The sitemap** lists every indexable page once. `lastmod` is the date a
   content page was last reviewed (`lastReviewed`), so change that date when you
-  change the page.
+  change the page. The school pages are listed in their own live sitemap,
+  `/sitemap-schools.xml`, which `sitemap-index.xml` names; the check fails the
+  build if it does not.
 - **Share images** are 1200 x 630 and listed in `SHARE_IMAGES`
   (`src/lib/seo.ts`). Bump an image's `version` when you regenerate it.
 - **AI assistants.** `public/robots.txt` names the AI crawlers that may read
@@ -152,7 +196,9 @@ The same rules as the Neat website, checked on every build by
 Adding a page: add it to `PAGES` (or to `src/content`), give it one `<h1>`,
 link to it from at least one other page, and run `npm run build`. If it is
 served by the Next app or rendered on request, list its path in
-`SERVED_ELSEWHERE` or `SERVER_PAGES` at the top of `scripts/check-seo.mjs`.
+`SERVED_ELSEWHERE` or `SERVER_PAGES` at the top of `scripts/check-seo.mjs`
+(`SERVER_PAGE_PREFIXES` when its addresses come from live data, as the school
+pages' do).
 
 ## Deployment (Railway, two services)
 

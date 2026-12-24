@@ -96,6 +96,10 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
   integrations: [
     sitemap({
+      // Each driving school's own page is rendered on request, so the build
+      // cannot list it. /sitemap-schools.xml lists them live
+      // (src/pages/sitemap-schools.xml.ts) and the index names it.
+      customSitemaps: [`${SITE_URL}/sitemap-schools.xml`],
       // Keep private utility/legal noindex URLs out of XML sitemaps.
       // Instructor onboarding (/instructor/*, /connect/*,
       // /instructors/activate) moved to the Next app and is served by the

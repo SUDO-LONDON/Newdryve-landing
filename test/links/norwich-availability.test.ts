@@ -160,7 +160,9 @@ describe("currentListings and the change fingerprint", () => {
     ratingAvg: null,
     ratingCount: 0,
     lessonMinutes: 60,
+    lessonMinutesOffered: [60],
     freeSlotCount: starts.length,
+    freeStarts: starts,
     nextFree: starts.map((startsAt) => ({ startsAt })),
     teachers: [],
   });

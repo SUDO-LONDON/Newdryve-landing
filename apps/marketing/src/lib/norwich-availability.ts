@@ -21,6 +21,7 @@
  */
 import { PRODUCTION_API } from './app-links';
 import { submitToIndexNow } from './indexnow';
+import { schoolPages } from './school-pages';
 
 export const CITY = 'Norwich';
 export const TIME_ZONE = 'Europe/London';
@@ -60,8 +61,12 @@ export type ListingCard = {
   ratingCount: number;
   /** The lesson the free times are for: the shortest one this listing sells. */
   lessonMinutes: number;
+  /** Every lesson length this listing sells, shortest first. Empty when it lists none. */
+  lessonMinutesOffered: number[];
   /** Free start times for that lesson across the next WINDOW_DAYS. */
   freeSlotCount: number;
+  /** Each of those start times, earliest first: a school's own page shows them day by day. */
+  freeStarts: string[];
   nextFree: FreeSlot[];
   /** A school's named instructors; empty for a solo instructor. */
   teachers: TeacherCard[];
@@ -112,14 +117,35 @@ export function previewSlots(startsAts: string[], days = 4): FreeSlot[] {
  * is cached, and search engines keep its text for days.
  */
 export function formatSlot(iso: string): string {
-  const date = new Date(iso);
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', hour12: true })
-    .format(date)
+  return `${formatDay(iso)}, ${formatTime(iso)}`;
+}
+
+/** "Sat 20 Dec" in London time. */
+export function formatDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
+}
+
+/** "2pm" or "2:30pm" in London time. */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(new Date(iso))
     .replace(':00', '')
     .replace(/\s/g, '')
     .toLowerCase();
-  const label = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }).format(date);
-  return `${label}, ${time}`;
+}
+
+export type FreeDay = { first: string; count: number };
+
+/** Free start times grouped by London day, earliest day first: each day's first time and how many it has. */
+export function freeDays(startsAts: string[]): FreeDay[] {
+  const days = new Map<string, FreeDay>();
+  for (const startsAt of [...new Set(startsAts)].sort()) {
+    const key = londonDayKey(startsAt);
+    const day = days.get(key);
+    if (day) day.count += 1;
+    else days.set(key, { first: startsAt, count: 1 });
+  }
+  return [...days.values()];
 }
 
 /**
@@ -132,13 +158,18 @@ export function currentListings(listings: ListingCard[], now: Date): ListingCard
   const upcoming = (slots: FreeSlot[]) => slots.filter((s) => s.startsAt > nowIso);
   const firstOf = (slots: FreeSlot[]) => slots[0]?.startsAt ?? '9999';
   return listings
-    .map((l) => ({
-      ...l,
-      nextFree: upcoming(l.nextFree),
-      teachers: l.teachers
-        .map((t) => ({ ...t, nextFree: upcoming(t.nextFree) }))
-        .sort((a, b) => firstOf(a.nextFree).localeCompare(firstOf(b.nextFree)) || (a.name ?? '').localeCompare(b.name ?? '')),
-    }))
+    .map((l) => {
+      const freeStarts = l.freeStarts.filter((startsAt) => startsAt > nowIso);
+      return {
+        ...l,
+        freeStarts,
+        freeSlotCount: freeStarts.length,
+        nextFree: upcoming(l.nextFree),
+        teachers: l.teachers
+          .map((t) => ({ ...t, nextFree: upcoming(t.nextFree) }))
+          .sort((a, b) => firstOf(a.nextFree).localeCompare(firstOf(b.nextFree)) || (a.name ?? '').localeCompare(b.name ?? '')),
+      };
+    })
     .sort((a, b) => firstOf(a.nextFree).localeCompare(firstOf(b.nextFree)) || a.name.localeCompare(b.name));
 }
 
@@ -237,6 +268,16 @@ export function shortestLesson(types: ApiLessonType[] | null | undefined): { cod
   return offered[0] ?? { code: '1h', minutes: 60 };
 }
 
+/** Every ordinary lesson length on offer, in minutes, shortest first. Empty when none are listed. */
+export function lessonLengths(types: ApiLessonType[] | null | undefined): number[] {
+  const minutes = (types ?? [])
+    .filter((t) => t.code !== 'mock_test' && (t.duration_minutes ?? 0) > 0)
+    .map((t) => t.duration_minutes as number);
+  return [...new Set(minutes)].sort((a, b) => a - b);
+}
+
+const sortedStarts = (starts: string[] | null): string[] => [...new Set(starts ?? [])].sort();
+
 /** Runs `fn` over `items`, at most `limit` at a time. */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -308,7 +349,9 @@ export async function fetchNorwichAvailability(
       ratingAvg: inst.rating_avg ?? null,
       ratingCount: inst.rating_count ?? 0,
       lessonMinutes: lesson.minutes,
-      freeSlotCount: starts?.length ?? 0,
+      lessonMinutesOffered: lessonLengths(types?.items),
+      freeSlotCount: sortedStarts(starts).length,
+      freeStarts: sortedStarts(starts),
       nextFree: previewSlots(starts ?? []),
       teachers: [],
     };
@@ -352,7 +395,9 @@ export async function fetchNorwichAvailability(
       ratingAvg: org.rating_avg ?? null,
       ratingCount: org.rating_count ?? 0,
       lessonMinutes: lesson.minutes,
-      freeSlotCount: starts?.length ?? 0,
+      lessonMinutesOffered: lessonLengths(org.lesson_types),
+      freeSlotCount: sortedStarts(starts).length,
+      freeStarts: sortedStarts(starts),
       nextFree: previewSlots(starts ?? []),
       teachers,
     };
@@ -385,15 +430,16 @@ export function availabilityFingerprint(data: NorwichAvailability): string {
 }
 
 /**
- * Asks IndexNow to recrawl the page when its content changed since the last
- * ping, no more than hourly. Fire-and-forget: the page never waits for it.
+ * Asks IndexNow to recrawl the page, and each school's own page (their times
+ * come from the same read), when the content changed since the last ping, no
+ * more than hourly. Fire-and-forget: the page never waits for it.
  */
 function pingIfChanged(data: NorwichAvailability): void {
   const fingerprint = availabilityFingerprint(data);
   const now = Date.now();
   if (lastPing && (lastPing.fingerprint === fingerprint || now - lastPing.at < INDEXNOW_MIN_INTERVAL_MS)) return;
   lastPing = { at: now, fingerprint };
-  void submitToIndexNow([PAGE_PATH]);
+  void submitToIndexNow([PAGE_PATH, ...schoolPages(data.listings).map((page) => page.path)]);
 }
 
 /**

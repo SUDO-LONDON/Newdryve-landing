@@ -8,17 +8,24 @@
  * The href is the home page's get-the-app band (both store buttons), so the
  * button still works with JavaScript off and the routing below is only an
  * upgrade.
+ *
+ * `href` is for a link that already knows where a phone should go, such as a
+ * school's own link (/i/school/<id>): a phone follows it as it is, and a
+ * computer still gets the QR modal.
  */
 import { APP } from '../config/site';
 
 interface Props {
   class?: string;
+  href?: string;
 }
 
-const { class: className } = Astro.props;
+const { class: className, href } = Astro.props;
 ---
 
-<a href={APP.web.url} data-get-app class={className}><slot /></a>
+<a href={href ?? APP.web.url} data-get-app data-own-link={href ? '' : undefined} rel={href ? 'nofollow' : undefined} class={className}
+  ><slot /></a
+>
 
 <script>
   const isAndroid = /Android/i.test(navigator.userAgent);
@@ -32,8 +39,11 @@ const { class: className } = Astro.props;
   const iosUrl = dialog?.dataset.iosUrl;
 
   document.querySelectorAll<HTMLAnchorElement>('[data-get-app]').forEach((button) => {
-    if (isAndroid && androidUrl) button.href = androidUrl;
-    else if (isIOS && iosUrl) button.href = iosUrl;
+    // A button with its own link already sends each phone to the right place.
+    if (!button.hasAttribute('data-own-link')) {
+      if (isAndroid && androidUrl) button.href = androidUrl;
+      else if (isIOS && iosUrl) button.href = iosUrl;
+    }
 
     button.addEventListener('click', (event) => {
       if (isMobile || !dialog) return;

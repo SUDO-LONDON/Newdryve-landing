@@ -20,6 +20,7 @@
 //   - a share image (og:image) does not exist
 //   - a JSON-LD block is not valid JSON
 //   - robots.txt does not name the sitemap, or llms.txt is missing or links to a page that is gone
+//   - sitemap-index.xml does not name /sitemap-schools.xml, the live list of the schools' own pages
 // Warnings (printed, do not fail):
 //   - title over 60 characters, description outside 70 to 170 characters
 //   - a heading level is skipped (an h2 followed by an h4)
@@ -29,6 +30,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** Indexable pages rendered on request, so they have no HTML file in the build. */
 export const SERVER_PAGES = ['/driving-lessons/norwich/availability'];
+
+/**
+ * Pages rendered on request whose addresses come from live data, so the build cannot name them:
+ * each driving school's own page (/driving-schools/<slug>). They are listed in
+ * /sitemap-schools.xml, which is rendered on request too and named in sitemap-index.xml.
+ */
+export const SERVER_PAGE_PREFIXES = ['/driving-schools/'];
 
 /**
  * Addresses this build does not make but the live site serves: the Next app behind the router
@@ -85,7 +93,10 @@ export function checkSeo({ dist, site }) {
   const pages = new Set(html.keys());
   const idsOn = new Map([...html].map(([path, source]) => [path, new Set([...source.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
   const isServed = (path) =>
-    pages.has(path) || SERVER_PAGES.includes(path) || SERVED_ELSEWHERE.some((prefix) => path === prefix.replace(/\/$/, '') || path.startsWith(prefix));
+    pages.has(path) ||
+    SERVER_PAGES.includes(path) ||
+    SERVER_PAGE_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    SERVED_ELSEWHERE.some((prefix) => path === prefix.replace(/\/$/, '') || path.startsWith(prefix));
 
   // The sitemap writes the home page as the bare origin, which is the same address as "/".
   const sitemapList = files
@@ -202,6 +213,13 @@ export function checkSeo({ dist, site }) {
   }
   for (const path of SERVER_PAGES) {
     if (!sitemapUrls.has(urlOf(path))) errors.push(`${path}: indexable but not in the sitemap`);
+  }
+
+  // The schools' pages reach search engines only through their own sitemap, so the index must name it.
+  const indexFile = join(dist, 'sitemap-index.xml');
+  const sitemapIndex = existsSync(indexFile) ? readFileSync(indexFile, 'utf8') : '';
+  if (!sitemapIndex.includes(`<loc>${site}/sitemap-schools.xml</loc>`)) {
+    errors.push('sitemap-index.xml does not name /sitemap-schools.xml (customSitemaps in astro.config.mjs)');
   }
 
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';

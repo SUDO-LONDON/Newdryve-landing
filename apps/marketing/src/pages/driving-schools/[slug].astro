@@ -1,0 +1,295 @@
+---
+/**
+ * A driving school's own page: /driving-schools/<slug>, for example
+ * /driving-schools/chilled-driving-tuition. It is what a search for the
+ * school by name should find: its prices, its instructors and their real free
+ * times, and a button that opens the school in the app.
+ *
+ * Rendered on request from the same cached read as the list of who is free
+ * (src/lib/norwich-availability.ts), so it shows nothing the app does not
+ * show anyone browsing. Which schools have a page, and at what address, is in
+ * src/lib/school-pages.ts; what the page says is in
+ * src/lib/school-page-copy.ts.
+ *
+ * - An address that is no school's answers 404.
+ * - When the list cannot be read at all, the page cannot tell whether the
+ *   school exists, so it answers 503: search engines come back later rather
+ *   than drop the page or index an empty one.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Faq from '../../components/Faq.astro';
+import GetAppButton from '../../components/GetAppButton.astro';
+import Scallop from '../../components/Scallop.astro';
+import {
+  CITY,
+  PAGE_PATH as LIST_PATH,
+  TIME_ZONE,
+  currentListings,
+  formatDay,
+  formatPrice,
+  formatSlot,
+  formatTime,
+  freeDays,
+  gearboxLabel,
+  getNorwichAvailability,
+  lessonLabel,
+} from '../../lib/norwich-availability';
+import { breadcrumbSchema, faqSchema } from '../../lib/schema';
+import {
+  joinWords,
+  lessonLength,
+  schoolBookingPath,
+  schoolDescription,
+  schoolFaqs,
+  schoolSchema,
+  schoolTitle,
+} from '../../lib/school-page-copy';
+import { SCHOOLS_PATH, schoolPages, schoolSlug } from '../../lib/school-pages';
+
+export const prerender = false;
+
+const requested = Astro.params.slug ?? '';
+const data = await getNorwichAvailability();
+const pages = data ? schoolPages(currentListings(data.listings, new Date())) : [];
+const page = pages.find((candidate) => candidate.slug === requested);
+
+if (data && !page) {
+  // The same school typed another way ("Chilled-Driving-Tuition") goes to its one address.
+  const meant = pages.find((candidate) => candidate.slug === schoolSlug(requested));
+  if (meant) return Astro.redirect(meant.path, 301);
+  return Astro.rewrite('/404');
+}
+
+const school = page?.school;
+const path = page?.path ?? `${SCHOOLS_PATH}/${requested}`;
+const title = school ? schoolTitle(school.name) : 'Driving School on Newdryve';
+const description = school
+  ? schoolDescription(school)
+  : `This driving school's prices and free lesson times could not be loaded just now. The Newdryve app always has the latest for ${CITY}.`;
+
+const price = school ? formatPrice(school.priceMinPence, school.priceMaxPence) : null;
+const days = school ? freeDays(school.freeStarts) : [];
+const faqs = school ? schoolFaqs(school) : [];
+const bookHref = school ? schoolBookingPath(school.id) : undefined;
+const windowDays = data?.windowDays ?? 14;
+const updated = data
+  ? new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(data.fetchedAt))
+  : null;
+
+const trail = [
+  { name: 'Home', path: '/' },
+  { name: `Driving lessons in ${CITY}`, path: '/driving-lessons/norwich' },
+  { name: school?.name ?? 'Driving school', path },
+];
+
+const facts = school
+  ? [
+      { label: 'Teaches', value: gearboxLabel(school.gearboxes) },
+      { label: 'Price', value: price },
+      { label: 'Lesson lengths', value: joinWords(school.lessonMinutesOffered.map(lessonLength)) },
+      { label: 'Areas', value: school.areas.join(', ') },
+    ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value))
+  : [];
+
+const jsonLd = page ? [breadcrumbSchema(trail), schoolSchema(page), faqSchema(faqs)] : [];
+
+if (school) {
+  // Times go stale, so the page is cached briefly, like the list.
+  Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=300');
+} else {
+  Astro.response.status = 503;
+  Astro.response.statusText = 'Service Unavailable';
+  Astro.response.headers.set('Retry-After', '120');
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+
+const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-paper px-3 py-1 text-[15px] font-semibold';
+---
+
+<BaseLayout title={title} description={description} path={path} jsonLd={jsonLd} noindex={!school} audience="learner" footerEdge="pink">
+  <section class="bg-mint">
+    <div class="nd-container pt-10 pb-12 md:pt-16 md:pb-16">
+      <nav aria-label="Breadcrumb" class="text-[15px] font-semibold">
+        <ol class="flex flex-wrap gap-x-2">
+          {
+            trail.map((step, index) => (
+              <li class="inline-flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true">/</span>}
+                {index < trail.length - 1 ? (
+                  <a href={step.path} class="underline">
+                    {step.name}
+                  </a>
+                ) : (
+                  <span aria-current="page">{step.name}</span>
+                )}
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      {
+        school ? (
+          <>
+            <p class="nd-hand mt-5 text-[28px]">book it on newdryve</p>
+            <h1 class="nd-h1 mt-2 max-w-[16em]">{school.name}</h1>
+            <p class="nd-lede mt-6 max-w-[36em]">
+              {school.name} teaches driving lessons in {CITY} and takes bookings in the Newdryve app. These are its prices, its
+              instructors and their real free times for the next {windowDays} days. Pick a time and request it in the app: no
+              ringing round, and no booking fee.
+            </p>
+            <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
+              <li>
+                Driving school · {school.instructorCount} {school.instructorCount === 1 ? 'instructor' : 'instructors'}
+              </li>
+              {gearboxLabel(school.gearboxes) && <li>{gearboxLabel(school.gearboxes)}</li>}
+              {price && <li>{price}</li>}
+              {school.ratingCount > 0 && school.ratingAvg != null && (
+                <li>
+                  {school.ratingAvg.toFixed(1)}★ ({school.ratingCount} {school.ratingCount === 1 ? 'rating' : 'ratings'} in the app)
+                </li>
+              )}
+              {days.length > 0 && <li>Next free: {formatSlot(days[0].first)}</li>}
+            </ul>
+            <GetAppButton href={bookHref} class="nd-btn nd-btn-lg mt-8">Book in the app</GetAppButton>
+          </>
+        ) : (
+          <>
+            <h1 class="nd-h1 mt-5 max-w-[16em]">We couldn&rsquo;t load this driving school just now</h1>
+            <p class="nd-lede mt-6 max-w-[36em]">
+              Try again in a minute. The app always has the latest prices and free times for {CITY} driving schools and
+              instructors.
+            </p>
+            <GetAppButton class="nd-btn nd-btn-lg mt-8">Get the app</GetAppButton>
+          </>
+        )
+      }
+    </div>
+  </section>
+  <Scallop color="mint" />
+
+  {
+    school && (
+      <>
+        <section class="nd-section pt-8" aria-labelledby="times-title">
+          <div class="nd-container">
+            <h2 id="times-title" class="nd-h3">
+              Free lesson times at {school.name}
+            </h2>
+            {days.length > 0 ? (
+              <>
+                <p class="mt-3 max-w-[40em] text-[17px]">
+                  {school.freeSlotCount} free start {school.freeSlotCount === 1 ? 'time' : 'times'} for {lessonLabel(school.lessonMinutes)} in the
+                  next {windowDays} days. Updated <time datetime={data?.fetchedAt}>{updated}</time>.
+                </p>
+                <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {days.map((day) => (
+                    <li class="flex items-baseline justify-between gap-4 rounded-2xl border-2 border-forest bg-paper px-4 py-3">
+                      <span class="font-heading text-lg font-extrabold tracking-[-0.02em]">
+                        <time datetime={day.first}>{formatDay(day.first)}</time>
+                      </span>
+                      <span class="text-[15px]">
+                        {day.count === 1 ? `at ${formatTime(day.first)}` : `from ${formatTime(day.first)} · ${day.count} start times`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p class="mt-3 max-w-[40em] text-[17px]">
+                Fully booked for the next {windowDays} days. The app shows new times as they open. Updated{' '}
+                <time datetime={data?.fetchedAt}>{updated}</time>.
+              </p>
+            )}
+
+            {school.teachers.length > 0 && (
+              <div class="mt-12">
+                <h2 class="nd-h3">Instructors at {school.name}</h2>
+                <ul class="mt-5 grid gap-4 md:grid-cols-2">
+                  {school.teachers.map((teacher) => (
+                    <li class="rounded-2xl bg-chip p-5">
+                      <h3 class="font-heading text-xl font-extrabold tracking-[-0.02em]">{teacher.name}</h3>
+                      <p class="mt-1 text-[15px]">
+                        {[gearboxLabel(teacher.gearboxes), formatPrice(teacher.pricePerHourPence, teacher.pricePerHourPence)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                      {teacher.nextFree.length ? (
+                        <ul class="mt-3 flex flex-wrap gap-2" aria-label={`${teacher.name}'s next free times`}>
+                          {teacher.nextFree.map((slot) => (
+                            <li class={chip}>
+                              <time datetime={slot.startsAt}>{formatSlot(slot.startsAt)}</time>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p class="mt-3 text-[15px]">No free times in the next {windowDays} days.</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div class="mt-12 grid gap-10 lg:grid-cols-2">
+              <div>
+                <h2 class="nd-h3">About {school.name}</h2>
+                {school.bio && (
+                  <>
+                    <p class="nd-small-label mt-4">From the school&rsquo;s Newdryve profile</p>
+                    <p class="mt-2 max-w-[38em] text-[17px] whitespace-pre-line">{school.bio}</p>
+                  </>
+                )}
+                <dl class="mt-5 grid max-w-[38em] gap-3 text-[17px]">
+                  {facts.map((fact) => (
+                    <div class="flex flex-wrap gap-x-3 border-b-2 border-forest pb-3">
+                      <dt class="w-36 shrink-0 font-semibold">{fact.label}</dt>
+                      <dd class="min-w-0 flex-1">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div>
+                <h2 class="nd-h3">How booking works</h2>
+                <ol class="mt-4 grid gap-3 text-[17px]">
+                  <li>
+                    <strong>1. Get the app</strong> on iPhone or Android. It&rsquo;s free for learners.
+                  </li>
+                  <li>
+                    <strong>2. Open {school.name}</strong>, pick a free time and set your pick-up point.
+                  </li>
+                  <li>
+                    <strong>3. Send your request.</strong> It&rsquo;s accepted in the app, and you see the confirmation there.
+                  </li>
+                </ol>
+                <p class="mt-5 text-[15px]">
+                  This is {school.name}&rsquo;s page on Newdryve, the app it takes bookings in. Prices and times come from the
+                  app and can change at any moment; the app always has the latest. Times are lesson start times in UK time.
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-12 max-w-[46em]">
+              <h2 class="nd-h3">Questions about {school.name}</h2>
+              <Faq items={faqs} class="mt-5" />
+            </div>
+
+            <p class="mt-10 max-w-[42em] text-[17px]">
+              Comparing instructors? See <a href={LIST_PATH} class="font-semibold underline">everyone free in {CITY} this week</a>,
+              our <a href="/driving-lessons/norwich" class="font-semibold underline">{CITY} learner guide</a> and the{' '}
+              <a href="/test-centres/norwich-peachman-way" class="font-semibold underline">Peachman Way test centre</a>.
+            </p>
+          </div>
+        </section>
+
+        <section class="bg-pink" aria-labelledby="cta-title">
+          <div class="nd-container nd-section flex flex-col items-center gap-6 text-center">
+            <h2 id="cta-title" class="nd-h2 max-w-[14em]">
+              see a time you like? grab it in the app.
+            </h2>
+            <GetAppButton href={bookHref} class="nd-btn nd-btn-lg">Book in the app</GetAppButton>
+          </div>
+        </section>
+      </>
+    )
+  }
+</BaseLayout>
