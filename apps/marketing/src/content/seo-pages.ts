@@ -708,7 +708,7 @@ const basePages: readonly SeoPage[] = [
         heading: 'Who teaches automatic in Norwich on Newdryve',
         body: [
           'Chilled Driving, a Norwich driving school, takes automatic bookings on Newdryve. When this page was last reviewed, two of its instructors taught in automatic cars and both had free lessons within the next fortnight.',
-          'Free times and prices change every day, so this page does not list them. The live list shows each instructor, their gearbox, their price and their next free lessons.',
+          'Free times change every day, so this page does not list them. The live list shows each instructor, their gearbox, their price today and their next free lessons.',
         ],
         items: [
           {
