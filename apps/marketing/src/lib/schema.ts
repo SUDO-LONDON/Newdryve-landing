@@ -114,3 +114,39 @@ export function breadcrumbSchema(trail: { name: string; path: string }[]) {
     })),
   };
 }
+
+/** A date written out ("13 December 2026") as an ISO date, which is what search engines read. */
+export function isoDate(written: string) {
+  const date = new Date(`${written} 12:00 UTC`);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
+}
+
+/**
+ * The Article (or Service) node of a content page: a town, a test centre or a
+ * guide. Used by pages/[...slug].astro and by pages/test-centres.astro.
+ */
+export function contentPageSchema(page: {
+  slug: string;
+  h1: string;
+  description: string;
+  schemaKind: 'Article' | 'Service';
+  lastReviewed: string;
+}) {
+  const canonical = new URL(`/${page.slug}`, SITE_URL).href;
+  const reviewedIso = isoDate(page.lastReviewed);
+  return {
+    '@context': 'https://schema.org',
+    '@type': page.schemaKind,
+    '@id': `${canonical}#content`,
+    url: canonical,
+    name: page.h1,
+    headline: page.h1,
+    description: page.description,
+    inLanguage: 'en-GB',
+    publisher: { '@id': `${SITE_URL}#organization` },
+    mainEntityOfPage: canonical,
+    ...(page.schemaKind === 'Article' && reviewedIso
+      ? { dateModified: reviewedIso, author: { '@id': `${SITE_URL}#organization` } }
+      : {}),
+  };
+}

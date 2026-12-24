@@ -1,8 +1,11 @@
 ---
 /**
- * Shared template for the content pages: town hubs (/driving-lessons/*), test
- * centres (/test-centres and /test-centres/*) and guides (/guides/*). Content
+ * Shared template for the content pages: town hubs (/driving-lessons/*), the
+ * two Norwich test centres (/test-centres/*) and guides (/guides/*). Content
  * comes from src/content/seo-pages.ts.
+ *
+ * /test-centres itself is not built here. It has its own page,
+ * pages/test-centres.astro (the map and the four centres side by side).
  *
  * Redesign (November 2026), following docs/redesign/HANDOFF.md "Not designed
  * yet > Content pages":
@@ -27,14 +30,23 @@ import {
   seoPages,
   type SeoPage,
 } from '../content/seo-pages';
-import { SITE_URL } from '../config/site';
-import { breadcrumbSchema, faqSchema, organizationSchema, websiteSchema } from '../lib/schema';
+import {
+  breadcrumbSchema,
+  contentPageSchema,
+  faqSchema,
+  isoDate,
+  organizationSchema,
+  websiteSchema,
+} from '../lib/schema';
 
 export function getStaticPaths() {
-  return seoPages.map((page) => ({
-    params: { slug: page.slug },
-    props: { page },
-  }));
+  // /test-centres has its own page: pages/test-centres.astro.
+  return seoPages
+    .filter((page) => page.slug !== 'test-centres')
+    .map((page) => ({
+      params: { slug: page.slug },
+      props: { page },
+    }));
 }
 
 interface Props {
@@ -45,10 +57,8 @@ type Fact = SeoPage['quickFacts'][number];
 
 const { page } = Astro.props;
 const path = pagePath(page);
-const canonical = new URL(path, SITE_URL).href;
 const relatedPages = getRelatedPages(page);
-const isTestCentreChild = page.slug.startsWith('test-centres/') && page.slug !== 'test-centres';
-const isHub = page.slug === 'test-centres';
+const isTestCentreChild = page.slug.startsWith('test-centres/');
 const isTownWaitlistPage =
   page.slug.startsWith('driving-lessons/') && page.slug !== 'driving-lessons/norwich';
 const townName = isTownWaitlistPage ? page.h1.replace('Driving lessons in ', '') : '';
@@ -75,10 +85,7 @@ const factByLabel = (label: string) => page.quickFacts.find((fact) => fact.label
  */
 const leadFact: Fact | undefined =
   kind === 'test-centre'
-    ? (factByLabel('Status') ??
-      factByLabel('Car tests') ??
-      factByLabel('Use case') ??
-      factByLabel('Norwich car-test centre'))
+    ? (factByLabel('Status') ?? factByLabel('Car tests') ?? factByLabel('Use case'))
     : kind === 'town'
       ? factByLabel('Coverage status')
       : undefined;
@@ -127,19 +134,6 @@ const cardFacts =
     ? [...otherFacts.filter((fact) => figureFor(fact)), ...otherFacts.filter((fact) => !figureFor(fact))]
     : otherFacts;
 
-const norwichCentres = [
-  {
-    name: 'Peachman Way',
-    sub: 'Broadland Business Park · NR7 0WE · Car tests',
-    href: '/test-centres/norwich-peachman-way',
-  },
-  {
-    name: 'Jupiter Road',
-    sub: 'Closed October 2026 · Tests moved to Peachman Way',
-    href: '/test-centres/norwich-jupiter-road',
-  },
-];
-
 /* Second pass (November 2026): the body is a run of full-width bands, paper
    then chip, in place of one paper column with a sticky sidebar. Each section
    is a heading beside its text, with its items as a row of tiles underneath.
@@ -162,29 +156,12 @@ const checkIcon =
 
 /* lastReviewed is written out ("13 December 2026"); articles also carry it as
    an ISO date, which is what search engines read. */
-const reviewed = new Date(`${page.lastReviewed} 12:00 UTC`);
-const reviewedIso = Number.isNaN(reviewed.getTime()) ? undefined : reviewed.toISOString().slice(0, 10);
-
-const articleSchema = {
-  '@context': 'https://schema.org',
-  '@type': page.schemaKind,
-  '@id': `${canonical}#content`,
-  url: canonical,
-  name: page.h1,
-  headline: page.h1,
-  description: page.description,
-  inLanguage: 'en-GB',
-  publisher: { '@id': `${SITE_URL}#organization` },
-  mainEntityOfPage: canonical,
-  ...(page.schemaKind === 'Article' && reviewedIso
-    ? { dateModified: reviewedIso, author: { '@id': `${SITE_URL}#organization` } }
-    : {}),
-};
+const reviewedIso = isoDate(page.lastReviewed);
 
 const jsonLd = [
   organizationSchema,
   websiteSchema,
-  articleSchema,
+  contentPageSchema(page),
   ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
   breadcrumbSchema(breadcrumbTrail),
 ];
@@ -247,7 +224,7 @@ const jsonLd = [
           <div class="nd-card-lg nd-shadow overflow-hidden">
             <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4 sm:px-7">
               <h2 class="nd-h4">at a glance</h2>
-              <span class="nd-chip">{isHub ? 'Illustrative map' : 'Local info'}</span>
+              <span class="nd-chip">Local info</span>
             </div>
 
             {
@@ -255,119 +232,6 @@ const jsonLd = [
                 <div class="border-t-2 border-dashed border-forest px-6 py-5 sm:px-7">
                   <p class="nd-small-label">{leadFact.label}</p>
                   <p class="nd-h3 mt-2">{leadFact.value}</p>
-                </div>
-              )
-            }
-
-            {
-              isHub && (
-                <div class="border-t-2 border-dashed border-forest bg-avatar-tile p-4">
-                  <svg
-                    viewBox="0 0 320 190"
-                    fill="none"
-                    role="img"
-                    aria-label="Illustrative map of Norwich showing Peachman Way, where Norwich driving tests are taken, and the closed Jupiter Road centre"
-                    class="block h-auto w-full"
-                  >
-                    <rect width="320" height="190" rx="16" class="fill-paper" />
-                    <path
-                      d="M40 150 C90 120 120 170 170 130 S260 90 300 110"
-                      class="stroke-chip"
-                      stroke-width="14"
-                      stroke-linecap="round"
-                    />
-                    <path
-                      d="M30 60 C90 70 130 40 190 55 S270 45 300 30"
-                      class="stroke-chip"
-                      stroke-width="10"
-                      stroke-linecap="round"
-                    />
-                    <circle cx="163" cy="148" r="22" class="fill-mint" />
-                    <circle cx="163" cy="148" r="5" class="fill-forest" />
-                    <text
-                      x="163"
-                      y="120"
-                      text-anchor="middle"
-                      font-family="Instrument Sans, system-ui, sans-serif"
-                      font-size="10"
-                      font-weight="700"
-                      class="fill-forest"
-                    >
-                      Peachman Way
-                    </text>
-                    <text
-                      x="163"
-                      y="108"
-                      text-anchor="middle"
-                      font-family="Instrument Sans, system-ui, sans-serif"
-                      font-size="8.5"
-                      class="fill-forest-soft"
-                    >
-                      all Norwich tests
-                    </text>
-                    <rect x="86" y="26" width="7" height="7" rx="2" class="fill-pink-ink" />
-                    <text
-                      x="99"
-                      y="33"
-                      font-family="Instrument Sans, system-ui, sans-serif"
-                      font-size="10"
-                      font-weight="700"
-                      class="fill-pink-ink"
-                    >
-                      Jupiter Road
-                    </text>
-                    <text
-                      x="99"
-                      y="46"
-                      font-family="Instrument Sans, system-ui, sans-serif"
-                      font-size="8.5"
-                      class="fill-forest-soft"
-                    >
-                      closed Oct 2026
-                    </text>
-                    <path
-                      d="M150 42 q-12 10 -4 18"
-                      class="stroke-pink-ink"
-                      stroke-width="1.5"
-                      stroke-dasharray="2 2"
-                      fill="none"
-                    />
-                    <text
-                      x="300"
-                      y="176"
-                      text-anchor="end"
-                      font-family="Instrument Sans, system-ui, sans-serif"
-                      font-size="8.5"
-                      class="fill-forest-soft"
-                    >
-                      Not to scale
-                    </text>
-                  </svg>
-                  <ul class="mt-3 flex flex-col gap-1">
-                    {norwichCentres.map((centre) => (
-                      <li>
-                        <a
-                          href={centre.href}
-                          class="flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2 no-underline hover:bg-paper"
-                        >
-                          <span class="grid size-10 shrink-0 place-items-center rounded-full border-2 border-forest bg-mint">
-                            <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                              <path
-                                d="M9 1.5a5.5 5.5 0 0 0-5.5 5.5c0 4.1 5.5 9.5 5.5 9.5s5.5-5.4 5.5-9.5A5.5 5.5 0 0 0 9 1.5z"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                              />
-                              <circle cx="9" cy="7" r="2" stroke="currentColor" stroke-width="1.8" />
-                            </svg>
-                          </span>
-                          <span class="min-w-0">
-                            <span class="block text-[17px] font-semibold leading-tight underline">{centre.name}</span>
-                            <span class="block text-[15px] text-forest-soft">{centre.sub}</span>
-                          </span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
               )
             }

@@ -669,7 +669,7 @@ const basePages: readonly SeoPage[] = [
     h1: 'Driving test centres near Norwich',
     kicker: 'Norfolk test-centre hub',
     summary:
-      'A practical hub for Norwich and Norfolk learners comparing test centres. Use it to choose sensibly, not to chase a date that leaves you underprepared.',
+      'Norwich has one car test centre, Peachman Way. A booked test can move to three more: Lowestoft, Bury St Edmunds or King’s Lynn.',
     lastReviewed: '13 December 2026',
     updatedNote:
       'Waiting times change frequently. Check the official booking service before making a decision.',
@@ -689,55 +689,9 @@ const basePages: readonly SeoPage[] = [
       { label: 'Booking source', value: 'GOV.UK practical test booking service' },
       { label: 'Decision rule', value: 'Pick the centre your instructor can prepare you for properly' },
     ],
-    sections: [
-      {
-        heading: 'The Norwich options',
-        body: [
-          'For standard car tests, Norwich learners normally plan around Peachman Way, on the eastern side of the city. That includes learners searching from Thorpe St Andrew, Sprowston, Hellesdon, Costessey, Cringleford, Eaton, Taverham, Drayton, Old Catton, Bowthorpe and other Norwich edges. A car test needs broad driving skill: judgement, observations, control, safe speed choices, lane discipline, and calm independent driving.',
-          'The centre that looks closest on a map is not always the best practical choice. Consider your pickup area, lesson routes, instructor familiarity, and whether you can reach the centre calmly on test day. Jupiter Road, north of the city, closed on 31 October 2026, and its lorry and bus tests moved to Peachman Way.',
-        ],
-        items: [
-          {
-            title: 'Peachman Way',
-            body: 'The Norwich centre for car tests, and since November 2026 for lorry and bus tests too. Its car pass rate was 61.7% from April 2025 to March 2026.',
-            href: '/test-centres/norwich-peachman-way',
-          },
-          {
-            title: 'Jupiter Road',
-            body: 'Closed on 31 October 2026. Its lorry and bus tests moved to Peachman Way.',
-            href: '/test-centres/norwich-jupiter-road',
-          },
-        ],
-      },
-      {
-        heading: 'When nearby centres matter',
-        body: [
-          'King\'s Lynn, Lowestoft, Bury St Edmunds and other regional centres can become relevant for learners near the edge of Norfolk or learners whose instructor already teaches around those towns. This can include learners around Wymondham, Dereham, Attleborough, Diss, Aylsham, North Walsham, Great Yarmouth, Thetford, Fakenham and Downham Market.',
-          'A different centre can mean different roads, more travel time, and less familiar driving context. That can be fine if planned early, but risky if it is a last-minute reaction to waiting times.',
-        ],
-        items: [
-          {
-            title: 'South Norfolk',
-            body: 'Wymondham, Attleborough, Diss, Long Stratton and Thetford learners should compare travel time, instructor coverage and road familiarity before choosing a centre.',
-          },
-          {
-            title: 'Mid and north Norfolk',
-            body: 'Dereham, Aylsham, North Walsham, Fakenham and nearby villages may need a different test-centre conversation from central Norwich learners.',
-          },
-          {
-            title: 'East coast side',
-            body: 'Great Yarmouth, Lowestoft, Beccles and coastal-area learners should not assume a Norwich centre is the practical default.',
-          },
-        ],
-      },
-      {
-        heading: 'How to choose without creating extra risk',
-        body: [
-          'First, decide with your instructor where your normal lessons can prepare you well. Then look at availability. If a second-choice centre has an earlier date, ask how many lessons would be needed to adapt your preparation.',
-          'Choose before you book, because moving later is limited. Since 9 June 2026 a booked test can only move to one of the 3 centres nearest to where it is booked, so a Norwich test can go to Lowestoft, Bury St Edmunds or King\'s Lynn, but not to Ipswich. You can change a booking twice, and cancellation-finder apps have not been allowed since 12 May 2026.',
-        ],
-      },
-    ],
+    // This page has its own layout, pages/test-centres.astro, and its words live
+    // there. It is not built by the shared template, so it has no sections.
+    sections: [],
     faqs: [
       {
         q: 'Can I book any driving test centre?',

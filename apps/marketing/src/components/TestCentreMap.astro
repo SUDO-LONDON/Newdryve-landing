@@ -1,0 +1,166 @@
+---
+/**
+ * The map on /test-centres: Norwich's test centre and the three centres a
+ * Norwich test can move to, on an outline of Norfolk and north Suffolk.
+ *
+ * The centres are placed to scale from their postcodes (lib/centre-figures.ts
+ * reads them from data/driving-test-centres.ts). The coastline is a
+ * simplified outline (data/norfolk-coast.ts). The dashed lines are straight
+ * lines, not roads, and the caption says so.
+ *
+ * The drawing is an SVG that scales with the card. The dots and names sit on
+ * top as HTML, placed by percentage, so the text stays a readable size on a
+ * phone instead of shrinking with the drawing.
+ */
+import { norfolkCoast } from '../data/norfolk-coast';
+import type { ComparedCentre, NearbyCentre } from '../lib/centre-figures';
+
+interface Props {
+  norwich: ComparedCentre;
+  nearby: readonly NearbyCentre[];
+  class?: string;
+}
+
+const { norwich, nearby, class: className = '' } = Astro.props;
+
+/* What the map shows, and its scale. One degree of longitude is shorter than
+   one of latitude this far north, so the two are scaled separately. */
+const BOUNDS = { north: 53.035, south: 52.13, west: 0.12, east: 1.95 };
+const KM_PER_DEGREE_LAT = 111.2;
+const KM_PER_DEGREE_LON = 111.32 * Math.cos((52.6 * Math.PI) / 180);
+const PX_PER_KM = 4.6;
+
+const x = (longitude: number) => (longitude - BOUNDS.west) * KM_PER_DEGREE_LON * PX_PER_KM;
+const y = (latitude: number) => (BOUNDS.north - latitude) * KM_PER_DEGREE_LAT * PX_PER_KM;
+const WIDTH = Math.round(x(BOUNDS.east));
+const HEIGHT = Math.round(y(BOUNDS.south));
+
+type Point = readonly [number, number];
+const at = ([px, py]: Point) => `${px.toFixed(1)} ${py.toFixed(1)}`;
+
+/* A smooth line through the coast points (Catmull-Rom, as Bézier curves). */
+const coast: Point[] = norfolkCoast.map(([latitude, longitude]) => [x(longitude), y(latitude)]);
+let coastPath = `M${at(coast[0])}`;
+for (let i = 0; i < coast.length - 1; i++) {
+  const before = coast[Math.max(i - 1, 0)];
+  const from = coast[i];
+  const to = coast[i + 1];
+  const after = coast[Math.min(i + 2, coast.length - 1)];
+  const c1: Point = [from[0] + (to[0] - before[0]) / 6, from[1] + (to[1] - before[1]) / 6];
+  const c2: Point = [to[0] - (after[0] - from[0]) / 6, to[1] - (after[1] - from[1]) / 6];
+  coastPath += ` C${at(c1)} ${at(c2)} ${at(to)}`;
+}
+/* The land: everything south and west of the coast, out past the edges. */
+const landPath = `${coastPath} L${coast[coast.length - 1][0].toFixed(1)} ${HEIGHT + 20} L-20 ${HEIGHT + 20} L-20 ${coast[0][1].toFixed(1)} Z`;
+
+const place = (px: number, py: number) =>
+  `left:${((px / WIDTH) * 100).toFixed(2)}%;top:${((py / HEIGHT) * 100).toFixed(2)}%`;
+
+const home = { px: x(norwich.longitude), py: y(norwich.latitude) };
+const others = nearby.map((centre) => {
+  const px = x(centre.longitude);
+  const py = y(centre.latitude);
+  return {
+    ...centre,
+    px,
+    py,
+    mid: { px: (home.px + px) / 2, py: (home.py + py) / 2 },
+    // A name hard against the right edge is set to end at its dot, not centred on it.
+    nearRightEdge: px / WIDTH > 0.8,
+  };
+});
+
+const list = (names: string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+const label = `Map of Norfolk and north Suffolk. Norwich's driving test centre, ${norwich.name}, with the three centres a Norwich test can move to: ${list(
+  nearby.map((centre) => `${centre.name}, ${centre.miles} miles ${centre.direction}`),
+)}.`;
+---
+
+<figure class={`nd-card-lg nd-shadow overflow-hidden ${className}`}>
+  <div class="relative bg-avatar-tile">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label} class="block h-auto w-full">
+      <path d={landPath} class="fill-paper"></path>
+      <path
+        d={coastPath}
+        fill="none"
+        class="stroke-forest"
+        stroke-width="2"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+        vector-effect="non-scaling-stroke"></path>
+      {
+        others.map((centre) => (
+          <line
+            x1={home.px.toFixed(1)}
+            y1={home.py.toFixed(1)}
+            x2={centre.px.toFixed(1)}
+            y2={centre.py.toFixed(1)}
+            class="stroke-forest"
+            stroke-width="2"
+            stroke-dasharray="1 7"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        ))
+      }
+    </svg>
+
+    <!-- Dots, names and miles. The cards under the map say the same, so these are hidden from screen readers. -->
+    <div aria-hidden="true">
+      {
+        others.map((centre) => (
+          <>
+            <span
+              class="absolute hidden -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-forest bg-paper px-2.5 py-0.5 text-[13px] leading-tight font-semibold whitespace-nowrap sm:block"
+              style={place(centre.mid.px, centre.mid.py)}
+            >
+              {centre.miles} miles
+            </span>
+            <span
+              class="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-forest bg-pink"
+              style={place(centre.px, centre.py)}
+            />
+            <span
+              class:list={[
+                'absolute mt-3 text-[13px] leading-tight font-semibold whitespace-nowrap sm:text-[14px]',
+                // Ends just short of its dot, so it stays on the land and off the coastline.
+                centre.nearRightEdge ? '-ml-2 -translate-x-full' : '-translate-x-1/2',
+              ]}
+              style={place(centre.px, centre.py)}
+            >
+              {centre.name}
+            </span>
+          </>
+        ))
+      }
+
+      <span
+        class="absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-forest bg-mint"
+        style={place(home.px, home.py)}
+      >
+        <span class="size-2.5 rounded-full bg-forest"></span>
+      </span>
+      <!-- On a phone the name ends above its dot, so it does not run into the coast to the east. -->
+      <span
+        class="absolute -mt-6 -translate-x-[82%] -translate-y-full text-right leading-tight whitespace-nowrap sm:-translate-x-1/2 sm:text-center"
+        style={place(home.px, home.py)}
+      >
+        <span class="font-heading block text-[17px] font-extrabold tracking-[-0.02em] sm:text-[19px]">Norwich</span>
+        <span class="block text-[13px] font-semibold sm:text-[14px]">{norwich.name}</span>
+      </span>
+    </div>
+  </div>
+
+  <figcaption class="border-t-2 border-dashed border-forest px-5 py-4 sm:px-6">
+    <ul class="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+      <li class="inline-flex items-center gap-2">
+        <span class="size-3.5 shrink-0 rounded-full border-2 border-forest bg-mint"></span>Norwich’s car test centre
+      </li>
+      <li class="inline-flex items-center gap-2">
+        <span class="size-3.5 shrink-0 rounded-full border-2 border-forest bg-pink"></span>Where a Norwich test can move to
+      </li>
+    </ul>
+    <p class="nd-help mt-2">Centres are to scale. Miles are in a straight line. The coastline is simplified.</p>
+  </figcaption>
+</figure>

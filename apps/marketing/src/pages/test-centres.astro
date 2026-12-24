@@ -1,0 +1,357 @@
+---
+/**
+ * /test-centres: driving test centres near Norwich.
+ *
+ * Remade in December 2026. It used to be built by the shared content template
+ * ([...slug].astro), which gave it a very tall fact card with a made-up map
+ * and long bands of text. It now has its own page, one idea per band:
+ *
+ *   1. Hero (mint): the answer, and a map drawn to scale
+ *   2. The four centres side by side: pass rate, typical wait, how far
+ *   3. Choose before you book: the 2026 rule on moving a test
+ *   4. Forest band: the one rule of thumb
+ *   5. Questions and sources
+ *   6. Keep reading: guides, and lessons by town
+ *   7. Get the app
+ *
+ * Its title, description, h1, questions, sources and related pages still live
+ * in src/content/seo-pages.ts (slug "test-centres"), because other pages link
+ * to it from there. The words on this page live here.
+ *
+ * Nothing here adds a fact. Every figure is read from the guide that already
+ * states it with its source (see src/lib/centre-figures.ts), and the dates in
+ * the copy below are the ones in those guides. When DVSA's figures are
+ * updated in the guides, this page follows on the next build.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AppBand from '../components/AppBand.astro';
+import Faq from '../components/Faq.astro';
+import Scallop from '../components/Scallop.astro';
+import TestCentreMap from '../components/TestCentreMap.astro';
+import { GUIDE_SOURCES } from '../content/guide-sources';
+import { getRelatedPages, pagePath, seoPageMap } from '../content/seo-pages';
+import {
+  figuresSource,
+  greatBritain,
+  movesSource,
+  nearbyCentres,
+  norwichCentre,
+  passRatePeriod,
+  waitPeriod,
+} from '../lib/centre-figures';
+import {
+  breadcrumbSchema,
+  contentPageSchema,
+  faqSchema,
+  isoDate,
+  organizationSchema,
+  websiteSchema,
+} from '../lib/schema';
+
+const page = seoPageMap.get('test-centres');
+const peachman = seoPageMap.get('test-centres/norwich-peachman-way');
+const jupiter = seoPageMap.get('test-centres/norwich-jupiter-road');
+if (!page || !peachman || !jupiter) throw new Error('test-centres: a test-centre page is missing from seo-pages.ts');
+
+const path = pagePath(page);
+const breadcrumbTrail = [
+  { name: 'Home', path: '/' },
+  { name: page.h1, path },
+];
+const jsonLd = [
+  organizationSchema,
+  websiteSchema,
+  contentPageSchema(page),
+  ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
+  breadcrumbSchema(breadcrumbTrail),
+];
+
+const factOf = (of: typeof page, label: string) => of.quickFacts.find((fact) => fact.label === label)?.value;
+
+const peachmanAddress = factOf(peachman, 'Address');
+/* "Closed on 31 October 2026" */
+const jupiterStatus = factOf(jupiter, 'Status');
+/* "Pick the centre your instructor can prepare you for properly" */
+const rule = factOf(page, 'Decision rule');
+/* "Wymondham, Dereham, ... and Thetford" */
+const norfolkAreas = factOf(page, 'Norfolk areas');
+
+const nearbyNames = nearbyCentres.map((centre) => centre.name);
+const nearbyList = `${nearbyNames.slice(0, -1).join(', ')} or ${nearbyNames[nearbyNames.length - 1]}`;
+
+/* The one related list, in two parts: guides as cards, towns as a row of links. */
+const related = getRelatedPages(page);
+const guides = related.filter((entry) => !entry.slug.startsWith('driving-lessons/'));
+const towns = related.filter((entry) => entry.slug.startsWith('driving-lessons/'));
+
+const bigNumber = 'nd-number block text-[clamp(44px,5.4vw,68px)]';
+const unit = 'ml-1.5 text-[0.36em] tracking-[-0.02em]';
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  path={path}
+  jsonLd={jsonLd}
+  type="article"
+  modified={isoDate(page.lastReviewed)}
+  footerEdge="pink"
+>
+  <article>
+    <!-- 1. Hero: the answer, and the map. -->
+    <section class="bg-mint">
+      <div
+        class="nd-container grid items-center gap-10 pt-8 pb-16 md:pt-12 md:pb-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16"
+      >
+        <div class="min-w-0">
+          <nav aria-label="Breadcrumb" class="text-[15px] font-semibold">
+            <ol class="flex flex-wrap items-center gap-x-2">
+              <li><a href="/" class="inline-flex min-h-11 items-center underline">Home</a></li>
+              <li class="flex items-center gap-2">
+                <span aria-hidden="true">/</span><span aria-current="page">{page.h1}</span>
+              </li>
+            </ol>
+          </nav>
+
+          <h1 class="nd-h1 mt-4">{page.h1}</h1>
+          <p class="nd-lede mt-6 max-w-[30em]">{page.summary}</p>
+          <p class="mt-6 max-w-[36em] text-[15px] text-forest-soft">
+            Reviewed {page.lastReviewed}. {page.updatedNote}
+          </p>
+        </div>
+
+        <TestCentreMap norwich={norwichCentre} nearby={nearbyCentres} class="min-w-0" />
+      </div>
+    </section>
+
+    <!-- 2. The four centres, side by side. -->
+    <section id="compare" aria-labelledby="compare-heading">
+      <Scallop color="mint" />
+      <div class="nd-container py-14 md:py-20">
+        <h2 id="compare-heading" class="nd-h2">the four, side by side</h2>
+
+        <div
+          class="nd-card-lg nd-shadow mt-10 overflow-hidden bg-avatar-tile md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+        >
+          <div class="flex flex-col items-start p-6 sm:p-8">
+            <p class="nd-tag bg-mint">Norwich’s car test centre</p>
+            <h3 class="nd-h3 mt-4">{norwichCentre.name}</h3>
+            <p class="mt-2 max-w-[26em] text-[17px] leading-snug">{peachmanAddress ?? norwichCentre.postcode}</p>
+            <a href={pagePath(peachman)} class="nd-btn-secondary mt-6">Peachman Way guide</a>
+          </div>
+          <dl class="grid grid-cols-2 border-t-2 border-dashed border-forest md:border-t-0 md:border-l-2">
+            <div class="p-6 sm:p-8">
+              <dt class="nd-small-label">Pass rate</dt>
+              <dd class={`${bigNumber} mt-4`}>{norwichCentre.passRate}</dd>
+              <dd class="nd-help mt-3">Great Britain: {greatBritain.passRate}</dd>
+            </div>
+            <div class="border-l-2 border-dashed border-forest p-6 sm:p-8">
+              <dt class="nd-small-label">Typical wait</dt>
+              <dd class={`${bigNumber} mt-4`}>{norwichCentre.waitWeeks}<span class={unit}>weeks</span></dd>
+              <dd class="nd-help mt-3">Great Britain: {greatBritain.waitWeeks} weeks</dd>
+            </div>
+          </dl>
+        </div>
+
+        <p class="nd-small-label mt-12">A Norwich test can move to one of these three</p>
+        <ul class="mt-4 grid gap-5 md:grid-cols-3">
+          {
+            nearbyCentres.map((centre) => (
+              <li class="nd-card flex flex-col items-start p-6">
+                <p class="nd-chip bg-pink">
+                  {centre.miles} miles {centre.direction}
+                </p>
+                <h3 class="nd-h4 mt-4">{centre.name}</h3>
+                <p class="nd-help mt-1">{centre.postcode}</p>
+                <dl class="mt-5 grid w-full grid-cols-2 gap-4 border-t-2 border-dashed border-forest pt-5">
+                  <div>
+                    <dt class="nd-small-label">Pass rate</dt>
+                    <dd class="nd-number mt-3 text-[40px]">{centre.passRate}</dd>
+                  </div>
+                  <div>
+                    <dt class="nd-small-label">Typical wait</dt>
+                    <dd class="nd-number mt-3 text-[40px]">
+                      {centre.waitWeeks}
+                      <span class={unit}>weeks</span>
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="nd-help mt-8 max-w-[50em]">
+          Pass rates are for car tests, {passRatePeriod}. Waits are the median from booking to test, {waitPeriod}. Miles
+          are in a straight line from Peachman Way. A centre’s pass rate reflects who tests there and how ready they
+          were, as well as the roads. It is not your own chance of passing. Source:{' '}
+          <a href={figuresSource.href} target="_blank" rel="noopener noreferrer" class="font-semibold underline"
+            >{figuresSource.label}</a
+          >, checked {page.lastReviewed}.
+        </p>
+
+        <p class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border-2 border-dashed border-forest px-5 py-4 text-[17px]">
+          <span class="nd-chip">Closed</span>
+          <span>
+            Jupiter Road {jupiterStatus ? jupiterStatus.charAt(0).toLowerCase() + jupiterStatus.slice(1) : 'has closed'}.
+            Its lorry and bus tests moved to Peachman Way.
+          </span>
+          <a href={pagePath(jupiter)} class="inline-flex min-h-11 items-center font-semibold underline"
+            >What changed at Jupiter Road</a
+          >
+        </p>
+      </div>
+    </section>
+
+    <!-- 3. The 2026 rule on moving a test. -->
+    <section aria-labelledby="choose-heading" class="bg-chip">
+      <div class="nd-container py-14 md:py-20">
+        <div class="grid gap-x-16 gap-y-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
+          <h2 id="choose-heading" class="nd-h2">choose before you book</h2>
+          <p class="nd-lede max-w-[28em]">Moving a test later is limited, so settle on the centre first.</p>
+        </div>
+
+        <ul class="mt-10 grid gap-5 md:grid-cols-3">
+          <li class="nd-card p-6">
+            <h3 class="nd-h4">the 3 nearest</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              Since 9 June 2026 a booked test can only move to one of the 3 centres nearest to where it is booked, or
+              back to the centre you first booked.
+            </p>
+          </li>
+          <li class="nd-card p-6">
+            <h3 class="nd-h4">not Ipswich</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              From Norwich that is {nearbyList}. Ipswich is not one of them, so to test there, book it there from the
+              start.
+            </p>
+          </li>
+          <li class="nd-card p-6">
+            <h3 class="nd-h4">two changes</h3>
+            <p class="mt-3 text-[17px] leading-snug">
+              You can change a booking twice. Cancellation-finder apps have not been allowed since 12 May 2026.
+            </p>
+          </li>
+        </ul>
+
+        <p class="nd-help mt-8">
+          Source:{' '}
+          <a href={movesSource.href} target="_blank" rel="noopener noreferrer" class="font-semibold underline"
+            >{movesSource.label}</a
+          >{' '}and{' '}
+          <a
+            href={GUIDE_SOURCES.govBookingRules2026.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold underline">{GUIDE_SOURCES.govBookingRules2026.label}</a
+          >, checked {page.lastReviewed}.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. The one rule of thumb. -->
+    {
+      rule && (
+        <section class="on-forest bg-forest text-paper">
+          <Scallop color="chip" />
+          <div class="nd-container py-16 md:py-24">
+            <p class="nd-hand text-[28px] text-mint">rule of thumb</p>
+            <h2 class="nd-h2 mt-3 max-w-[18ch]">{rule.charAt(0).toLowerCase() + rule.slice(1)}.</h2>
+            <p class="nd-lede mt-6 max-w-[32em]">
+              Ask them where your lessons can prepare you well, then look at dates. A faster slot is not worth much if it
+              lowers your chance of passing.
+            </p>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- 5. Questions and sources. On a wide screen the sources sit under the heading, beside the questions. -->
+    <section id="faq" class="nd-section" aria-labelledby="faq-heading">
+      <div
+        class="nd-container grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]"
+      >
+        <h2 id="faq-heading" class="nd-h2">questions</h2>
+        <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Faq items={page.faqs} openFirst={false} />
+        </div>
+
+        <div class="lg:col-start-1 lg:row-start-2">
+          <h3 class="nd-small-label">Sources, checked {page.lastReviewed}</h3>
+          <ul class="mt-1 flex flex-col">
+            {
+              page.sources.map((source) => (
+                <li>
+                  <a
+                    href={source.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-11 items-center py-1 text-[15px] leading-snug text-forest-soft underline"
+                  >
+                    {source.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. The one related list: guides, then lessons by town. -->
+    <section aria-labelledby="related-heading" class="bg-chip">
+      <Scallop color="paper" />
+      <div class="nd-container py-14 md:py-20">
+        <h2 id="related-heading" class="nd-h2">keep reading</h2>
+        <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {
+            guides.map((entry) => (
+              <li>
+                <a
+                  href={pagePath(entry)}
+                  class="nd-card flex h-full flex-col gap-2 p-6 no-underline transition-transform hover:shadow-[0_5px_0_var(--forest)] motion-safe:hover:-translate-y-0.5"
+                >
+                  <span class="nd-small-label text-forest-soft">{entry.kicker}</span>
+                  <span class="nd-h4">{entry.h1}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div
+          class="mt-12 grid gap-x-16 gap-y-6 border-t-2 border-dashed border-forest pt-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+        >
+          <div>
+            <h3 class="nd-h3">learning outside Norwich?</h3>
+            {
+              norfolkAreas && (
+                <p class="mt-4 max-w-[30em] text-[17px] leading-snug">
+                  Around {norfolkAreas}, the centre that looks closest on a map is not always the best practical choice.
+                  Compare travel time and where your instructor teaches before you pick one.
+                </p>
+              )
+            }
+          </div>
+          <ul class="flex flex-wrap content-start gap-2.5 lg:pt-1.5">
+            {
+              towns.map((entry) => (
+                <li>
+                  <a
+                    href={pagePath(entry)}
+                    class="inline-flex min-h-11 items-center rounded-full border-2 border-forest bg-paper px-4 text-[15px] font-semibold no-underline hover:bg-forest hover:text-mint"
+                  >
+                    {entry.h1}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. The one call to action. -->
+    <AppBand checkHref="/#check" />
+  </article>
+</BaseLayout>
