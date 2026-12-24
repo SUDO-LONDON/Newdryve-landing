@@ -5,6 +5,7 @@ import {
   fetchNorwichAvailability,
   formatPrice,
   formatSlot,
+  lessonLabel,
   previewSlots,
   publicName,
 } from "@/apps/marketing/src/lib/norwich-availability";
@@ -98,6 +99,38 @@ describe("fetchNorwichAvailability", () => {
     expect(seen.some((u) => u.includes("org-2"))).toBe(false);
   });
 
+  it("asks for a lesson each listing sells, not always 1 hour", async () => {
+    const { fetcher, seen } = fakeApi({
+      "/v1/instructors": {
+        items: [{ id: "solo-1", display_name: "Pat Jones" }],
+        organisations: [
+          {
+            id: "org-1",
+            name: "Chilled Driving",
+            service_cities: ["Norwich"],
+            lesson_types: [
+              { code: "2h", duration_minutes: 120 },
+              { code: "mock_test", duration_minutes: 40 },
+              { code: "90m", duration_minutes: 90 },
+            ],
+          },
+        ],
+      },
+      "/v1/instructors/solo-1/lesson-types": { items: [{ code: "2h", duration_minutes: 120 }] },
+      "/v1/instructors/solo-1/availability": { slots: [] },
+      "/v1/discovery/organisations/org-1": { members: [{ instructor_id: "m1", display_name: "Simon Dale" }] },
+      "/v1/discovery/organisations/org-1/availability": { slots: [{ starts_at: "2026-12-19T14:00:00.000Z" }] },
+      "/v1/discovery/organisations/org-1/availability?member=m1": { slots: [{ starts_at: "2026-12-19T14:00:00.000Z" }] },
+    });
+    const data = await fetchNorwichAvailability({ fetcher, env: { NEWDRYVE_API_ORIGIN: API }, now });
+    expect(data.listings.map((l) => [l.name, l.lessonMinutes])).toEqual([["Chilled Driving", 90], ["Pat J.", 120]]);
+    const school = seen.filter((u) => u.includes("org-1/availability"));
+    expect(school).toHaveLength(2);
+    expect(school.every((u) => new URL(u).searchParams.get("lesson_type_code") === "90m")).toBe(true);
+    expect(new URL(seen.find((u) => u.includes("solo-1/availability"))!).searchParams.get("duration_minutes")).toBe("120");
+    expect([60, 90, 120].map(lessonLabel)).toEqual(["1-hour lessons", "90-minute lessons", "2-hour lessons"]);
+  });
+
   it("keeps a listing whose slot read fails, as fully booked", async () => {
     const { fetcher } = fakeApi({
       "/v1/instructors": { items: [{ id: "solo-1", display_name: "Pat Jones" }] },
@@ -126,6 +159,7 @@ describe("currentListings and the change fingerprint", () => {
     instructorCount: 1,
     ratingAvg: null,
     ratingCount: 0,
+    lessonMinutes: 60,
     freeSlotCount: starts.length,
     nextFree: starts.map((startsAt) => ({ startsAt })),
     teachers: [],

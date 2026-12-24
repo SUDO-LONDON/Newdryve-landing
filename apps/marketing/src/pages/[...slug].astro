@@ -62,7 +62,8 @@ const path = pagePath(page);
 const relatedPages = getRelatedPages(page);
 const isTestCentreChild = page.slug.startsWith('test-centres/');
 const isTownWaitlistPage =
-  page.slug.startsWith('driving-lessons/') && page.slug !== 'driving-lessons/norwich';
+  page.slug.startsWith('driving-lessons/') &&
+  page.quickFacts.some((fact) => fact.label === 'Coverage status' && fact.value.startsWith('No '));
 const townName = isTownWaitlistPage ? page.h1.replace('Driving lessons in ', '') : '';
 const breadcrumbTrail = [
   { name: 'Home', path: '/' },

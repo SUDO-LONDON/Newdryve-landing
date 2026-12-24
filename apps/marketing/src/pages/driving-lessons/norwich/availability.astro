@@ -19,6 +19,7 @@ import {
   formatSlot,
   gearboxLabel,
   getNorwichAvailability,
+  lessonLabel,
 } from '../../../lib/norwich-availability';
 import { pageMeta } from '../../../lib/seo';
 
@@ -184,7 +185,7 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                     {l.nextFree.length ? (
                       <>
                         <p class="text-[15px] font-semibold">
-                          Next free 1-hour lessons
+                          Next free {lessonLabel(l.lessonMinutes)}
                           {l.freeSlotCount > l.nextFree.length && (
                             <span class="font-normal"> ({l.freeSlotCount} free start times in the next {data.windowDays} days)</span>
                           )}
@@ -245,7 +246,7 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
           </li>
         </ol>
         <p class="mt-5 text-[15px]">
-          Times are 1-hour lessons in UK time and can be taken by another learner at any moment; the app always has the latest.
+          Times are lesson start times in UK time and can be taken by another learner at any moment; the app always has the latest.
           Learning to drive in {CITY}? See our <a href="/driving-lessons/norwich" class="font-semibold underline"
             >{CITY} learner guide</a
           > and the <a href="/test-centres/norwich-peachman-way" class="font-semibold underline">Peachman Way test centre</a>.
