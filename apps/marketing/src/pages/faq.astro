@@ -17,10 +17,9 @@ import GetAppButton from '../components/GetAppButton.astro';
 import { BRAND } from '../config/site';
 import { FAQ_AUDIENCES, ALL_FAQ_ITEMS, FAQ_COUNT } from '../content/faq';
 import { organizationSchema, websiteSchema, breadcrumbSchema, faqSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Newdryve FAQ: Learning to Drive, Instructors and Driving Schools | Newdryve';
-const description =
-  'Answers for learner drivers, independent driving instructors, instructors at a driving school and the schools themselves: booking, payments, cancellations and payouts, plus licences, the theory and driving tests, and testing in Norwich.';
+const { title, description } = pageMeta('/faq');
 
 const jsonLd = [
   organizationSchema,

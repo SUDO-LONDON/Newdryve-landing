@@ -6,10 +6,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { organizationSchema, breadcrumbSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Request data deletion | Newdryve';
-const description =
-  'Request deletion of your Newdryve account and eligible personal data, including identity checks before data is removed or anonymised.';
+const { title, description } = pageMeta('/datadeletion');
 
 const jsonLd = [
   organizationSchema,

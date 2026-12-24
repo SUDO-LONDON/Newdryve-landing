@@ -7,10 +7,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { organizationSchema, breadcrumbSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Newdryve Privacy Policy | Learner and Instructor Data';
-const description =
-  'Read how NEWDRYVE LTD collects, uses, shares, protects and deletes learner, instructor and account data across the app and website.';
+const { title, description } = pageMeta('/privacy');
 
 const jsonLd = [
   organizationSchema,

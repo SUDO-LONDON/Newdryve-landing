@@ -1,11 +1,16 @@
 <!doctype html>
 <!--
-  Social share card (public/og.png, 1200 x 630) in the redesign style.
+  Social share cards (1200 x 630) in the redesign style. One file draws both:
+  - og.html                    the learner card, saved as public/og.png
+  - og.html?card=instructors   the instructor card, saved as public/og/instructors.png
 
-  To regenerate: open this file in a browser with the viewport set to
-  1200 x 630, wait for the fonts to load, take a screenshot of the viewport
-  and save it over public/og.png. (A real browser is used rather than sharp
-  because sharp can't load the Google Fonts the brand uses.)
+  To regenerate, run `node scripts/generate-og.mjs` (see that file). By hand:
+  open this file in a browser with the viewport set to 1200 x 630, wait for the
+  fonts to load, and save a screenshot of the viewport. (A real browser is used
+  rather than sharp because sharp can't load the Google Fonts the brand uses.)
+
+  After changing a card, bump its version in SHARE_IMAGES (src/lib/seo.ts) so
+  social networks fetch the new image.
 -->
 <html lang="en-GB">
   <head>
@@ -66,5 +71,18 @@
     <h1>driving <span class="l">L</span> lessons, minus the <span class="hl">faff.</span></h1>
     <p>Checked instructors, real availability. Free for learners.</p>
     <img class="car" src="../public/avatars/avatar-pink.png" alt="" />
+
+    <script>
+      // The instructor card: same layout, the instructor page's own words.
+      // The price and commission are the ones in src/config/site.ts (PRICING).
+      if (new URLSearchParams(location.search).get('card') === 'instructors') {
+        document.querySelector('.hand').textContent = 'for driving instructors';
+        const h1 = document.querySelector('h1');
+        h1.style.fontSize = '84px';
+        h1.innerHTML = 'fill your diary. protect your <span class="hl">income.</span>';
+        document.querySelector('p').textContent = 'Diary, pupils and payments in one app. £29/month, 0% commission.';
+        document.querySelector('.car').src = '../public/avatars/avatar-yellow.png';
+      }
+    </script>
   </body>
 </html>

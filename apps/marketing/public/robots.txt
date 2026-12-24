@@ -17,8 +17,11 @@ User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 User-agent: Claude-SearchBot
 User-agent: Claude-User
+User-agent: Claude-Web
 User-agent: PerplexityBot
 User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Amazonbot
 Allow: /
 Disallow: /api/
 Disallow: /ops
@@ -31,12 +34,18 @@ Disallow: /readyz
 # machine-only routes.
 User-agent: GPTBot
 User-agent: ClaudeBot
+User-agent: anthropic-ai
 User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: cohere-ai
+User-agent: CCBot
 Allow: /
 Disallow: /api/
 Disallow: /ops
 Disallow: /v1/
 Disallow: /healthz
 Disallow: /readyz
+
+# A plain-text summary of the site for AI assistants: https://newdryve.com/llms.txt
 
 Sitemap: https://newdryve.com/sitemap-index.xml

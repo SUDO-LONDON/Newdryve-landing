@@ -14,10 +14,9 @@ import {
   faqSchema,
   type FaqItem,
 } from '../../lib/schema';
+import { pageMeta } from '../../lib/seo';
 
-const title = 'Driving Instructor Management Software with Built-In Pupil Booking | Newdryve';
-const description =
-  'Every Newdryve feature for driving instructors: diary, existing pupils, DVSA progress tracking, payments, cancellation protection, expenses, accountant exports and new learners.';
+const { title, description } = pageMeta('/instructors/features');
 
 const FAQ_ITEMS: readonly FaqItem[] = [
   {

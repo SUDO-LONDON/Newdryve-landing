@@ -27,10 +27,9 @@ import PageHero from '../../components/PageHero.astro';
 import { testCentresByCity, testCentreOptionsByCity } from '../../data/driving-test-centres';
 import { defaultInstructorLanguage, instructorLanguages } from '../../data/instructor-languages';
 import { organizationSchema, breadcrumbSchema } from '../../lib/schema';
+import { pageMeta } from '../../lib/seo';
 
-const title = 'Apply to teach with Newdryve | Newdryve';
-const description =
-  'Apply to teach with Newdryve. Set your own hours, areas and prices, pay 0% Newdryve commission on lesson payments, and get approved before taking bookings.';
+const { title, description } = pageMeta('/instructors/apply');
 
 const jsonLd = [
   organizationSchema,

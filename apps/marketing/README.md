@@ -19,10 +19,11 @@ npm run dev               # http://localhost:4321
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Dev server |
-| `npm run build` | Production build to `dist/` |
+| `npm run build` | Production build to `dist/`, then the SEO check (the build fails on an error) |
 | `npm run start` | Serve the build (`node ./dist/server/entry.mjs`) |
 | `npm run check` | Astro + TypeScript diagnostics |
-| `node scripts/generate-og.mjs` | Regenerate `public/og.png` |
+| `npm run check:seo` | Run the SEO check alone on an existing build |
+| `node scripts/generate-og.mjs` | Regenerate the share images (`public/og.png`, `public/og/instructors.png`) |
 
 ## Rendering model
 
@@ -114,6 +115,44 @@ real claim.
 - The late-cancellation window is **24 hours**, matching clause 11 of the Terms.
 - No fabricated social proof. App screenshots carry a "Preview" label and a
   caption disclosing that the instructor profiles shown are sample data.
+
+## SEO rules
+
+The same rules as the Neat website, checked on every build by
+`scripts/check-seo.mjs` (it runs as the last step of `astro build`, from
+`astro.config.mjs`). An error fails the build, so a broken page cannot ship.
+
+- **One place for head tags.** `src/components/SeoHead.astro` writes the title,
+  description, robots, canonical, Open Graph, Twitter and JSON-LD tags for every
+  page. Do not add those tags anywhere else.
+- **One place for titles and descriptions.** Hand-built pages take theirs from
+  `PAGES` in `src/lib/seo.ts`; content pages (towns, test centres, guides) keep
+  theirs beside their text in `src/content`. A title is at most 60 characters,
+  a description 70 to 170, and no two pages share either.
+- **One address per page.** No trailing slash (`/faq`, not `/faq/`), except the
+  home page. The server redirects the slash form (301). Internal links, the
+  canonical tag and the sitemap all use that form; the check fails a link that
+  ends in a slash, points at a page that does not exist, or at an `#anchor`
+  that is not on the page.
+- **One `<h1>` per page**, and no skipped heading levels.
+- **noindex pages** (`/terms`, `/datadeletion`, `/reset-password`, the 404
+  page) carry `noindex, follow`, no canonical, and stay out of the sitemap.
+- **The sitemap** lists every indexable page once. `lastmod` is the date a
+  content page was last reviewed (`lastReviewed`), so change that date when you
+  change the page.
+- **Share images** are 1200 x 630 and listed in `SHARE_IMAGES`
+  (`src/lib/seo.ts`). Bump an image's `version` when you regenerate it.
+- **AI assistants.** `public/robots.txt` names the AI crawlers that may read
+  the site, and `/llms.txt` (`src/pages/llms.txt.ts`) is a plain-text summary
+  built from the same data as the pages.
+- **A moved page** needs a 301 from its old address (see the legacy redirects
+  in `scripts/railway-start-landing.cjs`) and no internal link left pointing at
+  the old one.
+
+Adding a page: add it to `PAGES` (or to `src/content`), give it one `<h1>`,
+link to it from at least one other page, and run `npm run build`. If it is
+served by the Next app or rendered on request, list its path in
+`SERVED_ELSEWHERE` or `SERVER_PAGES` at the top of `scripts/check-seo.mjs`.
 
 ## Deployment (Railway, two services)
 

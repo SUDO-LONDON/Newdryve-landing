@@ -20,6 +20,7 @@ import {
   gearboxLabel,
   getNorwichAvailability,
 } from '../../../lib/norwich-availability';
+import { pageMeta } from '../../../lib/seo';
 
 export const prerender = false;
 
@@ -37,9 +38,7 @@ const updated = data
   ? new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(data.fetchedAt))
   : null;
 
-const title = `Driving Instructors Available in ${CITY} This Week | Newdryve`;
-// No time in the description: search engines keep it far longer than a slot lasts.
-const description = `See which ${CITY} driving instructors are free in the next two weeks, manual and automatic, with prices and next free times. Request a lesson in the Newdryve app.`;
+const { title, description } = pageMeta('/driving-lessons/norwich/availability');
 
 const trail = [
   { name: 'Home', path: '/' },

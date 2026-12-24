@@ -4,18 +4,26 @@ import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import AppHandoffModal from '../components/AppHandoffModal.astro';
 import Analytics from '../components/Analytics.astro';
-import { SITE_URL, BRAND } from '../config/site';
+import SeoHead from '../components/SeoHead.astro';
+import { BRAND } from '../config/site';
+import { PAGES, type PageMeta, type SHARE_IMAGES } from '../lib/seo';
 
 interface Props {
   title: string;
   description: string;
-  /** Root-relative path, e.g. "/instructors". Used for the canonical URL. */
+  /** Root-relative path with no trailing slash, e.g. "/instructors". Used for the canonical URL. */
   path: string;
-  /** JSON-LD objects injected into the head. */
-  jsonLd?: object[];
+  /** The page's own JSON-LD nodes. SeoHead adds the organisation, website and page nodes. */
+  jsonLd?: readonly object[];
   /** Which audience the nav should present. */
   audience?: 'learner' | 'instructor';
   noindex?: boolean;
+  /** Which share image the page uses (see SHARE_IMAGES in src/lib/seo.ts). */
+  share?: keyof typeof SHARE_IMAGES;
+  /** "article" for guides and other dated content. */
+  type?: 'website' | 'article';
+  /** ISO date the content was last reviewed (articles). */
+  modified?: string;
   /** Colour of the band the footer follows, drawn as a scalloped edge into it. */
   footerEdge?: 'mint' | 'pink' | 'paper' | 'chip';
 }
@@ -26,12 +34,18 @@ const {
   path,
   jsonLd = [],
   audience = 'learner',
-  noindex = false,
+  type,
+  modified,
   footerEdge,
 } = Astro.props;
 
-const canonical = new URL(path, SITE_URL).href;
-const ogImage = new URL('/og.png', SITE_URL).href;
+// A page listed in PAGES takes its noindex flag and share image from there.
+const registered: PageMeta | undefined = (PAGES as Record<string, PageMeta>)[path];
+const noindex = Astro.props.noindex ?? registered?.noindex ?? false;
+const share = Astro.props.share ?? registered?.share;
+
+const FONTS =
+  'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Caveat:wght@700&family=Instrument+Sans:wght@400..600&display=swap';
 ---
 
 <!doctype html>
@@ -40,37 +54,16 @@ const ogImage = new URL('/og.png', SITE_URL).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en-GB" href={canonical} />
-    <link rel="alternate" hreflang="x-default" href={canonical} />
-
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
-    {
-      !noindex && (
-        <meta
-          name="robots"
-          content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-        />
-      )
-    }
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={BRAND.name} />
-    <meta property="og:locale" content="en_GB" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Newdryve: book driving lessons in Norwich" />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
+    <SeoHead
+      title={title}
+      description={description}
+      path={path}
+      jsonLd={jsonLd}
+      noindex={noindex}
+      share={share}
+      type={type}
+      modified={modified}
+    />
 
     <!-- Every page opens on the mint header band. -->
     <meta name="theme-color" content="#A5F0BC" />
@@ -103,22 +96,20 @@ const ogImage = new URL('/og.png', SITE_URL).href;
       })();
     </script>
 
+    <!--
+      Fonts load without holding up the first paint: the stylesheet is fetched
+      as a preload and switched on when it arrives. Text shows in the fallback
+      font until then (display=swap), and still loads the normal way without
+      JavaScript.
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Caveat:wght@700&family=Instrument+Sans:wght@400..600&display=swap"
-    />
+    <link rel="preload" as="style" href={FONTS} />
+    <link rel="stylesheet" href={FONTS} media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href={FONTS} /></noscript>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-
-    {
-      jsonLd.map((schema) => (
-        <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
-      ))
-    }
   </head>
 
   <body class="flex min-h-full flex-col bg-paper text-forest">

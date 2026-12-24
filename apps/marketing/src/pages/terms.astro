@@ -12,10 +12,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { organizationSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Terms and Conditions | Newdryve';
-const description =
-  'Read the Newdryve terms for learner accounts, instructor accounts, bookings, payments, cancellations, refunds and account deletion.';
+const { title, description } = pageMeta('/terms');
 
 const sections = [
   {

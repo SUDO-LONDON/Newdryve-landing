@@ -4,6 +4,12 @@
  * green provisional licence to the pink full one, with the car driving it as
  * the page scrolls; £0 gets its own forest band; cancelling and paying moved
  * into the FAQ.
+ *
+ * Tidy (December 2026), back to the order in docs/redesign/
+ * learner-home.reference.html: hero, a slim strip of who is behind newdryve,
+ * the road, the app screens, £0, "starting small", four questions, get the
+ * app. Each section says one thing; anything longer lives on /faq. Keep it
+ * that way: add to an existing section or to /faq before adding a section.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CoverageCheck from '../components/CoverageCheck.astro';
@@ -19,10 +25,9 @@ import {
   learnerServiceSchema,
   breadcrumbSchema,
 } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Book Driving Lessons in Norwich | Newdryve';
-const description =
-  'Book driving lessons in Norwich in the Newdryve app: verified instructors, their real free slots, no ringing round. Free for learners on iPhone and Android.';
+const { title, description } = pageMeta('/');
 
 const jsonLd = [
   organizationSchema,
@@ -42,22 +47,16 @@ const CANCELLATION = [
   { when: 'Within 30 minutes of the start', cost: 'Full price' },
 ];
 
+/* Four questions only: where, cancelling, paying and who the instructors are.
+   Every other learner question is on /faq (src/content/faq.ts). */
 const FAQ = [
   {
     q: 'How do I pay?',
     a: 'At the end of each lesson, by cash, bank transfer or your saved card. Your instructor chooses. A single lesson is never charged when you book; a block of hours, or a school’s trial lesson sold in the app, is paid when you buy it.',
   },
   {
-    q: 'How do I book a lesson?',
-    a: 'Open the app, browse instructors near you and pick a slot from their real availability. You need a valid card saved before you can book, but a single lesson is not charged until after it. Blocks of hours, and a school’s trial lesson sold in the app, are paid when you buy them.',
-  },
-  {
     q: 'Are the instructors qualified?',
-    a: 'Every instructor’s current DVSA registration is checked before their profile goes live. You can also see their experience, specialisms and the areas they cover.',
-  },
-  {
-    q: 'What happens if a card payment fails?',
-    a: 'We try the card again automatically. If it still fails, you can pay in the app with Pay now. Until it’s paid, or your instructor settles it, you can’t book new lessons.',
+    a: 'Every instructor’s current DVSA registration is checked before their profile goes live.',
   },
 ];
 
@@ -76,19 +75,19 @@ const SCREENS = [
   {
     screen: 'learner-discover',
     title: 'Find',
-    body: 'Instructors and schools near you, each with their next free slot.',
+    body: 'Instructors and schools near you, with their next free slot.',
     alt: 'The newdryve Discover screen listing a driving school and an instructor near Norwich, with ratings, prices and next free slots',
   },
   {
     screen: 'learner-bookDate',
     title: 'Book',
-    body: 'Pick a day, then a time that is actually open.',
+    body: 'Pick a day, then a time that is open.',
     alt: 'The newdryve booking screen with a calendar for December and five open times on the chosen day',
   },
   {
     screen: 'learner-progress',
     title: 'Progress',
-    body: 'See which skills are signed off and what comes next.',
+    body: 'See what is signed off and what comes next.',
     alt: 'The newdryve Progress screen showing 12 of 27 skills signed off and a summary of strengths and what to focus on next',
   },
 ];
@@ -123,10 +122,9 @@ const licence =
             >L</span
           > lessons in Norwich, minus the <span class="nd-highlight">faff.</span>
         </h1>
-        <p class="nd-lede mt-7 max-w-[34em]">
-          Find a driving instructor whose DVSA registration we&rsquo;ve checked, see when
-          they&rsquo;re actually free, and request a slot in the app in a few taps. No phone calls,
-          no booking fees.
+        <p class="nd-lede mt-7 max-w-[30em]">
+          Find a driving instructor near you, see when they&rsquo;re actually free, and request a slot
+          in the app. No phone calls.
         </p>
 
         <!--
@@ -164,59 +162,36 @@ const licence =
     </div>
   </section>
 
-  <!-- WHO IS BEHIND IT -->
-  <section id="where-we-are" class="pt-12 md:pt-16" aria-labelledby="where-title">
-    <div class="nd-container grid items-center gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      <div>
-        <h2 id="where-title" class="nd-h3">starting small, on purpose</h2>
-        <p class="mt-3 max-w-[30em] text-[17px]">
-          The app is live on the App Store and Google Play, and we&rsquo;re hand-picking founding
-          instructors in Norwich one at a time. No inflated numbers and no invented reviews.
-        </p>
-        <p class="mt-3 text-[17px]">
-          <a href="/driving-lessons/norwich/availability" class="font-semibold underline"
-            >See who&rsquo;s free in Norwich this week</a
-          >
-        </p>
-      </div>
-      {
-        BACKERS.show && (
-          <div class="flex flex-col gap-5">
-            <div>
-              <p class="nd-small-label mb-2">Backed by</p>
-              <ul class="grid gap-3 sm:grid-cols-3">
-                {BACKERS.backedBy.map((name) => (
-                  <li class="font-heading flex min-h-16 items-center justify-center rounded-2xl border-2 border-chip px-4 py-2 text-center text-lg leading-tight font-bold tracking-[-0.02em]">
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p class="nd-small-label mb-2">Teaching on newdryve</p>
-              <ul class="grid gap-3 sm:grid-cols-3">
-                {BACKERS.teachingOnNewdryve.map((name, index) => (
-                  <li
-                    class:list={[
-                      'font-heading flex min-h-16 items-center justify-center rounded-2xl px-4 py-2 text-center text-lg leading-tight font-bold tracking-[-0.02em]',
-                      index % 2 === 0 ? 'bg-avatar-tile' : 'bg-pink',
-                    ]}
-                  >
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </div>
+  <!-- WHO IS BEHIND IT: one slim strip of names. No heading, no paragraph. -->
+  {
+    BACKERS.show && (
+      <section aria-label="Who is behind newdryve" class="border-b-2 border-forest">
+        <div class="nd-container flex flex-wrap gap-x-[72px] gap-y-4 py-7 md:py-9">
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 sm:gap-x-7">
+            <p class="nd-small-label w-full sm:w-auto">Backed by</p>
+            <ul class="contents">
+              {BACKERS.backedBy.map((name) => (
+                <li class="font-heading text-[17px] font-bold tracking-[-0.02em] sm:text-[19px] md:text-[21px]">{name}</li>
+              ))}
+            </ul>
           </div>
-        )
-      }
-    </div>
-  </section>
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 sm:gap-x-7">
+            <p class="nd-small-label w-full sm:w-auto">Teaching on newdryve</p>
+            <ul class="contents">
+              {BACKERS.teachingOnNewdryve.map((name) => (
+                <li class="font-heading text-[17px] font-bold tracking-[-0.02em] sm:text-[19px] md:text-[21px]">{name}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   <!-- FROM GREEN TO PINK -->
-  <section id="route" class="route pt-12 pb-20 md:pt-16 md:pb-28" aria-labelledby="route-title" data-route>
+  <section id="route" class="route pt-16 pb-20 md:pt-24 md:pb-28" aria-labelledby="route-title" data-route>
     <div class="nd-container">
-      <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-8 border-t-2 border-forest pt-14 md:pt-[72px]">
+      <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
         <div>
           <h2 id="route-title" class="nd-display leading-[1.02]">
             from <span class="nd-mark-mint">green</span><br />to <span class="nd-mark-pink">pink</span>
@@ -226,8 +201,10 @@ const licence =
           </p>
         </div>
 
+        <!-- The car you are colouring sits beside the swatches at every
+             width. From 1200px a second one drives the road below. -->
         <div class="flex flex-col items-start gap-3 min-[1200px]:items-end">
-          <Car width={150} class="route-car-still" label="The newdryve car and its driver" />
+          <Car width={150} label="The newdryve car and its driver" />
           <p class="nd-hand text-[26px]">pick your car</p>
           <div role="group" aria-label="Car colour" class="flex items-center gap-3 rounded-full bg-chip px-4 py-3">
             {
@@ -319,7 +296,12 @@ const licence =
             <span class="nd-marker road-marker" aria-hidden="true">2</span>
             <div class="road-text">
               <h3 class="nd-h3">Book a slot that&rsquo;s actually free</h3>
-              <p class="mt-2.5 text-[17px]">Real open slots, not a contact form. Pick one and confirm.</p>
+              <p class="mt-2.5 text-[17px]">
+                Real open slots, not a contact form.
+                <a href="/driving-lessons/norwich/availability" class="font-semibold underline"
+                  >See who&rsquo;s free in Norwich this week</a
+                >.
+              </p>
             </div>
             <div class="road-card nd-card nd-shadow flex flex-col gap-3 px-5 py-4 text-left" data-slot-picker>
               <div class="flex items-center justify-between gap-3">
@@ -352,7 +334,7 @@ const licence =
             <div class="road-text">
               <h3 class="nd-h3">Know what to practise next</h3>
               <p class="mt-2.5 text-[17px]">
-                Every lesson and signed-off skill in one place, so you know how close you are.
+                Every lesson and signed-off skill in one place.
               </p>
             </div>
             <ul class="road-card flex flex-col rounded-3xl bg-forest px-5 py-2.5 text-left font-semibold text-paper">
@@ -434,13 +416,24 @@ const licence =
         <p class="nd-hand text-[30px] text-mint">the money bit</p>
         <h2 id="money-title" class="nd-h2 mt-3"><span class="sr-only">£0 </span>in booking fees</h2>
         <p class="nd-lede mt-5 max-w-[26em]">
-          Each instructor sets their own rate and you see it before you book. You pay your instructor
-          for the lesson and nothing to us.
+          Instructors set their own rate, shown before you book. You pay them for the lesson and
+          nothing to us.
         </p>
         <a href="#faq-cancel" class="mt-5 inline-flex min-h-11 items-center font-semibold text-mint underline">
           Cancelling and paying, answered below
         </a>
       </div>
+    </div>
+  </section>
+
+  <!-- WHERE WE ARE -->
+  <section id="where-we-are" class="pt-16 md:pt-24" aria-labelledby="where-title">
+    <div class="nd-container grid items-start gap-x-[72px] gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <h2 id="where-title" class="nd-h2">starting small, on purpose</h2>
+      <p class="nd-lede max-w-[30em] lg:pt-2">
+        The app is live on the App Store and Google Play, and we&rsquo;re hand-picking founding
+        instructors in Norwich one at a time. No inflated numbers, no invented reviews.
+      </p>
     </div>
   </section>
 
@@ -454,8 +447,7 @@ const licence =
       </div>
       <div class="flex flex-col border-t-2 border-forest">
         <!-- The first two answers carry a link and a table, so they are
-             written out here rather than going through the plain-text Faq
-             component. -->
+             written out here; the other two come from FAQ above. -->
         <details class="group border-b-2 border-forest" open>
           <summary class="flex min-h-11 items-center justify-between gap-4 py-5 text-xl font-semibold">
             Is Newdryve available in my area?
@@ -470,7 +462,7 @@ const licence =
             Newdryve is live in Norwich and the surrounding Norfolk area, including Thorpe St Andrew,
             Hellesdon, Sprowston and Costessey. <a href="#check" class="font-semibold underline"
               >Check your postcode</a
-            > and, if we&rsquo;re not there yet, we&rsquo;ll add you to the waitlist.
+            >: if we&rsquo;re not there yet, we&rsquo;ll add you to the waitlist.
           </p>
         </details>
         <details id="faq-cancel" class="group border-b-2 border-forest">
@@ -485,8 +477,8 @@ const licence =
           </summary>
           <div class="mb-6">
             <p class="mb-4 max-w-[34em] text-[17px]">
-              Each instructor or driving school sets their own cancellation policy, and you see it before
-              you book. Unless theirs says otherwise, it works like this:
+              Each instructor or school sets their own policy, shown before you book. Unless theirs says
+              otherwise:
             </p>
             <dl class="flex flex-col rounded-2xl bg-chip px-5 text-[17px]">
               {
@@ -504,8 +496,8 @@ const licence =
               }
             </dl>
             <p class="mt-3 text-base">
-              The last 30 minutes cost the full price under every policy. If your instructor cancels, you
-              never pay. Cancellation fees go to your instructor, and Newdryve takes none of it.
+              The last 30 minutes are full price under every policy. If your instructor cancels, you
+              never pay. Fees go to your instructor, not to Newdryve.
             </p>
           </div>
         </details>
@@ -705,10 +697,6 @@ const licence =
 
     .road-steps > li:nth-child(odd) .road-marker { left: 846px; }
     .road-steps > li:nth-child(even) .road-marker { left: -218px; }
-
-    :global(.route-car-still) {
-      display: none;
-    }
 
     /* The car rides the same path as the SVG road. Its position along it
        (offset-distance) is set by the script from the scroll position. */

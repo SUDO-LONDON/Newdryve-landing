@@ -25,7 +25,7 @@ const REVIEWED = '13 December 2026';
 
 const peachmanWay: SeoPage = {
   slug: 'test-centres/norwich-peachman-way',
-  title: 'Norwich Peachman Way Driving Test Centre: Pass Rate and Waits | Newdryve',
+  title: 'Norwich Peachman Way Driving Test Centre: Pass Rate, Waits',
   description:
     'Norwich Peachman Way driving test centre: the address, its DVSA pass rate (61.7% in 2025–26), waiting times, which centres you can move your test to, and how to prepare.',
   h1: 'Norwich Peachman Way driving test centre',
@@ -403,7 +403,7 @@ const howToBook: SeoPage = {
   slug: 'guides/how-to-book-driving-test',
   title: 'How to Book Your Driving Test in 2026 | Newdryve Guide',
   description:
-    'How to book a practical driving test in 2026: who can book, how many times you can change it, which centres you can move to, the fees, and booking at Norwich Peachman Way.',
+    'How to book a practical driving test in 2026: who can book, how often you can change it, which centres you can move to, the fees, and booking at Peachman Way.',
   h1: 'How to book your driving test',
   kicker: 'Practical test booking',
   summary:
@@ -638,9 +638,9 @@ const waitingTimes: SeoPage = {
 
 const norwichPassRate: SeoPage = {
   slug: 'guides/norwich-driving-test-pass-rate',
-  title: 'Norwich Driving Test Pass Rate 2025–26 (Peachman Way) | Newdryve',
+  title: 'Norwich Driving Test Pass Rate 2025–26 (Peachman Way)',
   description:
-    'The official DVSA pass rate at Norwich Peachman Way: 61.7% from April 2025 to March 2026. First-time and automatic pass rates, the Norwich theory test pass rate, and nearby centres compared.',
+    'The official DVSA pass rate at Norwich Peachman Way: 61.7% from April 2025 to March 2026. Plus first-time, automatic and theory pass rates, and nearby centres.',
   h1: 'Norwich driving test pass rate',
   kicker: 'Norwich test data',
   summary:
@@ -745,9 +745,9 @@ const norwichPassRate: SeoPage = {
 
 const theoryTest: SeoPage = {
   slug: 'guides/theory-test',
-  title: 'Theory Test in Norwich: Pass Mark, Questions and Centre | Newdryve',
+  title: 'Theory Test in Norwich: Pass Mark, Questions and Centre',
   description:
-    'How the car theory test works: 50 questions with a pass mark of 43, hazard perception with a pass mark of 44 out of 75, the £23 fee, what to bring, and the Norwich theory test centre on Surrey Street.',
+    'The car theory test: 50 questions (pass mark 43), hazard perception (44 out of 75), the £23 fee, what to bring, and the Norwich test centre on Surrey Street.',
   h1: 'The theory test, and taking it in Norwich',
   kicker: 'Theory test guide',
   summary:
@@ -934,7 +934,7 @@ const whatHappensOnTest: SeoPage = {
   slug: 'guides/what-happens-on-the-driving-test',
   title: 'What Happens on the Driving Test in 2026 | Newdryve',
   description:
-    'How the practical driving test runs since the November 2025 changes: about 35 minutes, the eyesight check, show me tell me questions, independent driving, stops and manoeuvres.',
+    'How the practical driving test runs since the November 2025 changes: about 35 minutes, the eyesight check, show me tell me, independent driving and manoeuvres.',
   h1: 'What happens on the driving test',
   kicker: 'Practical test guide',
   summary:
@@ -1042,7 +1042,7 @@ const whatHappensOnTest: SeoPage = {
 
 const showMeTellMe: SeoPage = {
   slug: 'guides/show-me-tell-me-questions',
-  title: 'Show Me Tell Me Questions: All 21 for the Car Test | Newdryve',
+  title: 'Show Me Tell Me Questions: All 21 for the Car Test',
   description:
     'All 14 tell me and 7 show me questions from the car driving test, when the examiner asks them, and what a wrong answer costs.',
   h1: 'Show me, tell me questions',
@@ -1334,7 +1334,7 @@ const testDayChecklist: SeoPage = {
 
 const practisingWithFamily: SeoPage = {
   slug: 'guides/practising-with-family-and-friends',
-  title: 'Practising Driving with Family or Friends: The Rules | Newdryve',
+  title: 'Practising Driving with Family or Friends: The Rules',
   description:
     'The rules for private driving practice in Great Britain: who can supervise a learner, insurance, L plates, motorways, night driving, phones and payment.',
   h1: 'Practising with family or friends: the rules',
@@ -1546,9 +1546,9 @@ const failedTest: SeoPage = {
 
 const studentsInNorwich: SeoPage = {
   slug: 'guides/learning-to-drive-as-a-student-in-norwich',
-  title: 'Learning to Drive as a Student in Norwich (UEA and NUA) | Newdryve',
+  title: 'Learning to Drive as a Student in Norwich (UEA and NUA)',
   description:
-    'For UEA and Norwich University of the Arts students learning to drive: your provisional licence, lessons around your timetable, the Norwich test centres, parking at UEA, and driving on a licence from home.',
+    'Learning to drive as a UEA or NUA student: your provisional licence, lessons around your timetable, the Norwich test centres, and driving on a licence from home.',
   h1: 'Learning to drive as a student in Norwich',
   kicker: 'Students',
   summary:
@@ -1671,7 +1671,7 @@ const foreignLicence: SeoPage = {
   slug: 'guides/driving-in-the-uk-on-a-foreign-licence',
   title: 'Driving in the UK on a Foreign Licence | Newdryve',
   description:
-    'How long you can drive in Great Britain on a licence from another country, which licences can be exchanged without a test, and when you need a provisional licence and both tests.',
+    'How long you can drive in Great Britain on a foreign licence, which licences can be exchanged without a test, and when you need a provisional and both tests.',
   h1: 'Driving in the UK on a foreign licence',
   kicker: 'International drivers',
   summary:
@@ -1761,9 +1761,9 @@ const foreignLicence: SeoPage = {
 
 const newDriverRules: SeoPage = {
   slug: 'guides/new-driver-rules',
-  title: 'New Driver Rules: Your First 2 Years After Passing | Newdryve',
+  title: 'New Driver Rules: Your First 2 Years After Passing',
   description:
-    'The rules for new drivers in Great Britain: the 6-point limit in your first 2 years, P plates, Pass Plus, and the minimum learning period the government consulted on in 2026.',
+    'New driver rules in Great Britain: the 6-point limit in your first 2 years, P plates, Pass Plus, and the minimum learning period consulted on in 2026.',
   h1: 'New driver rules: your first 2 years after passing',
   kicker: 'After you pass',
   summary:
@@ -1830,7 +1830,7 @@ const newDriverRules: SeoPage = {
 
 const peachmanRoutes: SeoPage = {
   slug: 'guides/peachman-way-test-routes',
-  title: 'Norwich Peachman Way Test Routes: What to Practise | Newdryve',
+  title: 'Norwich Peachman Way Test Routes: What to Practise',
   description:
     'Why there is no official list of Norwich Peachman Way driving test routes, why route lists online cannot be trusted, and which roads and skills to practise instead.',
   h1: 'Peachman Way test routes: what to practise instead',

@@ -1,0 +1,99 @@
+---
+/**
+ * Every search and sharing tag in the page head, in one place: title,
+ * description, robots, canonical, Open Graph, Twitter, the llms.txt pointer
+ * and the page's structured data. BaseLayout is its only caller, so no page
+ * can ship a head that is missing one of them.
+ *
+ * - An indexable page gets a canonical (its one address, see abs() in
+ *   src/lib/seo.ts). A noindex page gets none, and "noindex, follow" so the
+ *   links on it still count.
+ * - Structured data is one JSON-LD graph (pageGraph() in src/lib/seo.ts).
+ * - scripts/check-seo.mjs checks all of this on every build.
+ */
+import { BRAND } from '../config/site';
+import { organizationSchema, websiteSchema } from '../lib/schema';
+import { abs, pageGraph, shareImage, SHARE_IMAGES } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Root-relative path with no trailing slash, e.g. "/instructors". */
+  path: string;
+  /** The page's own JSON-LD nodes. The organisation, website and page nodes are added here. */
+  jsonLd?: readonly object[];
+  noindex?: boolean;
+  share?: keyof typeof SHARE_IMAGES;
+  /** "article" for guides and other dated content. */
+  type?: 'website' | 'article';
+  /** ISO date (YYYY-MM-DD) the content was last reviewed. */
+  modified?: string;
+}
+
+const {
+  title,
+  description,
+  path,
+  jsonLd = [],
+  noindex = false,
+  share = 'learner',
+  type = 'website',
+  modified,
+} = Astro.props;
+
+const canonical = abs(path);
+const image = shareImage(share);
+const graph = pageGraph({
+  path,
+  title,
+  description,
+  image: image.url,
+  nodes: [organizationSchema, websiteSchema, ...jsonLd],
+  indexable: !noindex,
+  modified,
+});
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{
+  noindex ? (
+    <meta name="robots" content="noindex, follow" />
+  ) : (
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+  )
+}
+{!noindex && <link rel="canonical" href={canonical} />}
+{!noindex && <link rel="alternate" hreflang="en-GB" href={canonical} />}
+{!noindex && <link rel="alternate" hreflang="x-default" href={canonical} />}
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={BRAND.name} />
+<meta property="og:locale" content="en_GB" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image.url} />
+<meta property="og:image:secure_url" content={image.url} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={image.alt} />
+{/* The sitemap reads og:updated_time for the page's lastmod (astro.config.mjs). */}
+{modified && <meta property="og:updated_time" content={modified} />}
+{type === 'article' && modified && <meta property="article:modified_time" content={modified} />}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image.url} />
+<meta name="twitter:image:alt" content={image.alt} />
+
+<link rel="alternate" type="text/plain" href="/llms.txt" title={`${BRAND.name} summary for AI assistants`} />
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+<!-- "<" is escaped so no text in the data can close the script element early. -->
+<script is:inline type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />

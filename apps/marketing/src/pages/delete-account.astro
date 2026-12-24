@@ -2,10 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { organizationSchema, breadcrumbSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Delete Your Newdryve Account';
-const description =
-  'How learners and driving instructors can delete a Newdryve account and what happens to their data.';
+const { title, description } = pageMeta('/delete-account');
 
 const jsonLd = [
   organizationSchema,

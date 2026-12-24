@@ -99,15 +99,18 @@ export function faqSchema(items: readonly FaqItem[]) {
   };
 }
 
+/** The trail to a page, home first. The last entry is the page itself. */
 export function breadcrumbSchema(trail: { name: string; path: string }[]) {
+  const href = (path: string) => new URL(path, SITE_URL).href;
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    '@id': `${href(trail[trail.length - 1].path)}#breadcrumb`,
     itemListElement: trail.map((entry, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: entry.name,
-      item: new URL(entry.path, SITE_URL).href,
+      item: href(entry.path),
     })),
   };
 }

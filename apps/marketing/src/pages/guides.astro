@@ -15,10 +15,9 @@ import { SITE_URL } from '../config/site';
 import { GUIDE_GROUPS } from '../content/learner-guides';
 import { pagePath, seoPageMap, seoPages, type SeoPage } from '../content/seo-pages';
 import { organizationSchema, websiteSchema, breadcrumbSchema } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Learner Driver Guides for Norwich and the UK | Newdryve';
-const description =
-  'Guides for learner drivers: provisional licences, lessons, the theory test, booking under the 2026 rules, what happens on the driving test, and the Norwich Peachman Way test centre.';
+const { title, description } = pageMeta('/guides');
 
 const grouped = new Set(GUIDE_GROUPS.flatMap((group) => group.slugs));
 const groups: { id: string; title: string; intro: string; pages: SeoPage[] }[] = [

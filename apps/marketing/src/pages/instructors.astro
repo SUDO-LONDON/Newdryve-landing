@@ -14,10 +14,9 @@ import {
   faqSchema,
   type FaqItem,
 } from '../lib/schema';
+import { pageMeta } from '../lib/seo';
 
-const title = 'Driving Instructor App: Diary, Pupils, Payments and New Learners | Newdryve';
-const description =
-  'The all-in-one app for driving instructors: diary, pupils, DVSA progress tracking, payments, expenses and cancellation protection, plus new learners. GBP29/month, 0% commission.';
+const { title, description } = pageMeta('/instructors');
 
 const FAQ_ITEMS: readonly FaqItem[] = [
   {

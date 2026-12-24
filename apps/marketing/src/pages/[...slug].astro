@@ -190,7 +190,15 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={page.title} description={page.description} path={path} jsonLd={jsonLd} footerEdge="pink">
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  path={path}
+  jsonLd={jsonLd}
+  type={page.schemaKind === 'Article' ? 'article' : 'website'}
+  modified={reviewedIso}
+  footerEdge="pink"
+>
   <article>
     <!-- Hero: mint, carrying straight on from the header band. -->
     <section class="bg-mint">

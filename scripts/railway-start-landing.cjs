@@ -51,12 +51,21 @@ function routeTarget(req) {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const path = url.pathname;
 
+  // Old addresses that have moved for good. A 301 tells search engines to
+  // carry the old address's standing over to the new one; the sign-in
+  // redirect below stays temporary (307).
   if (path === "/delete-account.html") {
-    return { redirect: "/delete-account" + url.search };
+    return { redirect: "/delete-account" + url.search, permanent: true };
   }
 
   if (path === "/privacy.html") {
-    return { redirect: "/privacy" + url.search };
+    return { redirect: "/privacy" + url.search, permanent: true };
+  }
+
+  // The home page has one address. /index.html would otherwise serve a
+  // second copy of it.
+  if (path === "/index.html") {
+    return { redirect: "/" + url.search, permanent: true };
   }
 
   if ((path === "/" || path === "") && (url.searchParams.has("code") || url.searchParams.has("token_hash"))) {
@@ -133,7 +142,7 @@ const server = http.createServer((req, res) => {
   const target = routeTarget(req);
 
   if (target.redirect) {
-    res.writeHead(307, { location: target.redirect });
+    res.writeHead(target.permanent ? 301 : 307, { location: target.redirect });
     res.end();
     return;
   }

@@ -1,0 +1,54 @@
+---
+/**
+ * The page for an address that does not exist. It is served with a 404
+ * status, kept out of search results (noindex, no canonical) and out of the
+ * sitemap, and points people at the pages they most likely wanted.
+ *
+ * Rendered on request, not prerendered: with the Node adapter a prerendered
+ * 404 page makes the address /404 itself answer 500.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { pageMeta } from '../lib/seo';
+
+export const prerender = false;
+
+const { title, description } = pageMeta('/404');
+
+const LINKS = [
+  { href: '/driving-lessons/norwich', label: 'Driving lessons in Norwich', note: 'Instructors and their free slots' },
+  { href: '/guides', label: 'Learner guides', note: 'Licences, lessons and both tests' },
+  { href: '/test-centres', label: 'Test centres near Norwich', note: 'Peachman Way and the alternatives' },
+  { href: '/instructors', label: 'For instructors', note: 'The app for your diary, pupils and payments' },
+  { href: '/faq', label: 'FAQ', note: 'Booking, paying and cancelling' },
+];
+---
+
+<BaseLayout title={title} description={description} path="/404" footerEdge="paper">
+  <PageHero
+    hand="wrong turn"
+    title="this page isn't here"
+    lede="The link may be old, or the address has a typo. One of these should get you back on the road."
+    carColor="#FFD96B"
+  >
+    <a href="/" class="nd-btn nd-btn-lg mt-8">Go to the home page</a>
+  </PageHero>
+
+  <div class="nd-container py-14 md:py-20">
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        LINKS.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class="nd-card flex h-full flex-col gap-2 p-6 no-underline transition-transform hover:shadow-[0_5px_0_var(--forest)] motion-safe:hover:-translate-y-0.5"
+            >
+              <span class="nd-h4">{link.label}</span>
+              <span class="text-[17px]">{link.note}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>

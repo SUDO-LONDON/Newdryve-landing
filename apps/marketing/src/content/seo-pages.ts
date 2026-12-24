@@ -116,7 +116,7 @@ const sources = {
 const basePages: readonly SeoPage[] = [
   {
     slug: 'driving-lessons/norwich',
-    title: 'Driving Instructors in Norwich with Real Availability | Newdryve',
+    title: 'Driving Instructors in Norwich with Real Availability',
     description:
       'Find verified driving instructors in Norwich, see their real free slots, manual or automatic, and request a lesson in the app. No ringing round, no learner fees.',
     h1: 'Driving lessons in Norwich',
