@@ -87,6 +87,7 @@ function OrderCard({ order }: { order: SiteOrder }) {
       <dl className="mt-2 space-y-1 text-[15px] leading-[22px]">
         {order.slot ? <Fact label="Booked for" value={`${day(order.slot.date)} ${order.slot.date.slice(0, 4)}, ${slotTime(order.slot.time)}`} /> : null}
         {order.detail ? <Fact label={order.detail.label} value={order.detail.value} /> : null}
+        {order.answers?.map((a) => <Fact key={a.label} label={a.label} value={a.value} />)}
         {order.address ? <Fact label="Post to" value={order.address.join(", ")} /> : null}
         {order.money ? (
           <Fact

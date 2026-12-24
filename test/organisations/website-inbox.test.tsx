@@ -127,6 +127,12 @@ describe("enquiries", () => {
 });
 
 describe("orders", () => {
+  it("shows what the website asked, such as the date of birth", () => {
+    list([order("o1", { answers: [{ label: "Date of birth of the young driver", value: "1 February 2012" }] })]);
+    expect(screen.getByText("Date of birth of the young driver:")).toBeTruthy();
+    expect(screen.getByText("1 February 2012")).toBeTruthy();
+  });
+
   it("shows what was bought, for when, for whom and where it goes", () => {
     list([order("o1")]);
     const card = within(screen.getByRole("article", { name: "Order from Test Buyer" }));
