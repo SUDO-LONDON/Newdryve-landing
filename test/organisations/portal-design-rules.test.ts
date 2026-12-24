@@ -15,8 +15,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const ROOT = join(__dirname, "..", "..");
-// The instructor portal (/instructors/portal) has the same look and the same rules.
-const DIRS = ["components/organisations", "app/organisations", "components/instructor-portal", "app/instructors/portal"];
+// The instructor portal (/instructors/portal) and the founders' ops portal (/ops) have the same look and the same rules.
+const DIRS = ["components/organisations", "app/organisations", "components/instructor-portal", "app/instructors/portal", "components/ops", "app/ops"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -45,7 +45,7 @@ const RULES: Array<{ name: string; pattern: RegExp }> = [
   { name: "a shadow, gradient, blur or glass", pattern: /\bshadow(?!-(?:pop|raise)\b)(-[a-z0-9[]|\b)|bg-gradient|bg-linear|bg-radial|\bblur\b|blur-|backdrop-/ },
   {
     name: "an old portal colour",
-    pattern: /racing-green|deep-rose|blush-|\b(bg|text|border)-canvas\b|ink-secondary|ink-muted|\b(text|bg)-ink\b|(border|divide)-border\b|\b(bg|text)-(white|black)\b/,
+    pattern: /racing-green|deep-rose|blush-|gradient-bg|hero-bg|\b(bg|text|border)-canvas\b|ink-secondary|ink-muted|\b(text|bg)-ink\b|(border|divide)-border\b|\b(bg|text)-(white|black)\b/,
   },
   {
     name: "a Tailwind palette colour",

@@ -1,4 +1,5 @@
 import MobileReceiptCapture from "@/components/ops/MobileReceiptCapture";
+import { Wordmark } from "@/components/organisations/ui";
 
 // Public, token-gated mobile page opened by scanning the QR on the laptop.
 // Middleware exempts /ops/capture from the founder gate; the token is the
@@ -9,9 +10,9 @@ export default async function CapturePage({ params }: { params: Promise<{ token:
   const { token } = await params;
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
-      <div className="mb-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest text-racing-green">Newdryve</p>
-        <h1 className="font-display text-2xl text-ink">Add a receipt</h1>
+      <div className="mb-6 space-y-4">
+        <div><Wordmark size={26} /></div>
+        <h1 className="font-heading text-[32px] leading-[36px] tracking-[-0.025em]">Add a receipt</h1>
       </div>
       <MobileReceiptCapture token={token} />
     </div>

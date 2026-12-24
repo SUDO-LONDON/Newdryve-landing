@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import InstructorApprovals from "@/components/ops/InstructorApprovals";
 import InstructorBilling from "@/components/ops/InstructorBilling";
+import { Card, EmptyCopy, LinkTabs, Notice, PageHeading } from "@/components/organisations/ui";
 import { logAudit } from "@/lib/ops/audit";
 import { getSessionEmail } from "@/lib/supabase/server";
 import { isFounderEmail } from "@/lib/ops/env";
@@ -70,55 +71,41 @@ export default async function InstructorsPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-          Run the business
-        </p>
-        <h1 className="font-display text-2xl text-ink">
-          {status === "billing" ? "Instructor billing" : "Instructors"}
-        </h1>
-        <p className="max-w-2xl text-sm text-ink-secondary">
-          {status === "billing"
-            ? "Track agreed prices, trials, free-forever memberships, real Stripe payments and renewal dates. Click a monthly amount to change the instructor's next invoice."
-            : "Review applications, agree membership terms and either send Stripe setup or grant free-forever access. Paid and trial accounts stay locked until Stripe confirms setup."}
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeading title={status === "billing" ? "Instructor billing" : "Instructors"}>
+        {status === "billing"
+          ? "What each instructor pays, and when. Press a monthly amount to change their next invoice."
+          : "Check each application, agree the membership, then approve. Accounts stay locked until Stripe setup is done."}
+      </PageHeading>
 
-      <nav className="flex gap-1 border-b border-border">
-        {TABS.map((tab) => (
-          <a
-            key={tab.value}
-            href={`/ops/instructors?status=${tab.value}`}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm transition-colors ${
-              status === tab.value
-                ? "border-racing-green font-semibold text-ink"
-                : "border-transparent text-ink-secondary hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </a>
-        ))}
-      </nav>
+      <LinkTabs
+        label="Instructors by status"
+        current={status}
+        tabs={TABS.map((tab) => ({ ...tab, href: `/ops/instructors?status=${tab.value}` }))}
+      />
 
       {error ? (
-        <div className="rounded-xl border border-border bg-blush-surface p-5 text-sm text-ink-secondary">
+        <Notice tone="red" icon="alert" title="Could not load instructors">
           {error}
-        </div>
+        </Notice>
       ) : applications.length === 0 ? (
-        <div className="rounded-xl border border-border bg-white p-8 text-center">
-          <p className="text-sm text-ink-secondary">
-            {status === "pending"
-              ? "No applications waiting. New ones appear here as soon as they come in."
-              : status === "payment_pending"
-                ? "Nobody is waiting for membership setup."
-                : status === "billing"
-                  ? "No approved instructors with billing terms yet."
-              : status === "active"
-                ? "No approved instructors yet."
-                : "Nothing rejected."}
-          </p>
-        </div>
+        <Card as="div">
+          <EmptyCopy
+            icon="users"
+            title={
+              status === "pending"
+                ? "No applications waiting"
+                : status === "payment_pending"
+                  ? "Nobody is waiting for membership setup"
+                  : status === "billing"
+                    ? "No approved instructors with billing terms yet"
+                    : status === "active"
+                      ? "No approved instructors yet"
+                      : "Nothing rejected"
+            }
+            body={status === "pending" ? "New ones appear here as soon as they come in." : undefined}
+          />
+        </Card>
       ) : status === "billing" ? (
         <InstructorBilling applications={applications} />
       ) : (

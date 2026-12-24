@@ -9,7 +9,8 @@ import type { OpsField, OpsItem } from "@/lib/ops/types";
 import { DUE, OUTREACH, RUN_SECTIONS, TEAM_SECTIONS, type OpsSection } from "@/lib/ops/nav";
 import { isInstructorApiConfigured, listInstructorApplications } from "@/lib/ops/instructors";
 import { isOrganisationApiConfigured, listOrganisations } from "@/lib/ops/organisations";
-import { itemValue, primaryFieldKey } from "@/components/ops/format";
+import { dayLabel, itemValue, primaryFieldKey } from "@/components/ops/format";
+import { Card, CardHeader, EmptyCopy, Icon, PageHeading, Row, StatusPill, type CardTone } from "@/components/organisations/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,6 @@ function todayISO(): string {
 function boardHref(boardId: string): string {
   const base = boardBasePath(boardId);
   return base ? `${base}/${boardId}` : "/ops/outreach";
-}
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 /** Counts from the Newdryve API; null when it is not configured or did not answer. */
@@ -79,8 +76,8 @@ export default async function TodayPage() {
   // Overdue: obligations past their date first (missing one risks repayment), then next actions.
   const obligations = (obligationsRes.data ?? []) as unknown as OpsItem[];
   const openObligation = (o: OpsItem) => typeof o.data?.due_date === "string" && o.stage !== "Complete";
-  type Row = { item: OpsItem; date: string; label: string; kind: string };
-  const overdue: Row[] = [
+  type Due = { item: OpsItem; date: string; label: string; kind: string };
+  const overdue: Due[] = [
     ...obligations
       .filter((o) => openObligation(o) && String(o.data.due_date) < today)
       .map((item) => ({ item, date: String(item.data.due_date), label: String(item.data.obligation ?? titleFor(item)), kind: "Obligation" })),
@@ -92,12 +89,12 @@ export default async function TodayPage() {
     })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
-  const upcoming: Row[] = [
+  const upcoming: Due[] = [
     ...obligations
       .filter((o) => openObligation(o) && String(o.data.due_date) >= today)
       .map((item) => ({ item, date: String(item.data.due_date), label: String(item.data.obligation ?? titleFor(item)), kind: "Obligation" })),
     ...((pipelineRes.data ?? []) as unknown as OpsItem[]).flatMap((p) => {
-      const rows: Row[] = [];
+      const rows: Due[] = [];
       const deadline = p.data?.application_deadline;
       const pitch = p.data?.pitch_date;
       if (typeof deadline === "string" && deadline >= today) rows.push({ item: p, date: deadline, label: `${titleFor(p)}: application deadline`, kind: "Funding" });
@@ -114,151 +111,133 @@ export default async function TodayPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl text-ink">Today</h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-        </p>
-      </div>
+      <PageHeading title="Today">
+        {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }).replace(",", "")}
+      </PageHeading>
 
-      <section aria-labelledby="needs-you">
-        <h2 id="needs-you" className="sr-only">
-          Needs you
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tile
-            href={DUE.href}
-            label="Overdue"
-            value={String(overdue.length)}
-            tone={overdue.length ? "bad" : "good"}
-            note={overdue.length ? "Past their date. Deal with these first." : "Nothing past its date."}
-          />
-          <Tile
-            href="/ops/instructors"
-            label="Applications waiting"
-            value={live ? String(live.pending) : "–"}
-            tone={live?.pending ? "bad" : "plain"}
-            note={live ? `${live.awaitingPayment} approved, awaiting payment` : "Not connected to the API"}
-          />
-          <Tile
-            href="/ops/organisations"
-            label="Schools"
-            value={live ? String(live.schools) : "–"}
-            tone="plain"
-            note={live ? "Active on Newdryve" : "Not connected to the API"}
-          />
-          <Tile
-            href="/ops/money"
-            label="Money left"
-            value={formatPence(leftPence)}
-            tone={leftPence < 0 ? "bad" : "good"}
-            note={`${formatPence(spentPence)} spent of ${formatPence(fundingPence)}`}
-          />
-        </div>
+      <section aria-label="Needs you" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+        <Tile
+          href="/ops/money"
+          label="Money left"
+          value={formatPence(leftPence)}
+          tone={leftPence < 0 ? "red" : "forest"}
+          note={`${formatPence(spentPence)} spent of ${formatPence(fundingPence)}`}
+        />
+        <Tile
+          href={DUE.href}
+          label="Overdue"
+          value={String(overdue.length)}
+          tone={overdue.length ? "pink" : "white"}
+          note={overdue.length ? "Past their date" : "Nothing past its date"}
+        />
+        <Tile
+          href="/ops/instructors"
+          label="Applications waiting"
+          value={live ? String(live.pending) : "–"}
+          tone={live?.pending ? "pink" : "white"}
+          note={live ? `${live.awaitingPayment} approved, awaiting payment` : "Not connected to the API"}
+        />
+        <Tile
+          href="/ops/organisations"
+          label="Schools"
+          value={live ? String(live.schools) : "–"}
+          tone="white"
+          note={live ? "Active on Newdryve" : "Not connected to the API"}
+        />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="overdue-heading">
-          <div className="flex items-center justify-between">
-            <h2 id="overdue-heading" className="font-display text-lg text-ink">
-              Overdue
-            </h2>
-            <Link href={DUE.href} className="text-sm text-racing-green hover:underline">
-              Everything due →
-            </Link>
-          </div>
-          <ul className="mt-3 space-y-2">
-            {overdue.slice(0, 8).map((r, idx) => (
-              <li key={`${r.item.id}-${idx}`}>
-                <Link
-                  href={boardHref(r.item.board_id)}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-blush-border bg-blush-surface px-3 py-2 hover:bg-blush-surface/70"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-ink">{r.label || "Untitled"}</span>
-                    <span className="text-xs text-ink-muted">{r.kind}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-medium text-deep-rose">{shortDate(r.date)}</span>
-                </Link>
-              </li>
-            ))}
-            {overdue.length === 0 && <li className="text-sm text-ink-muted">Nothing overdue.</li>}
-            {overdue.length > 8 && (
-              <li className="text-xs text-ink-muted">
-                And {overdue.length - 8} more in{" "}
-                <Link href={DUE.href} className="text-racing-green hover:underline">
-                  Everything due
-                </Link>
-                .
-              </li>
-            )}
-          </ul>
-        </section>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card aria-labelledby="overdue-heading">
+          <CardHeader
+            id="overdue-heading"
+            title="Overdue"
+            action={
+              <Link href={DUE.href} className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold underline underline-offset-4">
+                Everything due
+              </Link>
+            }
+          />
+          {overdue.length === 0 ? (
+            <EmptyCopy icon="check" title="Nothing overdue" />
+          ) : (
+            <ul className="mt-2">
+              {overdue.slice(0, 8).map((r, idx) => (
+                <DueRow key={`${r.item.id}-${idx}`} due={r} first={idx === 0} late />
+              ))}
+            </ul>
+          )}
+          {overdue.length > 8 && <p className="border-t-[1.5px] border-line pt-3 text-sm text-fg2">And {overdue.length - 8} more in Everything due</p>}
+        </Card>
 
-        <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="upcoming-heading">
-          <h2 id="upcoming-heading" className="font-display text-lg text-ink">
-            Coming up
-          </h2>
-          <p className="mt-1 text-xs text-ink-muted">Obligations and funding dates, soonest first.</p>
-          <ul className="mt-3 space-y-2">
-            {upcoming.map((r, idx) => (
-              <li key={`${r.item.id}-${idx}`}>
-                <Link
-                  href={boardHref(r.item.board_id)}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2 hover:bg-blush-surface/40"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-ink">{r.label}</span>
-                    <span className="text-xs text-ink-muted">{r.kind}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-ink-secondary">{shortDate(r.date)}</span>
-                </Link>
-              </li>
-            ))}
-            {upcoming.length === 0 && <li className="text-sm text-ink-muted">Nothing dated in the next while.</li>}
-          </ul>
-        </section>
+        <Card aria-labelledby="upcoming-heading">
+          <div className="flex min-h-11 items-center">
+            <CardHeader id="upcoming-heading" title="Coming up" />
+          </div>
+          {upcoming.length === 0 ? (
+            <EmptyCopy icon="calendar" title="Nothing dated yet" body="Obligations and funding dates show here, soonest first." />
+          ) : (
+            <ul className="mt-2">
+              {upcoming.map((r, idx) => (
+                <DueRow key={`${r.item.id}-${idx}`} due={r} first={idx === 0} />
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
 
       <section aria-labelledby="map-heading">
-        <h2 id="map-heading" className="font-display text-lg text-ink">
+        <h2 id="map-heading" className="font-heading text-xl leading-tight tracking-[-0.02em]">
           Where things are
         </h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <MapGroup heading="Run the business" sections={RUN_SECTIONS} />
-          <MapGroup heading="Grow" sections={[OUTREACH]} />
-          <MapGroup heading="The company" sections={TEAM_SECTIONS} />
-        </div>
+        <ul className="mt-2 grid gap-x-8 md:grid-cols-2">
+          {[...RUN_SECTIONS, OUTREACH, ...TEAM_SECTIONS].map((s) => (
+            <MapRow key={s.href} section={s} />
+          ))}
+        </ul>
       </section>
     </div>
   );
 }
 
-function Tile({ href, label, value, note, tone }: { href: string; label: string; value: string; note: string; tone: "good" | "bad" | "plain" }) {
-  const colour = tone === "bad" ? "text-deep-rose" : tone === "good" ? "text-racing-green" : "text-ink";
+function DueRow({ due, first, late = false }: { due: { item: OpsItem; date: string; label: string; kind: string }; first: boolean; late?: boolean }) {
   return (
-    <Link href={href} className="rounded-xl border border-border bg-white p-4 transition hover:border-blush-border hover:shadow-sm">
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className={`mt-1 font-display text-2xl ${colour}`}>{value}</p>
-      <p className="mt-1 text-xs text-ink-secondary">{note}</p>
+    <li>
+      <Link href={boardHref(due.item.board_id)} className="block rounded-inner hover:opacity-80">
+        <Row
+          first={first}
+          title={due.label || "Untitled"}
+          sub={due.kind}
+          right={late ? <StatusPill tone="pink" label={`Due ${dayLabel(due.date)}`} /> : dayLabel(due.date)}
+        />
+      </Link>
+    </li>
+  );
+}
+
+function Tile({ href, label, value, note, tone }: { href: string; label: string; value: string; note: string; tone: CardTone }) {
+  const quiet = tone === "forest" ? "text-on-primary-muted" : tone === "red" ? "text-red-ink" : "text-fg2";
+  return (
+    <Link href={href} className="block rounded-tile hover:opacity-90">
+      <Card as="div" tone={tone} radius="tile" pad="p-4" className="h-full">
+        <p className={`text-[15px] font-semibold ${quiet}`}>{label}</p>
+        <p className="mt-2 font-heading text-[32px] leading-[36px] tracking-[-0.025em] [overflow-wrap:anywhere]">{value}</p>
+        <p className={`mt-1 text-sm ${quiet}`}>{note}</p>
+      </Card>
     </Link>
   );
 }
 
-function MapGroup({ heading, sections }: { heading: string; sections: OpsSection[] }) {
+function MapRow({ section }: { section: OpsSection }) {
   return (
-    <div className="rounded-2xl border border-border bg-white p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-ink-muted">{heading}</p>
-      <ul className="mt-3 space-y-3">
-        {sections.map((s) => (
-          <li key={s.href}>
-            <Link href={s.href} className="font-medium text-racing-green hover:underline">
-              {s.label}
-            </Link>
-            <p className="text-sm text-ink-secondary">{s.blurb}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <li className="border-t-[1.5px] border-line">
+      <Link href={section.href} className="flex min-h-14 items-center gap-3 rounded-inner py-3 hover:opacity-80">
+        <Icon name={section.icon} size={20} className="text-fg2" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">{section.label}</span>
+          <span className="block text-sm text-fg2">{section.blurb}</span>
+        </span>
+        <Icon name="chevron" size={18} className="text-fg3" />
+      </Link>
+    </li>
   );
 }

@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getBoards } from "@/lib/ops/config";
 import { BOARD_NAV } from "@/lib/ops/types";
 import { OUTREACH } from "@/lib/ops/nav";
+import { Card, CardHeader, PageHeading, StatusPill } from "@/components/organisations/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -33,33 +34,28 @@ export default async function OutreachPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl text-ink">{OUTREACH.label}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">{OUTREACH.blurb}</p>
-      </div>
+      <PageHeading title={OUTREACH.label}>{OUTREACH.blurb}</PageHeading>
 
       {BOARD_NAV.map((m) => (
         <section key={m.module} aria-labelledby={`module-${m.module}`}>
-          <h2 id={`module-${m.module}`} className="font-display text-lg text-ink">
-            {m.moduleName}
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-secondary">{MODULE_BLURB[m.module]}</p>
+          <CardHeader id={`module-${m.module}`} title={m.moduleName} />
+          <p className="mt-1 text-[15px] text-fg2">{MODULE_BLURB[m.module]}</p>
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             {m.boards.map((b) => {
               const board = boards.find((x) => x.id === b.id);
               const c = counts.get(b.id) ?? { total: 0, overdue: 0 };
               return (
-                <Link
-                  key={b.id}
-                  href={`${m.basePath}/${b.id}`}
-                  className="rounded-xl border border-border bg-white p-4 transition hover:border-blush-border hover:shadow-sm"
-                >
-                  <p className="font-medium text-ink">{board?.name ?? b.name}</p>
-                  {board?.description && <p className="mt-1 text-sm text-ink-secondary">{board.description}</p>}
-                  <p className="mt-3 text-xs text-ink-muted">
-                    {c.total} {c.total === 1 ? "item" : "items"}
-                    {c.overdue > 0 && <span className="text-deep-rose"> · {c.overdue} overdue</span>}
-                  </p>
+                <Link key={b.id} href={`${m.basePath}/${b.id}`} className="block rounded-tile hover:opacity-80">
+                  <Card as="div" radius="tile" pad="p-4" className="flex h-full flex-col">
+                    <p className="text-base font-semibold">{board?.name ?? b.name}</p>
+                    {board?.description && <p className="mt-1 text-sm text-fg2">{board.description}</p>}
+                    <div className="mt-auto flex min-h-10 flex-wrap items-end gap-2 pt-3 text-sm text-fg2">
+                      <span className="py-1">
+                        {c.total} {c.total === 1 ? "item" : "items"}
+                      </span>
+                      {c.overdue > 0 && <StatusPill tone="pink" label={`${c.overdue} overdue`} />}
+                    </div>
+                  </Card>
                 </Link>
               );
             })}

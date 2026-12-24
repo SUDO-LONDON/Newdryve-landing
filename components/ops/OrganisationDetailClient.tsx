@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import FeeTermsFields, {
   FeeTermsSummary,
-  LegacyBadge,
   draftFromFeeTerms,
   feeTermsErrorMessage,
   feeTermsInputFromDraft,
@@ -27,13 +26,32 @@ import {
 } from "@/lib/ops/types";
 import { apiError } from "@/lib/organisations/http";
 import type { OrganisationAdmin } from "@/lib/ops/organisations";
+import {
+  BackLink,
+  Card,
+  CardHeader,
+  Choices,
+  EmptyCopy,
+  Field,
+  InfoButton,
+  Notice,
+  PageHeading,
+  Pill,
+  Select,
+  Stat,
+  StatusPill,
+  Table,
+  Td,
+  TextArea,
+  type StatusTone,
+} from "@/components/organisations/ui";
 
 // A school has no membership and cannot be paused (Newdryve ADR-060): it is
 // active or cancelled, stored as `closed`. Its instructors' seats are paused
 // one at a time, from the school portal or the app.
-const STATUS_COPY: Record<OrganisationStatus, { label: string; tone: string }> = {
-  active: { label: "Active", tone: "bg-racing-green/10 text-racing-green" },
-  closed: { label: "Cancelled", tone: "bg-canvas text-ink-secondary" },
+const STATUS_COPY: Record<OrganisationStatus, { label: string; tone: StatusTone }> = {
+  active: { label: "Active", tone: "mint" },
+  closed: { label: "Cancelled", tone: "grey" },
 };
 
 /** What a status change does, asked before it is made. */
@@ -275,7 +293,7 @@ export default function OrganisationDetailClient({
       setSuccess(
         body.existing_login
           ? `${adminForm.email.trim()} already had a login, so it can now run ${organisation.name} too. They sign in with their current password.`
-          : "Organisation admin login created."
+          : "Admin login created."
       );
       setAdminForm({ email: "", password: "", display_name: "" });
       // Re-read the admin count, so "No one can sign in" clears.
@@ -389,263 +407,165 @@ export default function OrganisationDetailClient({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/ops/organisations" className="text-sm text-racing-green hover:underline">
-          ← Schools
-        </Link>
-        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-              School
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl text-ink">{organisation.name}</h1>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.tone}`}>{status.label}</span>
-            </div>
-            <p className="mt-1 text-sm text-ink-secondary">
-              {organisation.legal_name || "No legal name"} · {organisation.contact_email || "No contact email"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-white p-4">
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted">Join code</p>
-            <p className="mt-1 font-mono text-3xl tracking-[0.18em] text-ink">
-              {freshCode || organisation.join_code}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Instructors enter this in app settings to join the organisation.
-            </p>
-            <button
-              type="button"
-              onClick={regenerateCode}
-              disabled={busy === "code"}
-              className="mt-2 text-sm font-semibold text-racing-green disabled:opacity-60"
-            >
-              {busy === "code" ? "Regenerating..." : "Regenerate code"}
-            </button>
-          </div>
-        </div>
+        <BackLink href="/ops/organisations">Schools</BackLink>
+        <PageHeading title={organisation.name} action={<StatusPill label={status.label} tone={status.tone} />}>
+          {organisation.legal_name || "No legal name"} · {organisation.contact_email || "No contact email"}
+        </PageHeading>
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-blush-border bg-blush-surface p-4 text-sm text-deep-rose">
+        <Notice tone="red" icon="alert">
           {error}
-        </div>
+        </Notice>
       ) : null}
-
       {success ? (
-        <div className="rounded-xl border border-racing-green/20 bg-racing-green/10 p-4 text-sm font-medium text-racing-green">
+        <Notice icon="check" role="status">
           {success}
-        </div>
+        </Notice>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Linked instructors" value={String(totals.instructors)} />
-        <StatTile label="In a lesson" value={String(totals.inLesson)} />
-        <StatTile label="Lessons" value={String(totals.lessonCount)} />
-        <StatTile label="Revenue" value={formatPence(totals.revenuePence)} />
+      <Card tone="mint" className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm text-fg2">Join code</p>
+          <p className="font-heading text-[32px] leading-[40px] tabular-nums">{freshCode || organisation.join_code}</p>
+          <p className="text-sm text-fg2">
+            {freshCode || /^\d+$/.test(organisation.join_code) ? "Instructors enter this in Settings in the app to join" : "Shown in full only when it is made. Make a new code to see one."}
+          </p>
+        </div>
+        <Pill small variant="outline" icon="refresh" onClick={regenerateCode} busy={busy === "code"}>
+          {busy === "code" ? "Making a code…" : "New code"}
+        </Pill>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat label="Linked instructors" value={String(totals.instructors)} />
+        <Stat label="In a lesson" value={String(totals.inLesson)} />
+        <Stat label="Lessons" value={String(totals.lessonCount)} />
+        <Stat label="Revenue" value={formatPence(totals.revenuePence)} />
       </div>
 
-      <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="status-title">
-        <h2 id="status-title" className="font-display text-lg text-ink">Status and details</h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
+      <Card aria-labelledby="status-title">
+        <CardHeader id="status-title" title="Status and details" />
+        <p className="mt-1 text-sm text-fg2">
           {organisation.status === "active"
-            ? "Active: its admins use the portal and its members are listed through it."
-            : "Cancelled: its seats have ended, and its admins can only read its past invoices."}
+            ? "Its admins use the portal and its members are listed through it"
+            : "Its seats have ended, and its admins can only read its past invoices"}
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {organisation.status !== "active" ? (
-            <button
-              type="button"
-              onClick={() => void changeStatus("active")}
-              disabled={busy !== null}
-              className="rounded-full bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {busy === "status-active" ? "Reactivating…" : "Reactivate"}
-            </button>
-          ) : null}
-          {organisation.status !== "closed" ? (
-            <button
-              type="button"
-              onClick={() => void changeStatus("closed")}
-              disabled={busy !== null}
-              className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-deep-rose disabled:opacity-60"
-            >
-              {busy === "status-closed" ? "Cancelling…" : "Cancel school"}
-            </button>
-          ) : null}
-        </div>
-
-        <form onSubmit={saveDetails} className="mt-5 grid gap-4 md:grid-cols-2" aria-label="School details">
-          <label className="text-sm font-medium text-ink">
-            Name
-            <input
-              required
-              maxLength={160}
-              value={details.name}
-              onChange={(e) => setDetails((d) => ({ ...d, name: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Legal name
-            <input
-              value={details.legal_name}
-              onChange={(e) => setDetails((d) => ({ ...d, legal_name: e.target.value }))}
-              placeholder="Optional"
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Contact name
-            <input
-              value={details.contact_name}
-              onChange={(e) => setDetails((d) => ({ ...d, contact_name: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Contact email
-            <input
-              type="email"
-              value={details.contact_email}
-              onChange={(e) => setDetails((d) => ({ ...d, contact_email: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Contact phone
-            <input
-              type="tel"
-              value={details.contact_phone}
-              onChange={(e) => setDetails((d) => ({ ...d, contact_phone: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              disabled={busy === "details"}
-              className="rounded-full bg-racing-green px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-            >
+        <form onSubmit={saveDetails} className="mt-5 grid gap-5 md:grid-cols-2" aria-label="School details">
+            <Field label="Name" value={details.name} onChange={(e) => setDetails((d) => ({ ...d, name: e.target.value }))} required maxLength={160} />
+            <Field label="Legal name" value={details.legal_name} onChange={(e) => setDetails((d) => ({ ...d, legal_name: e.target.value }))} placeholder="Optional" />
+            <Field label="Contact name" value={details.contact_name} onChange={(e) => setDetails((d) => ({ ...d, contact_name: e.target.value }))} />
+            <Field label="Contact email" value={details.contact_email} onChange={(e) => setDetails((d) => ({ ...d, contact_email: e.target.value }))} type="email" />
+            <Field label="Contact phone" value={details.contact_phone} onChange={(e) => setDetails((d) => ({ ...d, contact_phone: e.target.value }))} type="tel" />
+            <div className="flex flex-wrap gap-2 md:col-span-2">
+            <Pill type="submit" busy={busy === "details"}>
               {busy === "details" ? "Saving…" : "Save details"}
-            </button>
+            </Pill>
+            {organisation.status !== "active" ? (
+              <Pill variant="secondary" onClick={() => void changeStatus("active")} disabled={busy !== null}>
+                {busy === "status-active" ? "Reactivating…" : "Reactivate"}
+              </Pill>
+            ) : null}
+            {organisation.status !== "closed" ? (
+              <Pill variant="danger" onClick={() => void changeStatus("closed")} disabled={busy !== null}>
+                {busy === "status-closed" ? "Cancelling…" : "Cancel school"}
+              </Pill>
+            ) : null}
           </div>
         </form>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-border bg-white p-5">
-        <h2 className="font-display text-lg text-ink">Instructors</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[1060px] text-left text-sm">
-            <thead className="border-b border-border bg-blush-surface/60 text-[11px] uppercase tracking-wider text-ink-muted">
-              <tr>
-                <th className="px-3 py-3">Instructor</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3">Current lesson</th>
-                <th className="px-3 py-3 text-right">Lessons</th>
-                <th className="px-3 py-3 text-right">Revenue</th>
-                <th className="px-3 py-3">Last 90 days</th>
-                <th className="px-3 py-3"></th>
+      <section aria-labelledby="instructors-title" className="space-y-3">
+        <h2 id="instructors-title" className="font-heading text-xl leading-tight tracking-[-0.02em]">
+          Instructors
+        </h2>
+        {organisation.members.length === 0 ? (
+          <Card as="div">
+            <EmptyCopy icon="users" title="No instructors yet" body="They appear here once they enter the code in the app." />
+          </Card>
+        ) : (
+          <Table
+            minWidth={1100}
+            head={[
+              { label: "Instructor" },
+              { label: "Status" },
+              { label: "Current lesson" },
+              { label: "Lessons", right: true },
+              { label: "Revenue", right: true },
+              { label: "Last 90 days" },
+              { label: "", spoken: "Remove" },
+            ]}
+          >
+            {organisation.members.map((row) => (
+              <tr key={row.id}>
+                <Td>
+                  <Link href={`/ops/organisations/${organisation.id}/instructors/${row.id}`} className="font-semibold underline underline-offset-4">
+                    {row.display_name}
+                  </Link>
+                  <p className="text-sm text-fg2">{row.email || row.instructor_id}</p>
+                </Td>
+                <Td className="text-fg2">{sentence(row.status)}</Td>
+                <Td className="text-fg2">
+                  {presenceLabel(row.lesson_presence)}
+                  {row.active_lesson_label ? ` · ${row.active_lesson_label}` : ""}
+                </Td>
+                <Td right>{row.lesson_count}</Td>
+                <Td right className="font-semibold">
+                  {formatPence(row.revenue_pence)}
+                </Td>
+                <Td className="text-fg2">{memberRecord90d(row)}</Td>
+                <Td right>
+                  <RemoveMemberButton
+                    endpoint={`/ops/api/organisations/${organisation.id}/members/${row.instructor_id}`}
+                    instructorName={row.display_name}
+                    organisationName={organisation.name}
+                  />
+                </Td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {organisation.members.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-3 py-3">
-                    <p className="font-semibold text-ink">{row.display_name}</p>
-                    <p className="text-xs text-ink-muted">{row.email || row.instructor_id}</p>
-                  </td>
-                  <td className="px-3 py-3 text-ink-secondary">{row.status}</td>
-                  <td className="px-3 py-3 text-ink-secondary">
-                    {presenceLabel(row.lesson_presence)}
-                    {row.active_lesson_label ? ` · ${row.active_lesson_label}` : ""}
-                  </td>
-                  <td className="px-3 py-3 text-right text-ink">{row.lesson_count}</td>
-                  <td className="px-3 py-3 text-right font-medium text-ink">
-                    {formatPence(row.revenue_pence)}
-                  </td>
-                  <td className="px-3 py-3 text-ink-secondary">{memberRecord90d(row)}</td>
-                  <td className="px-3 py-3 text-right">
-                    <div className="flex items-start justify-end gap-3">
-                      <Link
-                        href={`/ops/organisations/${organisation.id}/instructors/${row.id}`}
-                        className="text-sm font-semibold text-racing-green hover:underline"
-                      >
-                        View
-                      </Link>
-                      <RemoveMemberButton
-                        endpoint={`/ops/api/organisations/${organisation.id}/members/${row.instructor_id}`}
-                        instructorName={row.display_name}
-                        organisationName={organisation.name}
-                        className="text-sm font-semibold text-deep-rose hover:underline disabled:opacity-60"
-                        errorClassName="max-w-56 text-right text-xs text-rose-800"
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {organisation.members.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink-muted">
-              No instructors linked yet. They will appear here after entering the code in the app.
-            </p>
-          ) : null}
-        </div>
+            ))}
+          </Table>
+        )}
       </section>
 
-      <section className="rounded-2xl border border-border bg-white p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-lg text-ink">Instructor fee terms</h2>
-          {organisation.fee_terms?.legacy ? <LegacyBadge /> : null}
-        </div>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          What this school charges its instructors, invoiced weekly from the school to each
-          instructor and paid by bank transfer. Only Newdryve sets this; the school sees it
-          read-only.
-        </p>
+      <Card>
+        <SectionTitle title="Instructor fee terms" about="fee terms">
+          <p>What this school charges its instructors, invoiced weekly from the school and paid by bank transfer.</p>
+          <p>Changes apply from the next weekly invoice. Invoices already raised keep their terms.</p>
+        </SectionTitle>
+        <p className="text-sm text-fg2">Only Newdryve sets this. The school can see it.</p>
 
-        <div className="mt-4 rounded-xl border border-border bg-canvas px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">Current</p>
+        <Card as="div" tone="grey" radius="tile" pad="p-4" className="mt-4">
+          <p className="text-sm text-fg2">Current terms</p>
           <FeeTermsSummary terms={organisation.fee_terms} />
           {organisation.fee_terms?.set_at ? (
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-sm text-fg2">
               Set {longDate(organisation.fee_terms.set_at)}
               {organisation.fee_terms.set_by_email ? ` by ${organisation.fee_terms.set_by_email}` : ""}
             </p>
           ) : null}
-        </div>
+        </Card>
 
         {organisation.fee_terms?.legacy ? (
-          <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <strong className="font-semibold">These are the school&rsquo;s earlier terms.</strong>{" "}
-            They are still invoiced as they are, but they are no longer offered. Choose one of the
-            four modes below and save to re-set them.
-          </p>
+          <Notice tone="amber" title="These are the school’s earlier terms" className="mt-4">
+            They are still invoiced as they are, but no longer offered. Choose a fee mode below and save to replace them.
+          </Notice>
         ) : null}
 
-        <form onSubmit={saveFeeTerms} className="mt-4 space-y-4">
+        <form onSubmit={saveFeeTerms} className="mt-5 space-y-5">
           <FeeTermsFields draft={feeDraft} onChange={setFeeDraft} idPrefix="detail" />
-          <button
-            type="submit"
-            disabled={busy === "fees" || !feeDraft.mode}
-            className="rounded-full bg-racing-green px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-          >
+          <Pill type="submit" variant="secondary" disabled={!feeDraft.mode} busy={busy === "fees"}>
             {busy === "fees" ? "Saving…" : "Save fee terms"}
-          </button>
-          <p className="text-xs text-ink-muted">
-            Applies from the next weekly invoice. Invoices already raised keep the terms they were raised on.
-          </p>
+          </Pill>
         </form>
-      </section>
+      </Card>
 
       {promotions !== undefined ? (
-        <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="promotions-title">
-          <h2 id="promotions-title" className="font-display text-lg text-ink">Intro offer</h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-            A cheaper hourly rate for a learner&rsquo;s first lessons booked through this school. The difference
-            comes off the instructor&rsquo;s price for those hours and a percentage fee follows the lower price;
-            Newdryve never funds it. The school&rsquo;s admins can set this on their portal too.
-          </p>
+        <Card>
+          <SectionTitle title="Intro offer" about="the intro offer">
+            <p>The difference comes off the instructor&rsquo;s price for those hours, and a percentage fee follows the lower price. Newdryve never funds it.</p>
+            <p>The school&rsquo;s admins can set this on their portal too.</p>
+          </SectionTitle>
+          <p className="text-sm text-fg2">A cheaper hourly rate for a learner&rsquo;s first lessons booked through this school</p>
           <div className="mt-4">
             <PromotionsPanel
               audience="ops"
@@ -659,211 +579,147 @@ export default function OrganisationDetailClient({
               }}
             />
           </div>
-        </section>
+        </Card>
       ) : null}
 
-      <section className="rounded-2xl border border-border bg-white p-5" aria-labelledby="assistant-title">
-        <h2 id="assistant-title" className="font-display text-lg text-ink">Diary on WhatsApp</h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          Lets this school&rsquo;s instructors link WhatsApp to Newdryve&rsquo;s diary assistant from the app&rsquo;s
-          Settings. Requests then reach them on WhatsApp with Accept and Decline buttons, and each morning they get
-          the day&rsquo;s lessons. Turning it off stops new links; instructors already linked keep it until they unlink.
-        </p>
+      <Card aria-labelledby="assistant-title">
+        <SectionTitle id="assistant-title" title="Diary on WhatsApp" about="the diary on WhatsApp">
+          <p>Instructors link WhatsApp from Settings in the app. Requests reach them with Accept and Decline buttons, and each morning they get the day&rsquo;s lessons.</p>
+          <p>Turning it off stops new links. Instructors already linked keep it until they unlink.</p>
+        </SectionTitle>
+        <p className="text-sm text-fg2">Lets this school&rsquo;s instructors run their diary from WhatsApp</p>
         {organisation.assistant_enabled == null ? (
-          <p className="mt-4 text-sm text-ink-muted">Not available from this API yet.</p>
+          <p className="mt-4 text-[15px] text-fg2">Not available from this API yet.</p>
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="text-sm font-semibold text-ink">{organisation.assistant_enabled ? "On" : "Off"}</span>
-            <button
-              type="button"
-              disabled={busy === "assistant"}
-              onClick={() => void toggleAssistant(!organisation.assistant_enabled)}
-              className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
-            >
+            <StatusPill label={organisation.assistant_enabled ? "On" : "Off"} tone={organisation.assistant_enabled ? "mint" : "grey"} />
+            <Pill small variant="secondary" busy={busy === "assistant"} onClick={() => void toggleAssistant(!organisation.assistant_enabled)}>
               {busy === "assistant" ? "Saving…" : organisation.assistant_enabled ? "Turn off" : "Turn on"}
-            </button>
+            </Pill>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-border bg-white p-5">
-        <h2 className="font-display text-lg text-ink">Listing</h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          Learners see this organisation as one listing with its instructors&rsquo; combined
-          availability. Instructors who agreed to be named appear on it as cards a learner can
-          pick (ADR-042); anyone who opted out stays unnamed.
-        </p>
-        <form onSubmit={saveListing} className="mt-4 space-y-4">
+      <Card>
+        <SectionTitle title="Listing" about="the listing">
+          Learners see this school as one listing with its instructors&rsquo; combined availability. Instructors who agreed to be named appear as cards a learner can pick. Anyone who opted out stays unnamed.
+        </SectionTitle>
+        <p className="text-sm text-fg2">What learners see about this school</p>
+        <form onSubmit={saveListing} className="mt-5 space-y-5">
           <ListingFields draft={listing} onChange={setListing} idPrefix="detail" />
-          <button
-            type="submit"
-            disabled={busy === "listing"}
-            className="rounded-full bg-racing-green px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-          >
+          <Pill type="submit" variant="secondary" busy={busy === "listing"}>
             {busy === "listing" ? "Saving…" : "Save listing"}
-          </button>
+          </Pill>
         </form>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-border bg-white p-5">
-        <h2 className="font-display text-lg text-ink">Billing</h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          Per instructor is the default: every linked instructor pays their own
-          subscription. Per seat bills this school once for the seats it agreed to,
-          and its instructors are not charged individually.
-        </p>
+      <Card>
+        <SectionTitle title="Billing" about="billing">
+          <p>Per instructor is the default: every linked instructor pays their own subscription.</p>
+          <p>Per seat bills this school once for the seats it agreed to, and its instructors are not charged.</p>
+        </SectionTitle>
+        {/* Recording terms is not collecting money. Saying so here stops a
+            founder assuming a school is paying because the numbers are set. */}
+        <p className="text-sm text-fg2">This records what was agreed. It does not take payment.</p>
 
-        <form onSubmit={saveBilling} className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {[
+        <form onSubmit={saveBilling} className="mt-5 space-y-5">
+          <Choices
+            label="Who pays"
+            value={billing.billing_mode}
+            onChange={(billing_mode) => setBilling((b) => ({ ...b, billing_mode }))}
+            options={[
               { value: "per_instructor", label: "Per instructor" },
               { value: "per_seat", label: "Per seat (school pays)" },
-            ].map((option) => {
-              const on = billing.billing_mode === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setBilling((b) => ({ ...b, billing_mode: option.value as typeof b.billing_mode }))}
-                  aria-pressed={on}
-                  className={`rounded-full border px-4 py-2 text-sm ${
-                    on ? "border-racing-green bg-racing-green text-white" : "border-border text-ink"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+            ]}
+          />
 
           {billing.billing_mode === "per_seat" ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium text-ink">
-                  Seats purchased
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    required
-                    value={billing.seats_purchased}
-                    onChange={(e) => setBilling((b) => ({ ...b, seats_purchased: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-                  />
-                  {/* Seats bought, not instructors linked: a school buys headroom
-                      and fills it, and tying the two together would re-price them
-                      every time somebody joined or left. */}
-                  <span className="mt-1 block text-xs text-ink-muted">
-                    What they agreed to pay for. {linkedCount} instructor{linkedCount === 1 ? "" : "s"} linked
-                    {seatsNumber != null && linkedCount > seatsNumber ? " — over the agreed seats" : ""}.
-                  </span>
-                </label>
-
-                <label className="text-sm font-medium text-ink">
-                  Price per seat (£ / month)
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    required
-                    value={billing.seat_price_pounds}
-                    onChange={(e) => setBilling((b) => ({ ...b, seat_price_pounds: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-                  />
-                  <span className="mt-1 block text-xs text-ink-muted">
-                    Agreed with this school. A founding rate stays put when the list price moves.
-                  </span>
-                </label>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {/* Seats bought, not instructors linked: a school buys headroom
+                    and fills it, and tying the two together would re-price them
+                    every time somebody joined or left. */}
+                <Field
+                  label="Seats purchased"
+                  type="number"
+                  min={0}
+                  step={1}
+                  required
+                  value={billing.seats_purchased}
+                  onChange={(e) => setBilling((b) => ({ ...b, seats_purchased: e.target.value }))}
+                  help={`${linkedCount} instructor${linkedCount === 1 ? "" : "s"} linked${seatsNumber != null && linkedCount > seatsNumber ? ", over the agreed seats" : ""}`}
+                />
+                <Field
+                  label="Price per seat (£ a month)"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                  value={billing.seat_price_pounds}
+                  onChange={(e) => setBilling((b) => ({ ...b, seat_price_pounds: e.target.value }))}
+                  help="It stays the same when the list price changes"
+                />
               </div>
-
-              <label className="block max-w-sm text-sm font-medium text-ink">
-                Seat subscription
-                <select
-                  value={billing.subscription_status}
-                  onChange={(e) => setBilling((b) => ({ ...b, subscription_status: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-border bg-white px-3 py-2 text-ink"
-                >
-                  <option value="">Not recorded</option>
-                  {SEAT_SUBSCRIPTION_STATUSES.map((value) => (
-                    <option key={value} value={value}>
-                      {value.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-                <span className="mt-1 block text-xs text-ink-muted">
-                  Active or trialing covers every member&rsquo;s Newdryve membership. Recorded by hand until schools are billed
-                  through Stripe.
-                </span>
-              </label>
+              <Select
+                label="Seat subscription"
+                value={billing.subscription_status}
+                onChange={(e) => setBilling((b) => ({ ...b, subscription_status: e.target.value }))}
+                help="Active or trialing covers every member’s membership. Set by hand for now."
+              >
+                <option value="">Not recorded</option>
+                {SEAT_SUBSCRIPTION_STATUSES.map((value) => (
+                  <option key={value} value={value}>
+                    {sentence(value)}
+                  </option>
+                ))}
+              </Select>
 
               {monthlyTotalPence != null ? (
-                <p className="rounded-xl border border-border bg-canvas px-4 py-3 text-sm text-ink">
-                  <strong className="font-semibold">{formatPence(monthlyTotalPence)}</strong> a month
-                  {seatsNumber ? ` · ${seatsNumber} seats` : ""}
-                  {monthlyTotalPence ? ` · ${formatPence(monthlyTotalPence * 12)} a year` : ""}
-                </p>
+                <Notice tone="grey" icon="card" title={`${formatPence(monthlyTotalPence)} a month`}>
+                  {[seatsNumber ? `${seatsNumber} seats` : "", monthlyTotalPence ? `${formatPence(monthlyTotalPence * 12)} a year` : ""].filter(Boolean).join(" · ")}
+                </Notice>
               ) : null}
             </>
           ) : null}
 
-          <label className="block text-sm font-medium text-ink">
-            Notes
-            <textarea
-              rows={2}
-              value={billing.billing_notes}
-              onChange={(e) => setBilling((b) => ({ ...b, billing_notes: e.target.value }))}
-              placeholder="What was agreed, and with whom"
-              className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-ink"
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={busy === "billing"}
-            className="rounded-full bg-racing-green px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-          >
+          <TextArea
+            label="Notes"
+            rows={2}
+            value={billing.billing_notes}
+            onChange={(e) => setBilling((b) => ({ ...b, billing_notes: e.target.value }))}
+            placeholder="What was agreed, and with whom"
+          />
+          <Pill type="submit" variant="secondary" busy={busy === "billing"}>
             {busy === "billing" ? "Saving…" : "Save billing terms"}
-          </button>
-
-          {/* Recording terms is not collecting money. Saying so here stops a
-              founder assuming a school is paying because the numbers are set. */}
-          <p className="text-xs text-ink-muted">
-            This records what was agreed. It does not start a subscription or take payment yet.
-          </p>
+          </Pill>
         </form>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-border bg-white p-5">
-        <h2 className="font-display text-lg text-ink">Organisation admin login</h2>
-        {/* An organisation with no login is inert: it exists, it can have
-            instructors linked, and nobody at the school can see any of it.
-            Nothing said so, and this form is a section below the fold on a
-            page you have to open deliberately — so the founder's next step
-            was invisible right after creating one. */}
+      <Card>
+        <SectionTitle title="Admin logins" about="admin logins">
+          <p>Admins sign in at newdryve.com/organisations and see only their own school. There is no invite email, so pass the password on yourself.</p>
+          <p>For someone who already runs another school or teaches for this one, leave the password blank. This school is added to the login they have.</p>
+        </SectionTitle>
+        {/* A school with no login is inert: it exists, it can have instructors
+            linked, and nobody at the school can see any of it. */}
         {organisation.admin_count === 0 ? (
-          <p className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <strong className="font-semibold">No one can sign in to this organisation yet.</strong>{" "}
-            Create a login below and send the school the email and password. There is no
-            invite email — you set the password and pass it on.
-          </p>
+          <Notice tone="amber" icon="alert" title="No one can sign in to this organisation yet" className="mt-3">
+            Create a login below, then send the school the email and password.
+          </Notice>
         ) : (
-          <p className="mt-2 text-sm text-ink-secondary">
-            {organisation.admin_count === 1
-              ? "1 admin can sign in."
-              : `${organisation.admin_count} admins can sign in.`}
+          <p className="text-sm text-fg2">
+            {organisation.admin_count === 1 ? "1 admin can sign in" : `${organisation.admin_count} admins can sign in`}
           </p>
         )}
         {admins === null ? (
-          <p className="mt-2 text-xs text-ink-muted">The list of admin logins couldn&apos;t be loaded.</p>
+          <p className="mt-2 text-sm text-fg2">The list of admin logins couldn&apos;t be loaded.</p>
         ) : admins.length > 0 ? (
-          <ul aria-label="Admin logins" className="mt-3 divide-y divide-border rounded-xl border border-border">
+          <ul aria-label="Admin logins" className="mt-3">
             {admins.map((admin) => (
-              <li key={admin.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <li key={admin.id} className="flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-line py-3">
                 <div className="min-w-0">
-                  <p className={`truncate text-sm font-medium ${admin.status === "revoked" ? "text-ink-muted line-through" : "text-ink"}`}>
-                    {admin.email}
-                  </p>
-                  <p className="text-xs text-ink-muted">
+                  <p className={`truncate text-base font-semibold ${admin.status === "revoked" ? "text-fg2" : ""}`}>{admin.email}</p>
+                  <p className="text-sm text-fg2">
                     {admin.display_name ? `${admin.display_name} · ` : ""}
                     {admin.status === "revoked"
                       ? `Revoked${admin.revoked_at ? ` ${longDate(admin.revoked_at)}` : ""}`
@@ -873,86 +729,66 @@ export default function OrganisationDetailClient({
                   </p>
                 </div>
                 {admin.status === "revoked" ? (
-                  <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-semibold text-ink-secondary">Revoked</span>
+                  <StatusPill label="Revoked" />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => void revokeAdmin(admin)}
-                    disabled={busy === `revoke-${admin.id}`}
-                    aria-label={`Revoke access for ${admin.email}`}
-                    className="focus-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50 disabled:opacity-60"
-                  >
+                  <Pill small variant="danger" onClick={() => void revokeAdmin(admin)} busy={busy === `revoke-${admin.id}`} aria-label={`Revoke access for ${admin.email}`}>
                     {busy === `revoke-${admin.id}` ? "Revoking…" : "Revoke access"}
-                  </button>
+                  </Pill>
                 )}
               </li>
             ))}
           </ul>
         ) : null}
-        <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-          Create an email/password login for this organisation. They will sign in at
-          newdryve.com/organisations and only see their own linked instructors. For someone who
-          already runs another school, or who teaches for this one, leave the password blank: this
-          school is added to their existing login, and an instructor keeps teaching with it.
-        </p>
-        <form onSubmit={createAdmin} className="mt-4 grid gap-4 md:grid-cols-3">
-          <label className="text-sm font-medium text-ink">
-            Admin email
-            <input
-              type="email"
-              required
-              value={adminForm.email}
-              onChange={(event) => setAdminForm((cur) => ({ ...cur, email: event.target.value }))}
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Display name
-            <input
-              value={adminForm.display_name}
-              onChange={(event) =>
-                setAdminForm((cur) => ({ ...cur, display_name: event.target.value }))
-              }
-              placeholder="Optional"
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
-          <label className="text-sm font-medium text-ink">
-            Temporary password
-            <input
-              type="password"
-              minLength={8}
-              placeholder="New logins only"
-              autoComplete="new-password"
-              value={adminForm.password}
-              onChange={(event) =>
-                setAdminForm((cur) => ({ ...cur, password: event.target.value }))
-              }
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
+        <form onSubmit={createAdmin} className="mt-4 grid gap-5 border-t-[1.5px] border-line pt-5 md:grid-cols-3">
+          <Field
+            label="Admin email"
+            type="email"
+            required
+            value={adminForm.email}
+            onChange={(event) => setAdminForm((cur) => ({ ...cur, email: event.target.value }))}
+          />
+          <Field
+            label="Display name"
+            value={adminForm.display_name}
+            onChange={(event) => setAdminForm((cur) => ({ ...cur, display_name: event.target.value }))}
+            placeholder="Optional"
+          />
+          <Field
+            label="Temporary password"
+            type="password"
+            minLength={8}
+            placeholder="New logins only"
+            autoComplete="new-password"
+            value={adminForm.password}
+            onChange={(event) => setAdminForm((cur) => ({ ...cur, password: event.target.value }))}
+          />
           <div className="md:col-span-3">
-            <button
-              type="submit"
-              disabled={busy === "admin"}
-              className="rounded-lg bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {busy === "admin" ? "Creating login..." : "Create admin login"}
-            </button>
+            <Pill type="submit" variant="secondary" busy={busy === "admin"}>
+              {busy === "admin" ? "Creating login…" : "Create admin login"}
+            </Pill>
           </div>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
+/** A section's heading with its explanation behind the info button. */
+function SectionTitle({ title, about, id, children }: { title: string; about: string; id?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-white p-4">
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className="mt-1 font-display text-2xl text-ink">{value}</p>
+    <div className="flex items-center justify-between gap-3">
+      <h2 id={id} className="font-heading text-xl leading-tight tracking-[-0.02em]">
+        {title}
+      </h2>
+      <InfoButton about={about}>{children}</InfoButton>
     </div>
   );
+}
+
+/** "past_due" as "Past due". */
+function sentence(value: string): string {
+  const words = value.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function presenceLabel(value: string): string {

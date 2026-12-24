@@ -10,7 +10,7 @@ import { Icon, type IconName } from "./Icon";
 
 export { Icon, type IconName } from "./Icon";
 export { Sheet } from "./Sheet";
-export { anchorOf, CloseButton, Dialog, Menu, MenuItem, overlayOpen, Popover, Toast, useConfirm, type Anchor, type Question } from "./Overlay";
+export { anchorOf, CloseButton, Dialog, InfoButton, Menu, MenuItem, overlayOpen, Popover, Toast, useConfirm, type Anchor, type Question } from "./Overlay";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
@@ -483,6 +483,170 @@ export function Checkbox({ label, hint, className, id, ...rest }: Omit<Component
         <span className="font-semibold">{label}</span>
         {hint ? <span className="block text-sm text-fg2">{hint}</span> : null}
       </label>
+    </div>
+  );
+}
+
+/** A labelled multi-line field, drawn as Field. */
+export function TextArea({
+  label,
+  help,
+  optional,
+  className,
+  id,
+  ...rest
+}: ComponentProps<"textarea"> & { label: string; help?: ReactNode; optional?: boolean }) {
+  const auto = useId();
+  const fieldId = id ?? auto;
+  const helpId = `${fieldId}-help`;
+  return (
+    <div className={cx("space-y-1.5", className)}>
+      <label htmlFor={fieldId} className="block text-[15px] font-semibold">
+        {label}
+        {optional ? <span className="font-normal text-fg2"> (optional)</span> : null}
+      </label>
+      <textarea id={fieldId} rows={3} aria-describedby={help ? helpId : undefined} className={cx(FIELD_BOX, "block py-3")} {...rest} />
+      {help ? <div id={helpId} className="text-sm text-fg2">{help}</div> : null}
+    </div>
+  );
+}
+
+/** A labelled file picker, drawn as Field. */
+export function FileField({ label, help, className, id, ...rest }: Omit<ComponentProps<"input">, "type"> & { label: string; help?: ReactNode }) {
+  const auto = useId();
+  const fieldId = id ?? auto;
+  return (
+    <div className={cx("space-y-1.5", className)}>
+      <label htmlFor={fieldId} className="block text-[15px] font-semibold">{label}</label>
+      <input
+        id={fieldId}
+        type="file"
+        className={cx(FIELD_BOX, "min-h-[52px] py-2 pl-2 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-full file:border-0 file:bg-grey file:px-4 file:text-[15px] file:font-semibold file:text-fg1")}
+        {...rest}
+      />
+      {help ? <p className="text-sm text-fg2">{help}</p> : null}
+    </div>
+  );
+}
+
+/** One choice from several that may wrap onto more lines: pressed buttons, the chosen one forest. */
+export function Choices<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ value: T; label: string }>;
+  value: T | null;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(option.value)}
+            className={cx("min-h-11 rounded-full px-4 text-[15px] font-semibold", HAIRLINE, on ? "border-primary bg-primary text-on-primary" : "border-line bg-card text-fg1 hover:bg-grey")}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A tick box named for a screen reader only, for a row or card that shows its own title. 44px to press, 20px in the layout. */
+export function Tick({ label, className, ...rest }: Omit<ComponentProps<"input">, "type"> & { label: string }) {
+  return (
+    <label className={cx("-m-3 inline-flex size-11 shrink-0 items-center justify-center", className)}>
+      <span className="sr-only">{label}</span>
+      <input type="checkbox" className="size-5 accent-[var(--nd-fg1)] disabled:cursor-not-allowed disabled:opacity-55" {...rest} />
+    </label>
+  );
+}
+
+// ── Navigation inside a page ─────────────────────────────────────────────────
+
+/** The way back to the page above, over the title. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-inner pr-2 text-[15px] font-semibold text-fg2 hover:text-fg1">
+      <Icon name="back" size={18} />
+      {children}
+    </Link>
+  );
+}
+
+/** Segmented, for views that each have their own address. */
+export function LinkTabs({ label, tabs, current }: { label: string; tabs: Array<{ href: string; label: string; value: string }>; current: string }) {
+  return (
+    <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-tile bg-grey p-1">
+      {tabs.map((tab) => {
+        const on = tab.value === current;
+        return (
+          <Link key={tab.value} href={tab.href} aria-current={on ? "page" : undefined} className={cx("inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold", on ? "bg-card text-fg1" : "text-fg2 hover:text-fg1")}>
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+// ── Tables ───────────────────────────────────────────────────────────────────
+
+/** A table in a card, scrolling sideways when it is wider than the page. A blank heading is read out as `spoken`. */
+export function Table({
+  head,
+  minWidth = 640,
+  flat = false,
+  children,
+}: {
+  head: Array<{ label: string; right?: boolean; spoken?: string }>;
+  minWidth?: number;
+  /** Inside a card already: no second border. */
+  flat?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cx("relative overflow-x-auto", !flat && cx("rounded-card bg-card border-line", HAIRLINE))}>
+      <table className="w-full text-left text-[15px] leading-[21px]" style={{ minWidth }}>
+        <thead>
+          <tr>
+            {head.map((h, i) => (
+              <th key={i} scope="col" className={cx("whitespace-nowrap px-4 py-3 text-sm font-semibold text-fg2", h.right && "text-right")}>
+                {h.label || <span className="sr-only">{h.spoken ?? "Actions"}</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A table cell, with the hairline above its row. */
+export function Td({ right, className, children, ...rest }: ComponentProps<"td"> & { right?: boolean }) {
+  return (
+    <td className={cx("border-t-[1.5px] border-line px-4 py-3 align-top", right && "text-right tabular-nums", className)} {...rest}>
+      {children}
+    </td>
+  );
+}
+
+/** How far along something is; the figure is written beside it, never colour alone. */
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-grey2">
+      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
     </div>
   );
 }

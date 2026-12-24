@@ -19,9 +19,5 @@ export default async function OrganisationsLayout({ children }: { children: Reac
   if (!email) redirect("/ops/login?next=/ops/organisations");
   if (!isFounderEmail(email)) redirect("/ops/denied");
 
-  return (
-    <div className="min-h-full bg-canvas text-ink">
-      <NavShell email={email}>{children}</NavShell>
-    </div>
-  );
+  return <NavShell email={email}>{children}</NavShell>;
 }

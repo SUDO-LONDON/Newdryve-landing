@@ -22,7 +22,7 @@ function normalize(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-const TRUTHY_VALUES = new Set(["yes", "y", "true", "1", "x", "✓", "✔"]);
+const TRUTHY_VALUES = new Set(["yes", "y", "true", "1", "x", "\u2713", "\u2714"]);
 
 function isTruthy(v: unknown): boolean {
   if (v === null || v === undefined) return false;

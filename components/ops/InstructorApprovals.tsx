@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ApplicationStatus, InstructorApplication } from "@/lib/ops/instructors";
+import { dayLabel } from "@/components/ops/format";
+import { Card, CardHeader, Checkbox, Dialog, Field, KV, Notice, Pill, Select, StatusPill, TextArea, type StatusTone } from "@/components/organisations/ui";
 
 type CardAction =
   | "approve"
@@ -46,7 +48,7 @@ export default function InstructorApprovals({
   status: ApplicationStatus;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-4">
       {applications.map((application) => (
         <ApplicationCard key={application.id} application={application} status={status} />
       ))}
@@ -88,7 +90,7 @@ function ApplicationCard({
   const [listNow, setListNow] = useState(true);
 
   const name = application.profiles?.display_name || "Unnamed applicant";
-  const email = application.profiles?.email || "—";
+  const email = application.profiles?.email || "No email";
   const phone = application.profiles?.phone_e164;
   const areas = application.service_areas ?? [];
   const verificationPermission = Boolean(application.dvsa_verification_consent_at);
@@ -125,84 +127,58 @@ function ApplicationCard({
     }
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const expiryField = (
+    <Field label="Badge expiry" type="date" min={today} value={badgeExpiry} onChange={(event) => setBadgeExpiry(event.target.value)} />
+  );
+  const methodField = (
+    <Select
+      label="How you checked"
+      value={verificationMethod}
+      onChange={(event) => setVerificationMethod(event.target.value as typeof verificationMethod)}
+    >
+      <option value="">Choose after checking</option>
+      <option value="govuk_directory">GOV.UK instructor directory</option>
+      <option value="dvsa_contact">Confirmed directly with DVSA</option>
+    </Select>
+  );
+  const noteField = (
+    <Field
+      label="Note"
+      optional
+      value={verificationNote}
+      maxLength={500}
+      onChange={(event) => setVerificationNote(event.target.value)}
+      placeholder="Match details or DVSA reference"
+    />
+  );
+  const permissionBox = verificationPermission ? null : (
+    <Checkbox
+      label="I have their written permission to check with DVSA"
+      checked={permissionConfirmed}
+      onChange={(event) => setPermissionConfirmed(event.target.checked)}
+    />
+  );
+  const errorNotice = error ? (
+    <Notice tone="red" icon="alert">
+      {error}
+    </Notice>
+  ) : null;
+
   // Badge expiry can be corrected for any approved instructor, including one
   // still waiting on membership setup; the API route accepts every status.
-  const recheckSection = (
-    <>
-      {rechecking ? (
-        <div className="mt-4 grid gap-3 rounded-xl border border-border bg-canvas p-4 sm:grid-cols-2">
-          <label className="font-medium text-ink">
-            Badge expiry
-            <input
-              type="date"
-              min={new Date().toISOString().slice(0, 10)}
-              value={badgeExpiry}
-              onChange={(event) => setBadgeExpiry(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2"
-            />
-          </label>
-          <label className="font-medium text-ink">
-            Verification method
-            <select
-              value={verificationMethod}
-              onChange={(event) => setVerificationMethod(event.target.value as typeof verificationMethod)}
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2"
-            >
-              <option value="">Select after checking</option>
-              <option value="govuk_directory">GOV.UK instructor directory</option>
-              <option value="dvsa_contact">Confirmed directly with DVSA</option>
-            </select>
-          </label>
-          <label className="font-medium text-ink sm:col-span-2">
-            Verification note <span className="font-normal text-ink-muted">(optional)</span>
-            <input
-              value={verificationNote}
-              maxLength={500}
-              onChange={(event) => setVerificationNote(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2"
-            />
-          </label>
-          {!verificationPermission ? (
-            <div className="sm:col-span-2">
-              <Toggle label="I obtained written permission to check with DVSA" checked={permissionConfirmed} onChange={setPermissionConfirmed} />
-            </div>
-          ) : null}
-          <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
-            <button type="button" onClick={() => setRechecking(false)} className="rounded-lg border border-border bg-white px-3 py-2 text-ink">
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={busy !== null || !permissionConfirmed || !badgeCurrent || !verificationMethod}
-              onClick={() => act("update_verification", {
-                adi_verified: true,
-                adi_badge_expires_on: badgeExpiry,
-                dvsa_verification_consent_confirmed: permissionConfirmed,
-                adi_verification_method: verificationMethod,
-                adi_verification_note: verificationNote.trim() || null,
-              })}
-              className="rounded-lg bg-racing-green px-3 py-2 font-semibold text-white disabled:opacity-50"
-            >
-              {busy === "update_verification" ? "Saving…" : "Save DVSA check"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setAdiVerified(true);
-            setRechecking(true);
-          }}
-          className="mt-3 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink hover:bg-blush-surface"
-        >
-          {application.adi_verified ? "Record a new DVSA check" : "Verify DVSA registration"}
-        </button>
-      )}
-      {done === "update_verification" ? (
-        <p role="status" className="mt-2 text-xs font-semibold text-racing-green">DVSA check saved.</p>
-      ) : null}
-    </>
+  const recheckButton = (
+    <Pill
+      small
+      variant="secondary"
+      onClick={() => {
+        setError(null);
+        setAdiVerified(true);
+        setRechecking(true);
+      }}
+    >
+      {application.adi_verified ? "Record a new DVSA check" : "Record a DVSA check"}
+    </Pill>
   );
 
   const subscriptionStatus = application.tenants?.subscription_status || "none";
@@ -212,582 +188,407 @@ function ApplicationCard({
 
   // Approval can hold the listing back; this is the way to release it later
   // (or to take a live listing down).
-  const listingControl = (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      {application.listing_approved ? (
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => {
-            if (
-              window.confirm(
-                "Withdraw listing approval? They are unlisted now and must be approved and review their listing again."
-              )
-            ) {
-              void act("update_listing", { listing_approved: false });
-            }
-          }}
-          className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink hover:bg-blush-surface disabled:opacity-60"
-        >
-          {busy === "update_listing" ? "Saving…" : "Withdraw listing approval"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void act("update_listing", { listing_approved: true })}
-          className="rounded-lg bg-racing-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
-        >
-          {busy === "update_listing" ? "Saving…" : "Approve listing"}
-        </button>
-      )}
-      {done === "update_listing" ? (
-        <span role="status" className="text-xs font-semibold text-racing-green">Saved.</span>
-      ) : null}
-    </div>
+  const listingButton = application.listing_approved ? (
+    <Pill
+      small
+      variant="danger"
+      disabled={busy !== null}
+      onClick={() => {
+        if (window.confirm("Withdraw listing approval? They are unlisted now and must be approved and review their listing again.")) {
+          void act("update_listing", { listing_approved: false });
+        }
+      }}
+    >
+      {busy === "update_listing" ? "Saving…" : "Withdraw listing approval"}
+    </Pill>
+  ) : (
+    <Pill small disabled={busy !== null} onClick={() => void act("update_listing", { listing_approved: true })}>
+      {busy === "update_listing" ? "Saving…" : "Approve listing"}
+    </Pill>
   );
 
+  const savedLine =
+    done === "update_verification" ? "DVSA check saved" : done === "update_listing" ? "Listing saved" : done === "resend_activation" ? "Email sent" : null;
+  const badge = STATUS[application.status] ?? { label: application.status, tone: "grey" as const };
+  const amountPence = Math.round(Number(monthlyAmount) * 100);
+  const termsReady = freeForever || (Number.isFinite(amountPence) && amountPence >= 100 && (trialMonths === 0 || Boolean(trialSource)));
+
   return (
-    <article className="rounded-xl border border-border bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-lg text-ink">{name}</h2>
-          <p className="text-sm text-ink-secondary">
-            {email}
-            {phone ? ` · ${phone}` : ""}
-          </p>
-          <p className="mt-1 text-sm text-ink-secondary">
-            {areas.length ? areas.join(", ") : "No areas given"} ·{" "}
-            {formatPrice(application.price_per_hour_pence)}/hr ·{" "}
-            {(application.transmissions ?? []).join(" & ") || "no transmission set"}
-          </p>
-        </div>
-        <StatusPill status={application.status} appliedAt={application.applied_at} />
+    <Card as="article">
+      <CardHeader title={name} action={<StatusPill label={badge.label} tone={badge.tone} />} />
+      <p className="mt-1 text-[15px] leading-[22px] text-fg2">
+        {email}
+        {phone ? ` · ${phone}` : ""}
+        <br />
+        {areas.length ? areas.join(", ") : "No areas given"} · {formatPrice(application.price_per_hour_pence)} an hour ·{" "}
+        {(application.transmissions ?? []).join(" and ") || "no transmission set"}
+      </p>
+
+      <div className="mt-4 grid gap-x-8 sm:grid-cols-2">
+        {application.applied_at ? <KV label="Applied" value={dayLabel(application.applied_at)} /> : null}
+        <KV label="ADI number" value={application.adi_number || "Not given"} />
+        <KV label="Badge expires" value={dayLabel(application.adi_badge_expires_on)} />
+        <KV label="Permission to check with DVSA" value={verificationPermission ? "Given" : "Missing"} />
+        <KV label="Trading as" value={application.tenants?.display_name || "Not given"} />
+        <KV label="Car" value={[application.car_make, application.car_model, application.car_color].filter(Boolean).join(" ") || "Not given"} />
+        <KV label="Specialisms" value={(application.specialisms ?? []).join(", ") || "None"} />
       </div>
 
-      <dl className="mt-4 grid gap-x-6 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-2">
-        <Field label="ADI number" value={application.adi_number} />
-        <Field label="Badge expires" value={formatDateOnly(application.adi_badge_expires_on)} />
-        <Field label="DVSA-check permission" value={verificationPermission ? "Granted" : "Missing"} />
-        <Field label="Trading as" value={application.tenants?.display_name} />
-        <Field
-          label="Car"
-          value={[application.car_make, application.car_model, application.car_color]
-            .filter(Boolean)
-            .join(" ")}
-        />
-        <Field label="Specialisms" value={(application.specialisms ?? []).join(", ")} />
-      </dl>
-
-      {application.bio ? (
-        <p className="mt-3 whitespace-pre-wrap border-t border-border pt-3 text-sm text-ink-secondary">
-          {application.bio}
-        </p>
-      ) : null}
+      {application.bio ? <p className="whitespace-pre-wrap border-t-[1.5px] border-line pt-3 text-[15px] leading-[22px] text-fg2">{application.bio}</p> : null}
 
       {application.application_notes ? (
-        <div className="mt-3 rounded-lg bg-blush-surface p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
-            Their notes
-          </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-ink-secondary">
-            {application.application_notes}
-          </p>
-        </div>
+        <Notice tone="grey" icon="message" title="Their notes" className="mt-3">
+          <p className="whitespace-pre-wrap">{application.application_notes}</p>
+        </Notice>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
-        <DocumentLink label="Optional ADI badge image" document={application.documents.adi} />
-        <a
-          href="https://www.gov.uk/find-driving-schools-and-lessons"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-ink hover:bg-blush-surface"
-        >
-          Check GOV.UK directory
-        </a>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5">
+        {application.documents.adi.uploaded && application.documents.adi.url ? (
+          <OutLink href={application.documents.adi.url}>View their badge photo</OutLink>
+        ) : null}
+        <OutLink href="https://www.gov.uk/find-driving-schools-and-lessons">Check the GOV.UK directory</OutLink>
       </div>
 
       {status === "pending" ? (
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-3 space-y-4 border-t-[1.5px] border-line pt-4">
           {!verificationPermission || !badgeCurrent ? (
-            <p className="mb-3 rounded-lg bg-blush-surface px-3 py-2 text-sm text-ink-secondary">
+            <Notice tone="amber" icon="alert">
               {!verificationPermission
-                ? "This application does not contain permission to contact DVSA. Obtain written permission before approval."
-                : "The ADI badge expiry is missing or has passed. Confirm renewed registration before approval."}
-            </p>
+                ? "They have not given permission to contact DVSA. Get it in writing before approving."
+                : "Their badge expiry is missing or has passed. Confirm it is renewed before approving."}
+            </Notice>
           ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="text-sm font-medium text-ink">
-              Confirmed badge expiry
-              <input
-                type="date"
-                min={new Date().toISOString().slice(0, 10)}
-                value={badgeExpiry}
-                onChange={(event) => setBadgeExpiry(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
-              />
-            </label>
-            <label className="text-sm font-medium text-ink">
-              Verification method
-              <select
-                value={verificationMethod}
-                onChange={(event) => setVerificationMethod(event.target.value as typeof verificationMethod)}
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
+          <div className="grid gap-5 md:grid-cols-3">
+            {expiryField}
+            {methodField}
+            {noteField}
+          </div>
+          <div>
+            {permissionBox}
+            <Checkbox label="Their DVSA registration is current" checked={adiVerified} onChange={(event) => setAdiVerified(event.target.checked)} />
+            <Checkbox
+              label="Approve their listing too"
+              hint="It goes live once they finish setup and confirm their details"
+              checked={listNow}
+              onChange={(event) => setListNow(event.target.checked)}
+            />
+          </div>
+          <div>
+            <div className="flex flex-wrap gap-2">
+              <Pill
+                small
+                disabled={busy !== null || !verificationReady}
+                onClick={() => {
+                  setError(null);
+                  setApprovalStep(1);
+                }}
               >
-                <option value="">Select after checking</option>
-                <option value="govuk_directory">GOV.UK instructor directory</option>
-                <option value="dvsa_contact">Confirmed directly with DVSA</option>
-              </select>
-            </label>
-            <label className="text-sm font-medium text-ink">
-              Verification note <span className="font-normal text-ink-muted">(optional)</span>
-              <input
-                value={verificationNote}
-                maxLength={500}
-                onChange={(event) => setVerificationNote(event.target.value)}
-                placeholder="Match details or DVSA contact reference"
-                className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
-              />
-            </label>
+                Approve
+              </Pill>
+              <Pill
+                small
+                variant="danger"
+                disabled={busy !== null}
+                onClick={() => {
+                  setError(null);
+                  setRejecting(true);
+                }}
+              >
+                Reject
+              </Pill>
+            </div>
+            {!verificationReady ? <p className="mt-2 text-sm text-fg2">Complete the DVSA check above to approve</p> : null}
           </div>
-
-          <div className="mt-4 flex flex-wrap gap-4">
-            {!verificationPermission ? (
-              <Toggle
-                label="I obtained written permission to check with DVSA"
-                checked={permissionConfirmed}
-                onChange={setPermissionConfirmed}
-              />
-            ) : null}
-            <Toggle label="I confirmed their current DVSA registration" checked={adiVerified} onChange={setAdiVerified} />
-            <Toggle label="Approve listing once the instructor finishes setup and confirms their details" checked={listNow} onChange={setListNow} />
-          </div>
-
-          {rejecting ? (
-            <div className="mt-4 flex flex-col gap-2">
-              <label className="text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
-                Reason (optional, included in the rejection email if enabled)
-              </label>
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                rows={2}
-                maxLength={500}
-                className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-ink"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => act("reject", { reason })}
-                  className="rounded-lg bg-deep-rose px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {busy === "reject" ? "Rejecting..." : "Confirm rejection"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRejecting(false)}
-                  className="rounded-lg border border-border px-4 py-2 text-sm text-ink"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : approvalStep > 0 ? (
-            <div className="mt-4 rounded-xl border border-racing-green/20 bg-racing-green/[0.04] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-racing-green">
-                    Step {approvalStep} of 2
-                  </p>
-                  <h3 className="mt-1 font-display text-lg text-ink">
-                    {approvalStep === 1 ? "Membership terms" : "Approve and send email"}
-                  </h3>
-                </div>
-                <button type="button" onClick={() => setApprovalStep(0)} className="text-sm text-ink-muted hover:text-ink">
-                  Cancel
-                </button>
-              </div>
-
-              {approvalStep === 1 ? (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium text-ink">
-                    Monthly amount
-                    <div className="mt-1 flex rounded-lg border border-border bg-white focus-within:border-racing-green">
-                      <span className="px-3 py-2 text-ink-muted">£</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="1000"
-                        step="0.01"
-                        value={monthlyAmount}
-                        onChange={(event) => setMonthlyAmount(event.target.value)}
-                        disabled={freeForever}
-                        className="min-w-0 flex-1 rounded-r-lg bg-transparent px-1 py-2 text-ink outline-none"
-                      />
-                    </div>
-                  </label>
-                  <label className="text-sm font-medium text-ink">
-                    Free trial
-                    <select
-                      value={trialMonths}
-                      disabled={freeForever}
-                      onChange={(event) => {
-                        const next = Number(event.target.value);
-                        setTrialMonths(next);
-                        if (next === 0) {
-                          setTrialSource("");
-                          setTrialNote("");
-                        }
-                      }}
-                      className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
-                    >
-                      <option value={0}>No trial</option>
-                      <option value={1}>1 month</option>
-                      <option value={2}>2 months</option>
-                      <option value={3}>3 months</option>
-                    </select>
-                  </label>
-
-                  <label className="sm:col-span-2 flex cursor-pointer items-start gap-3 rounded-lg border border-racing-green/25 bg-white p-4">
-                    <input
-                      type="checkbox"
-                      checked={freeForever}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setFreeForever(checked);
-                        if (checked) {
-                          setTrialMonths(0);
-                          setTrialSource("");
-                          setTrialNote("");
-                        }
-                      }}
-                      className="mt-1 h-4 w-4 accent-racing-green"
-                    />
-                    <span>
-                      <span className="block font-semibold text-racing-green">Free forever</span>
-                      <span className="mt-1 block text-sm font-normal leading-6 text-ink-secondary">
-                        Unlock the account without a membership payment link. No card is collected and no monthly Newdryve fee is ever charged.
-                      </span>
-                    </span>
-                  </label>
-
-                  {!freeForever && trialMonths > 0 ? (
-                    <>
-                      <label className="text-sm font-medium text-ink">
-                        Why was the trial granted?
-                        <select
-                          value={trialSource}
-                          onChange={(event) => setTrialSource(event.target.value as typeof trialSource)}
-                          className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
-                        >
-                          <option value="">Select a source</option>
-                          <option value="word_of_mouth">Word of mouth</option>
-                          <option value="referral">Referral</option>
-                          <option value="other">Other</option>
-                        </select>
-                      </label>
-                      <label className="text-sm font-medium text-ink">
-                        Trial note <span className="font-normal text-ink-muted">(optional)</span>
-                        <input
-                          value={trialNote}
-                          maxLength={500}
-                          onChange={(event) => setTrialNote(event.target.value)}
-                          placeholder="Who referred them or what was agreed"
-                          className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-ink"
-                        />
-                      </label>
-                    </>
-                  ) : null}
-
-                  <div className="sm:col-span-2 flex justify-end">
-                    <button
-                      type="button"
-                      disabled={!freeForever && (!Number.isFinite(Number(monthlyAmount)) || Number(monthlyAmount) < 1 || (trialMonths > 0 && !trialSource))}
-                      onClick={() => setApprovalStep(2)}
-                      className="rounded-lg bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Review approval
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4">
-                  <dl className="grid gap-2 rounded-lg bg-white p-4 text-sm sm:grid-cols-2">
-                    <Field label="Instructor" value={name} />
-                    <Field
-                      label="DVSA verification"
-                      value={verificationMethod === "govuk_directory" ? "GOV.UK directory" : "Direct with DVSA"}
-                    />
-                    <Field label="Monthly price" value={freeForever ? "Free forever" : `${formatPrice(Math.round(Number(monthlyAmount) * 100))}/month`} />
-                    <Field label="Trial" value={freeForever ? "Not applicable" : trialMonths ? `${trialMonths} month${trialMonths === 1 ? "" : "s"}` : "None"} />
-                    <Field label="Trial source" value={!freeForever && trialSource ? trialSource.replaceAll("_", " ") : "—"} />
-                    <Field label="Listing" value={listNow ? "Eligible after instructor review" : "Held for later approval"} />
-                    <Field
-                      label="Estimated first charge"
-                      value={freeForever
-                        ? "Never"
-                        : trialMonths > 0
-                          ? `${estimatedFirstChargeDate(trialMonths)} if setup completes today`
-                          : "When Stripe setup completes"}
-                    />
-                  </dl>
-                  <p className="mt-3 text-sm leading-6 text-ink-secondary">
-                    {freeForever
-                      ? "This records your DVSA check, deletes the optional badge image, unlocks the account immediately and emails confirmation that the membership fee is permanently waived."
-                      : "This records your DVSA check, deletes the optional badge image, keeps the account locked, and emails a secure Stripe setup link. Access unlocks only after Stripe confirms setup."}
-                  </p>
-                  <div className="mt-4 flex flex-wrap justify-end gap-2">
-                    <button type="button" onClick={() => setApprovalStep(1)} className="rounded-lg border border-border px-4 py-2 text-sm text-ink">
-                      Back
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy !== null}
-                      onClick={() => act("approve", {
-                        adi_verified: adiVerified,
-                        adi_badge_expires_on: badgeExpiry,
-                        dvsa_verification_consent_confirmed: permissionConfirmed,
-                        adi_verification_method: verificationMethod,
-                        adi_verification_note: verificationNote.trim() || null,
-                        is_listed: listNow,
-                        monthly_amount_pence: Math.round(Number(monthlyAmount) * 100),
-                        trial_months: trialMonths,
-                        trial_source: trialSource || null,
-                        trial_note: trialNote.trim() || null,
-                        free_forever: freeForever,
-                      })}
-                      className="rounded-lg bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                    >
-                      {busy === "approve" ? "Approving…" : "Approve and send email"}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="mt-4">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null || !verificationReady}
-                  onClick={() => setApprovalStep(1)}
-                  className="rounded-lg bg-racing-green px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {busy === "approve" ? "Approving..." : "Approve"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => setRejecting(true)}
-                  className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface"
-                >
-                  Reject
-                </button>
-              </div>
-              {!verificationReady ? (
-                <p className="mt-2 text-xs text-ink-muted">
-                  Confirm a current badge, applicant permission and a DVSA verification method before approval.
-                </p>
-              ) : null}
-            </div>
-          )}
         </div>
       ) : null}
 
       {status === "rejected" ? (
-        <div className="mt-4 border-t border-border pt-4">
-          {application.rejection_reason ? (
-            <p className="mb-3 text-sm text-ink-secondary">
-              Reason given: {application.rejection_reason}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => act("reinstate")}
-            className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface disabled:opacity-60"
-          >
-            {busy === "reinstate" ? "Reinstating..." : "Reinstate to pending"}
-          </button>
+        <div className="mt-3 space-y-3 border-t-[1.5px] border-line pt-4">
+          {application.rejection_reason ? <p className="text-[15px] text-fg2">Reason given: {application.rejection_reason}</p> : null}
+          <Pill small variant="secondary" disabled={busy !== null} onClick={() => act("reinstate")}>
+            {busy === "reinstate" ? "Reinstating…" : "Move back to pending"}
+          </Pill>
         </div>
       ) : null}
 
       {status === "active" ? (
-        <div className="mt-4 border-t border-border pt-4 text-sm text-ink-secondary">
-          <p>
-            Approved{application.approved_by_email ? ` by ${application.approved_by_email}` : ""}
-            {application.approved_at ? ` on ${formatDate(application.approved_at)}` : ""}.
-            {application.is_listed
-              ? " Listed in the marketplace."
-              : application.listing_approved
-                ? " Listing approved; it goes live once they finish setup and confirm their details."
-                : " Listing held: their setup page waits on us until you approve it."}
-          </p>
-          {listingControl}
-          <p className={`mt-3 ${membershipLapsed || membershipOverdue ? "font-semibold text-deep-rose-ink" : ""}`}>
-            {membershipComped
-              ? "Membership: free forever."
-              : membershipLapsed
-                ? `Membership lapsed (${subscriptionStatus === "none" ? "no subscription" : subscriptionStatus.replaceAll("_", " ")}). Send them a link to restart it.`
-                : membershipOverdue
-                  ? "Membership payment overdue. Stripe is still retrying, so ask them to update their card rather than sending a new link."
-                  : `Membership: ${subscriptionStatus.replaceAll("_", " ")}.`}
-          </p>
-          {membershipLapsed ? (
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void act("resend_activation")}
-              className="mt-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink hover:bg-blush-surface disabled:opacity-60"
-            >
-              {busy === "resend_activation" ? "Sending…" : done === "resend_activation" ? "Sent" : "Send restart-membership email"}
-            </button>
+        <div className="mt-3 border-t-[1.5px] border-line pt-1">
+          <KV
+            first
+            label="Approved"
+            value={`${application.approved_at ? dayLabel(application.approved_at) : "Yes"}${application.approved_by_email ? ` by ${application.approved_by_email}` : ""}`}
+          />
+          <KV
+            label="Listing"
+            value={application.is_listed ? "Live" : application.listing_approved ? "Approved, waiting for them to finish setup" : "Held until you approve it"}
+          />
+          <KV
+            label="Membership"
+            value={
+              membershipComped
+                ? "Free forever"
+                : membershipLapsed
+                  ? `Lapsed (${subscriptionStatus === "none" ? "no subscription" : subscriptionStatus.replaceAll("_", " ")})`
+                  : membershipOverdue
+                    ? "Payment overdue"
+                    : subscriptionStatus.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase())
+            }
+          />
+          <KV
+            label="DVSA check"
+            value={
+              application.adi_verified
+                ? `${application.adi_verified_at ? dayLabel(application.adi_verified_at) : "Done"}, next due ${dayLabel(application.adi_recheck_due_on)}`
+                : "Needed before the verified badge shows"
+            }
+          />
+          {membershipOverdue ? (
+            <Notice tone="amber" icon="card" className="mt-3">
+              Stripe is still retrying. Ask them to update their card rather than sending a new link.
+            </Notice>
           ) : null}
-          <p className="mt-1">
-            {application.adi_verified
-              ? `DVSA registration checked${application.adi_verified_at ? ` on ${formatDate(application.adi_verified_at)}` : ""}. Recheck due ${formatDateOnly(application.adi_recheck_due_on)}.`
-              : "DVSA registration needs checking before displaying the verified badge."}
-          </p>
-
-          {recheckSection}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {listingButton}
+            {membershipLapsed ? (
+              <Pill small variant="secondary" disabled={busy !== null} onClick={() => void act("resend_activation")}>
+                {busy === "resend_activation" ? "Sending…" : "Email a restart link"}
+              </Pill>
+            ) : null}
+            {recheckButton}
+          </div>
         </div>
       ) : null}
 
       {status === "payment_pending" ? (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <p>
-            Approved{application.approved_at ? ` on ${formatDate(application.approved_at)}` : ""}; waiting for Stripe membership setup.
-            {application.tenants ? ` Terms: ${formatPrice(application.tenants.subscription_monthly_amount_pence)}/month${application.tenants.subscription_trial_months ? ` after a ${application.tenants.subscription_trial_months}-month trial; estimated first charge ${estimatedFirstChargeDate(application.tenants.subscription_trial_months)} if setup completes today` : ""}.` : ""}
-          </p>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => act("resend_activation")}
-            className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-950 disabled:opacity-60"
-          >
-            {busy === "resend_activation" ? "Sending…" : done === "resend_activation" ? "Sent" : "Resend payment email"}
-          </button>
-          <p className="mt-3">
-            {application.listing_approved
-              ? "Listing approved; it goes live once they finish setup and confirm their details."
-              : "Listing held until you approve it."}
-          </p>
-          {listingControl}
-          <div className="text-ink-secondary">{recheckSection}</div>
+        <div className="mt-3 space-y-3 border-t-[1.5px] border-line pt-4">
+          <Notice tone="amber" icon="clock" title="Waiting for them to set up membership">
+            Approved{application.approved_at ? ` ${dayLabel(application.approved_at)}` : ""}.
+            {application.tenants
+              ? ` ${formatPrice(application.tenants.subscription_monthly_amount_pence)} a month${
+                  application.tenants.subscription_trial_months
+                    ? ` after a ${application.tenants.subscription_trial_months}-month trial. If they set up today, the first charge is about ${estimatedFirstChargeDate(application.tenants.subscription_trial_months)}`
+                    : ""
+                }.`
+              : ""}{" "}
+            {application.listing_approved ? "Their listing goes live once they finish setup." : "Their listing is held until you approve it."}
+          </Notice>
+          <div className="flex flex-wrap gap-2">
+            {listingButton}
+            <Pill small variant="secondary" disabled={busy !== null} onClick={() => act("resend_activation")}>
+              {busy === "resend_activation" ? "Sending…" : "Resend payment email"}
+            </Pill>
+            {recheckButton}
+          </div>
         </div>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="mt-3 text-sm font-semibold text-deep-rose-ink">
-          {error}
+      {savedLine ? (
+        <p role="status" className="mt-3 text-[15px] font-semibold">
+          {savedLine}
         </p>
       ) : null}
-    </article>
-  );
-}
+      {error && !rechecking && !rejecting && approvalStep === 0 ? <div className="mt-3">{errorNotice}</div> : null}
 
-function DocumentLink({
-  label,
-  document,
-}: {
-  label: string;
-  document: { uploaded: boolean; url: string | null };
-}) {
-  if (!document.uploaded || !document.url) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-ink-muted">
-        {label} — not uploaded
-      </span>
-    );
-  }
-  return (
-    <a
-      href={document.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-ink hover:bg-blush-surface"
-    >
-      View {label}
-    </a>
-  );
-}
-
-function Toggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 rounded border-border accent-racing-green"
-      />
-      {label}
-    </label>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="flex gap-2">
-      <dt className="shrink-0 text-ink-muted">{label}</dt>
-      <dd className="min-w-0 truncate text-ink-secondary">{value || "—"}</dd>
-    </div>
-  );
-}
-
-function StatusPill({ status, appliedAt }: { status: string; appliedAt: string | null }) {
-  const styles: Record<string, string> = {
-    pending: "bg-blush-surface text-ink",
-    payment_pending: "bg-amber-100 text-amber-900",
-    active: "bg-racing-green/10 text-racing-green",
-    rejected: "bg-deep-rose/10 text-deep-rose-ink",
-  };
-  return (
-    <div className="text-right">
-      <span
-        className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-          styles[status] ?? "bg-blush-surface text-ink"
-        }`}
-      >
-        {status === "active" ? "approved" : status === "payment_pending" ? "awaiting payment" : status}
-      </span>
-      {appliedAt ? (
-        <p className="mt-1 text-xs text-ink-muted">Applied {formatDate(appliedAt)}</p>
+      {rechecking ? (
+        <Dialog label={`DVSA check for ${name}`} onClose={() => (busy ? undefined : setRechecking(false))}>
+          <DialogTitle>DVSA check for {name}</DialogTitle>
+          <div className="mt-5 space-y-5">
+            {expiryField}
+            {methodField}
+            {noteField}
+            {permissionBox}
+            {errorNotice}
+          </div>
+          <div className="mt-6 flex justify-end gap-2">
+            <Pill variant="secondary" disabled={busy !== null} onClick={() => setRechecking(false)}>
+              Cancel
+            </Pill>
+            <Pill
+              disabled={busy !== null || !permissionConfirmed || !badgeCurrent || !verificationMethod}
+              onClick={() =>
+                act("update_verification", {
+                  adi_verified: true,
+                  adi_badge_expires_on: badgeExpiry,
+                  dvsa_verification_consent_confirmed: permissionConfirmed,
+                  adi_verification_method: verificationMethod,
+                  adi_verification_note: verificationNote.trim() || null,
+                })
+              }
+            >
+              {busy === "update_verification" ? "Saving…" : "Save check"}
+            </Pill>
+          </div>
+        </Dialog>
       ) : null}
-    </div>
+
+      {rejecting ? (
+        <Dialog label={`Reject ${name}`} onClose={() => (busy ? undefined : setRejecting(false))}>
+          <DialogTitle>Reject {name}?</DialogTitle>
+          <div className="mt-5 space-y-5">
+            <TextArea label="Reason" optional value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} help="Included in their email, if rejection emails are on" />
+            {errorNotice}
+          </div>
+          <div className="mt-6 flex justify-end gap-2">
+            <Pill variant="secondary" disabled={busy !== null} onClick={() => setRejecting(false)}>
+              Cancel
+            </Pill>
+            <Pill variant="danger" disabled={busy !== null} onClick={() => act("reject", { reason })}>
+              {busy === "reject" ? "Rejecting…" : "Reject"}
+            </Pill>
+          </div>
+        </Dialog>
+      ) : null}
+
+      {approvalStep > 0 ? (
+        <Dialog label={`Approve ${name}`} onClose={() => (busy ? undefined : setApprovalStep(0))}>
+          <p className="text-sm text-fg2">Step {approvalStep} of 2</p>
+          <DialogTitle>{approvalStep === 1 ? "Membership terms" : `Approve ${name}?`}</DialogTitle>
+
+          {approvalStep === 1 ? (
+            <div className="mt-5 space-y-5">
+              <Checkbox
+                label="Free forever"
+                hint="No card, no payment link and no monthly fee, ever"
+                checked={freeForever}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setFreeForever(checked);
+                  if (checked) {
+                    setTrialMonths(0);
+                    setTrialSource("");
+                    setTrialNote("");
+                  }
+                }}
+              />
+              <Field
+                label="Monthly amount (£)"
+                type="number"
+                min="1"
+                max="1000"
+                step="0.01"
+                value={monthlyAmount}
+                onChange={(event) => setMonthlyAmount(event.target.value)}
+                disabled={freeForever}
+              />
+              <Select
+                label="Free trial"
+                value={trialMonths}
+                disabled={freeForever}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  setTrialMonths(next);
+                  if (next === 0) {
+                    setTrialSource("");
+                    setTrialNote("");
+                  }
+                }}
+              >
+                <option value={0}>No trial</option>
+                <option value={1}>1 month</option>
+                <option value={2}>2 months</option>
+                <option value={3}>3 months</option>
+              </Select>
+              {!freeForever && trialMonths > 0 ? (
+                <>
+                  <Select label="Why they get a trial" value={trialSource} onChange={(event) => setTrialSource(event.target.value as typeof trialSource)}>
+                    <option value="">Choose a reason</option>
+                    <option value="word_of_mouth">Word of mouth</option>
+                    <option value="referral">Referral</option>
+                    <option value="other">Other</option>
+                  </Select>
+                  <Field
+                    label="Trial note"
+                    optional
+                    value={trialNote}
+                    maxLength={500}
+                    onChange={(event) => setTrialNote(event.target.value)}
+                    placeholder="Who referred them or what was agreed"
+                  />
+                </>
+              ) : null}
+              <div className="flex justify-end gap-2">
+                <Pill variant="secondary" onClick={() => setApprovalStep(0)}>
+                  Cancel
+                </Pill>
+                <Pill disabled={!termsReady} onClick={() => setApprovalStep(2)}>
+                  Review
+                </Pill>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <div>
+                <KV first label="DVSA check" value={verificationMethod === "govuk_directory" ? "GOV.UK directory" : "Direct with DVSA"} />
+                <KV label="Monthly price" value={freeForever ? "Free forever" : formatPrice(amountPence)} />
+                {freeForever ? null : (
+                  <KV label="Trial" value={trialMonths ? `${trialMonths} month${trialMonths === 1 ? "" : "s"} (${trialSource.replaceAll("_", " ")})` : "None"} />
+                )}
+                <KV label="Listing" value={listNow ? "Live after they review it" : "Held for later"} />
+                <KV
+                  label="First charge"
+                  value={freeForever ? "Never" : trialMonths > 0 ? `About ${estimatedFirstChargeDate(trialMonths)}` : "When Stripe setup is done"}
+                />
+              </div>
+              <Notice tone="grey">
+                {freeForever
+                  ? "This records your DVSA check, deletes their badge photo, unlocks the account now and emails them that the fee is waived."
+                  : "This records your DVSA check, deletes their badge photo and emails a Stripe setup link. The account unlocks once Stripe confirms."}
+              </Notice>
+              {errorNotice}
+              <div className="flex justify-end gap-2">
+                <Pill variant="secondary" disabled={busy !== null} onClick={() => setApprovalStep(1)}>
+                  Back
+                </Pill>
+                <Pill
+                  disabled={busy !== null}
+                  onClick={() =>
+                    act("approve", {
+                      adi_verified: adiVerified,
+                      adi_badge_expires_on: badgeExpiry,
+                      dvsa_verification_consent_confirmed: permissionConfirmed,
+                      adi_verification_method: verificationMethod,
+                      adi_verification_note: verificationNote.trim() || null,
+                      is_listed: listNow,
+                      monthly_amount_pence: amountPence,
+                      trial_months: trialMonths,
+                      trial_source: trialSource || null,
+                      trial_note: trialNote.trim() || null,
+                      free_forever: freeForever,
+                    })
+                  }
+                >
+                  {busy === "approve" ? "Approving…" : "Approve and send email"}
+                </Pill>
+              </div>
+            </div>
+          )}
+        </Dialog>
+      ) : null}
+    </Card>
+  );
+}
+
+const STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  pending: { label: "Pending", tone: "pink" },
+  payment_pending: { label: "Awaiting payment", tone: "amber" },
+  active: { label: "Approved", tone: "mint" },
+  rejected: { label: "Rejected", tone: "grey" },
+};
+
+function DialogTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">{children}</h2>;
+}
+
+function OutLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">
+      {children}
+    </a>
   );
 }
 
 function formatPrice(pence: number): string {
   return `£${(pence / 100).toFixed(2).replace(/\.00$/, "")}`;
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatDateOnly(value: string | null): string {
-  if (!value) return "—";
-  return new Date(`${value}T12:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 function estimatedFirstChargeDate(months: number): string {

@@ -4,6 +4,7 @@ import { createSupabaseServerClient, getSessionEmail } from "@/lib/supabase/serv
 import { getFounders } from "@/lib/ops/config";
 import { isCeoEmail } from "@/lib/ops/env";
 import type { OpsPipelineEdge, OpsPipelineNode } from "@/lib/ops/types";
+import { InfoButton, PageHeading } from "@/components/organisations/ui";
 import PipelinePanel from "@/components/ops/PipelinePanel";
 
 export const dynamic = "force-dynamic";
@@ -28,13 +29,17 @@ export default async function PipelinePage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl text-ink">Delivery</h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          The build plan as a dependency graph. A task can only be ticked once everything it
-          depends on is done, and completing one tells whoever it unblocks.
-        </p>
-      </div>
+      <PageHeading
+        title="Delivery"
+        action={
+          <InfoButton about="Delivery">
+            <p>The build plan as a chain of tasks. A task can only be ticked once everything it depends on is done.</p>
+            <p>Ticking one tells whoever it unblocks, on Discord.</p>
+          </InfoButton>
+        }
+      >
+        Who is on what, and what finishing it unblocks
+      </PageHeading>
 
       <PipelinePanel
         initialNodes={nodes}

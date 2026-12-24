@@ -444,11 +444,11 @@ export interface NavModule {
 export const BOARD_NAV: NavModule[] = [
   {
     module: "customer_outreach",
-    moduleName: "Customer Outreach",
+    moduleName: "Customers",
     basePath: "/ops/customers",
     boards: [
-      { id: "instructors", name: "Instructor Pipeline" },
-      { id: "learners", name: "Learner Pipeline" },
+      { id: "instructors", name: "Instructor pipeline" },
+      { id: "learners", name: "Learner pipeline" },
       { id: "partnerships", name: "Partnerships" },
     ],
   },
@@ -458,17 +458,17 @@ export const BOARD_NAV: NavModule[] = [
     basePath: "/ops/marketing",
     boards: [
       { id: "ideas", name: "Video ideas" },
-      { id: "press", name: "Press & Media" },
+      { id: "press", name: "Press and media" },
       { id: "campaigns", name: "Campaigns" },
     ],
   },
   {
     module: "investor_outreach",
-    moduleName: "Investors & Funding",
+    moduleName: "Investors and funding",
     basePath: "/ops/investors",
     boards: [
-      { id: "pipeline", name: "Funding Pipeline" },
-      { id: "contacts", name: "Investor Contacts" },
+      { id: "pipeline", name: "Funding pipeline" },
+      { id: "contacts", name: "Investor contacts" },
       { id: "obligations", name: "Obligations" },
     ],
   },
@@ -476,15 +476,20 @@ export const BOARD_NAV: NavModule[] = [
 
 // Data room categories (spec-defined).
 export const DATA_ROOM_CATEGORIES: { id: string; name: string }[] = [
-  { id: "incorporation", name: "Incorporation & Corporate" },
-  { id: "founders", name: "Founders & Equity" },
+  { id: "incorporation", name: "Incorporation and corporate" },
+  { id: "founders", name: "Founders and equity" },
   { id: "funding", name: "Funding" },
-  { id: "legal", name: "Legal & Compliance" },
+  { id: "legal", name: "Legal and compliance" },
   { id: "financial", name: "Financial" },
-  { id: "product", name: "Product & Technical" },
+  { id: "product", name: "Product and technical" },
   { id: "commercial", name: "Commercial" },
-  { id: "brand", name: "Brand & Marketing" },
+  { id: "brand", name: "Brand and marketing" },
 ];
+
+/** A board's name as the nav says it, so a page never names it another way; the stored name otherwise. */
+export function boardName(board: { id: string; name: string }): string {
+  return BOARD_NAV.flatMap((m) => m.boards).find((b) => b.id === board.id)?.name ?? board.name;
+}
 
 /** Route base path for a board's module, e.g. 'instructors' → '/ops/customers'. */
 export function boardBasePath(boardId: string): string | null {

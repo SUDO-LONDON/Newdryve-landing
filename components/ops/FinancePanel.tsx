@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { formatPence, type OpsExpense } from "@/lib/ops/types";
 import SpendModal from "@/components/ops/SpendModal";
+import { dayLabel } from "@/components/ops/format";
+import { Card, EmptyCopy, Field, Notice, Pill, Stat, Table, Td, TextButton, useConfirm } from "@/components/organisations/ui";
 
 // Funding + spend section for the dashboard. Server passes the seeded funding
 // total and the current expense list; all mutations round-trip to the API and
@@ -22,6 +24,7 @@ export default function FinancePanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [savingFunding, setSavingFunding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ask, confirmBox] = useConfirm();
 
   const spentPence = useMemo(
     () => expenses.reduce((sum, e) => sum + Number(e.amount_pence || 0), 0),
@@ -70,7 +73,7 @@ export default function FinancePanel({
   }
 
   async function deleteExpense(id: string) {
-    if (!confirm("Delete this spend and its receipt?")) return;
+    if (!(await ask({ title: "Delete this spend?", body: "Its receipt is deleted too. This cannot be undone.", yes: "Delete", danger: true }))) return;
     setBusyId(id);
     const res = await fetch(`/ops/api/expenses/${id}`, { method: "DELETE" });
     const d = await res.json();
@@ -80,133 +83,101 @@ export default function FinancePanel({
   }
 
   return (
-    <section id="finance" className="rounded-2xl border border-border bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg text-ink">Funding and spend</h2>
-        <button
-          onClick={() => setShowSpend(true)}
-          className="rounded-lg gradient-bg px-3 py-1.5 text-sm text-white"
-        >
-          + Add spend
-        </button>
+    <section id="finance" className="space-y-5">
+      <div className="flex justify-end">
+        <Pill small icon="plus" onClick={() => setShowSpend(true)}>
+          Add spend
+        </Pill>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-white p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-ink-muted">Total funding</p>
-            {!editingFunding && (
-              <button
-                onClick={() => {
-                  setFundingInput(String(fundingPence / 100));
-                  setEditingFunding(true);
-                }}
-                className="text-xs text-racing-green hover:underline"
-              >
-                Edit
-              </button>
-            )}
-          </div>
-          {editingFunding ? (
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={fundingInput}
-                onChange={(e) => setFundingInput(e.target.value)}
-                className="w-full rounded-lg border border-border bg-white px-2 py-1 text-sm"
-              />
-              <button
-                onClick={saveFunding}
-                disabled={savingFunding}
-                className="rounded-lg bg-racing-green px-2 py-1 text-xs text-white disabled:opacity-60"
-              >
-                {savingFunding ? "Saving…" : "Save"}
-              </button>
-              <button
-                onClick={() => setEditingFunding(false)}
-                className="rounded-lg border border-border px-2 py-1 text-xs text-ink"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <p className="mt-1 font-display text-2xl text-ink">{formatPence(fundingPence)}</p>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-border bg-white p-4">
-          <p className="text-xs text-ink-muted">Spent</p>
-          <p className="mt-1 font-display text-2xl text-deep-rose">{formatPence(spentPence)}</p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-white p-4">
-          <p className="text-xs text-ink-muted">Remaining</p>
-          <p
-            className={`mt-1 font-display text-2xl ${
-              remainingPence < 0 ? "text-deep-rose" : "text-racing-green"
-            }`}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {editingFunding ? (
+          <Card
+            as="div"
+            radius="tile"
+            pad="p-4"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setEditingFunding(false);
+            }}
           >
-            {formatPence(remainingPence)}
-          </p>
-        </div>
-      </div>
-
-      {error && <p className="mt-3 text-sm text-deep-rose">{error}</p>}
-
-      <div className="mt-5">
-        {expenses.length === 0 ? (
-          <p className="text-sm text-ink-muted">No spend recorded yet.</p>
+            <Field
+              label="Total funding (£)"
+              type="number"
+              min="0"
+              step="0.01"
+              value={fundingInput}
+              onChange={(e) => setFundingInput(e.target.value)}
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Pill small onClick={saveFunding} busy={savingFunding}>
+                {savingFunding ? "Saving…" : "Save"}
+              </Pill>
+              <Pill small variant="secondary" onClick={() => setEditingFunding(false)} disabled={savingFunding}>
+                Cancel
+              </Pill>
+            </div>
+          </Card>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-ink-muted">
-                  <th className="py-2 pr-3 font-medium">Date</th>
-                  <th className="py-2 pr-3 font-medium">Description</th>
-                  <th className="py-2 pr-3 font-medium">Category</th>
-                  <th className="py-2 pr-3 text-right font-medium">Amount</th>
-                  <th className="py-2 pr-3 font-medium">Receipt</th>
-                  <th className="py-2 font-medium" />
-                </tr>
-              </thead>
-              <tbody>
-                {expenses.map((e) => (
-                  <tr key={e.id} className="border-t border-border">
-                    <td className="py-2 pr-3 text-ink-secondary whitespace-nowrap">
-                      {new Date(e.spent_on).toLocaleDateString("en-GB")}
-                    </td>
-                    <td className="py-2 pr-3 text-ink">{e.description}</td>
-                    <td className="py-2 pr-3 text-ink-secondary">{e.category ?? "—"}</td>
-                    <td className="py-2 pr-3 text-right font-medium text-ink whitespace-nowrap">
-                      {formatPence(e.amount_pence)}
-                    </td>
-                    <td className="py-2 pr-3">
-                      <button
-                        onClick={() => viewReceipt(e.id)}
-                        disabled={busyId === e.id}
-                        className="text-xs text-racing-green hover:underline disabled:opacity-60"
-                      >
-                        {busyId === e.id ? "…" : "View"}
-                      </button>
-                    </td>
-                    <td className="py-2 text-right">
-                      <button
-                        onClick={() => deleteExpense(e.id)}
-                        disabled={busyId === e.id}
-                        className="text-xs text-ink-muted hover:text-deep-rose disabled:opacity-60"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="relative">
+            <Stat value={formatPence(fundingPence)} label="Total funding" />
+            <TextButton
+              className="absolute bottom-1 right-2"
+              onClick={() => {
+                setFundingInput(String(fundingPence / 100));
+                setEditingFunding(true);
+              }}
+            >
+              Edit
+            </TextButton>
           </div>
         )}
+        <Stat value={formatPence(spentPence)} label="Spent" />
+        <Stat value={formatPence(remainingPence)} label={remainingPence < 0 ? "Over budget" : "Remaining"} tone={remainingPence < 0 ? "red" : "mint"} />
       </div>
+
+      {error && (
+        <Notice tone="red" icon="alert">
+          {error}
+        </Notice>
+      )}
+
+      {expenses.length === 0 ? (
+        <Card as="div">
+          <EmptyCopy icon="card" title="No spend recorded yet" body="Add the first one with its receipt." />
+        </Card>
+      ) : (
+        <Table
+          minWidth={680}
+          head={[
+            { label: "Date" },
+            { label: "Description" },
+            { label: "Category" },
+            { label: "Amount", right: true },
+            { label: "", spoken: "Actions" },
+          ]}
+        >
+          {expenses.map((e) => (
+            <tr key={e.id}>
+              <Td className="whitespace-nowrap text-fg2">{dayLabel(e.spent_on)}</Td>
+              <Td className="font-semibold">{e.description}</Td>
+              <Td className="text-fg2">{e.category ?? "–"}</Td>
+              <Td right className="whitespace-nowrap font-semibold">
+                {formatPence(e.amount_pence)}
+              </Td>
+              <Td>
+                <div className="-my-3 flex justify-end">
+                  <TextButton onClick={() => viewReceipt(e.id)} disabled={busyId === e.id}>
+                    View receipt
+                  </TextButton>
+                  <TextButton onClick={() => deleteExpense(e.id)} disabled={busyId === e.id} className="text-red-ink">
+                    Delete
+                  </TextButton>
+                </div>
+              </Td>
+            </tr>
+          ))}
+        </Table>
+      )}
 
       {showSpend && (
         <SpendModal
@@ -217,6 +188,7 @@ export default function FinancePanel({
           }}
         />
       )}
+      {confirmBox}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { apiError, readJson } from "@/lib/organisations/http";
 import { Pill } from "@/components/organisations/ui";
 
 /**
- * "Remove from organisation" for one instructor, behind a confirm. Used by the
+ * "Remove from school" for one instructor, behind a confirm. Used by the
  * school portal and by ops, each with its own endpoint. The API ends the
  * membership (the API stops billing them; the week they leave is not invoiced)
  * and notifies the school's admins; the page then re-reads the roster.
@@ -15,15 +15,10 @@ export default function RemoveMemberButton({
   endpoint,
   instructorName,
   organisationName,
-  className,
-  errorClassName,
 }: {
   endpoint: string;
   instructorName: string;
   organisationName: string;
-  className?: string;
-  /** Ops only: its own look for the error line. */
-  errorClassName?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -56,24 +51,11 @@ export default function RemoveMemberButton({
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      {className ? (
-        // Ops draws it in its own look.
-        <button
-          type="button"
-          onClick={() => void remove()}
-          disabled={busy}
-          aria-label={`Remove ${instructorName} from ${organisationName}`}
-          className={className}
-        >
-          {busy ? "Removing…" : "Remove from organisation"}
-        </button>
-      ) : (
-        <Pill variant="danger" small onClick={() => void remove()} disabled={busy} aria-label={`Remove ${instructorName} from ${organisationName}`}>
-          {busy ? "Removing…" : "Remove from school"}
-        </Pill>
-      )}
+      <Pill variant="danger" small onClick={() => void remove()} disabled={busy} aria-label={`Remove ${instructorName} from ${organisationName}`}>
+        {busy ? "Removing…" : "Remove from school"}
+      </Pill>
       {error ? (
-        <span role="alert" className={className ? errorClassName : "max-w-56 text-right text-[13px] text-red-ink"}>
+        <span role="alert" className="max-w-56 text-right text-[13px] text-red-ink">
           {error}
         </span>
       ) : null}

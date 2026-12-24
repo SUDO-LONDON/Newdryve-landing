@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DataRoom, { type DataRoomDocument } from "@/components/ops/DataRoom";
+import { Card, CardHeader, InfoButton, PageHeading } from "@/components/organisations/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DATA_ROOM_CATEGORIES } from "@/lib/ops/types";
 
@@ -23,30 +24,37 @@ export default async function DataRoomPage() {
   }, {});
 
   return (
-    <div>
-      <header className="mb-6">
-        <h1 className="font-display text-2xl text-ink">Documents</h1>
-        <p className="text-sm text-ink-secondary mt-0.5 max-w-2xl">
-          The company&apos;s documents, founders only. Files are private and opened through short-lived
-          links; every upload, download, rename, replace, delete and restore is recorded.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeading
+        title="Documents"
+        action={
+          <InfoButton about="Documents">
+            <p>Files are private and opened through short-lived links.</p>
+            <p>Every upload, download, rename, replace, delete and restore is recorded.</p>
+          </InfoButton>
+        }
+      >
+        The company&apos;s documents, founders only
+      </PageHeading>
 
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {DATA_ROOM_CATEGORIES.map((c) => (
-          <Link
-            key={c.id}
-            href={`/ops/data-room/${c.id}`}
-            className="rounded-xl border border-border bg-white p-4 hover:shadow-sm hover:border-blush-border transition"
-          >
-            <p className="text-sm font-medium text-ink">{c.name}</p>
-            <p className="mt-1 text-xs text-ink-muted">{counts[c.id] ?? 0} documents</p>
-          </Link>
-        ))}
-      </div>
+      <section aria-label="Categories" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        {DATA_ROOM_CATEGORIES.map((c) => {
+          const n = counts[c.id] ?? 0;
+          return (
+            <Link key={c.id} href={`/ops/data-room/${c.id}`} className="block rounded-tile hover:opacity-80">
+              <Card as="div" tone="grey" radius="tile" pad="p-4" className="h-full">
+                <p className="text-base font-semibold">{c.name}</p>
+                <p className="mt-1 text-sm text-fg2">{n === 1 ? "1 document" : `${n} documents`}</p>
+              </Card>
+            </Link>
+          );
+        })}
+      </section>
 
-      <h2 className="mb-3 font-display text-lg text-ink">All documents</h2>
-      <DataRoom initialDocuments={docs} />
+      <section aria-labelledby="all-documents" className="space-y-4">
+        <CardHeader id="all-documents" title="All documents" />
+        <DataRoom initialDocuments={docs} />
+      </section>
     </div>
   );
 }

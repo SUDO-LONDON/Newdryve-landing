@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import type { OpsBoard, OpsField } from "@/lib/ops/types";
+import { Card, Dialog, Notice, Pill, Select, Table, Td, TextButton } from "@/components/organisations/ui";
 
 type Step = "upload" | "mapping" | "result";
 
@@ -12,7 +13,7 @@ const ADI_COLUMNS = new Set(["sent", "response", "interested"]);
 // "use client" modal for importing rows into a board from a CSV file. Flow:
 // pick a file -> parse it locally with papaparse -> ask the server for a
 // suggested column mapping -> let the founder confirm/adjust it and preview a
-// few rows -> commit. Matches NewItemModal's overlay/panel styling in Board.tsx.
+// few rows -> commit.
 export default function CsvImportDialog({
   board,
   fields,
@@ -132,177 +133,121 @@ export default function CsvImportDialog({
   const previewRows = rows.slice(0, 10);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-ink/30" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-border p-5 shadow-xl">
-        <h2 className="font-display text-xl text-ink mb-1">Import CSV — {board.name}</h2>
-        <p className="text-sm text-ink-secondary mb-4">
-          {step === "upload" && "Upload a CSV file to bulk-add items to this board."}
-          {step === "mapping" && `${fileName} — ${rows.length} row${rows.length === 1 ? "" : "s"} found. Confirm the column mapping below.`}
-          {step === "result" && "Import complete."}
-        </p>
+    <Dialog wide label={`Import CSV, ${board.name}`} onClose={() => (loading ? undefined : onClose())}>
+      <h2 className="font-heading text-2xl leading-tight tracking-[-0.02em]">Import into {board.name}</h2>
+      <p className="mt-2 text-[15px] leading-[22px] text-fg2">
+        {step === "upload" && "Add many items at once from a CSV file."}
+        {step === "mapping" && `${fileName}: ${rows.length} row${rows.length === 1 ? "" : "s"} found. Check where each column goes.`}
+        {step === "result" && "Import finished."}
+      </p>
 
-        {step === "upload" && (
-          <div className="rounded-lg border border-dashed border-border bg-blush-surface/40 p-8 text-center">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFile(file);
-              }}
-            />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-              className="rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-            >
-              {loading ? "Reading file…" : "Choose CSV file"}
-            </button>
-            <p className="mt-2 text-xs text-ink-muted">
-              First row should contain column headers. We&apos;ll suggest a mapping automatically.
-            </p>
-          </div>
-        )}
+      {step === "upload" && (
+        <Card as="div" tone="grey" radius="tile" className="mt-5 text-center">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFile(file);
+            }}
+          />
+          <Pill onClick={() => fileInputRef.current?.click()} busy={loading}>
+            {loading ? "Reading file…" : "Choose CSV file"}
+          </Pill>
+          <p className="mt-3 text-sm text-fg2">The first row should hold the column headings. We suggest where each one goes.</p>
+        </Card>
+      )}
 
-        {step === "mapping" && (
-          <div>
-            {showsAdiNote && (
-              <p className="mb-3 rounded-lg border border-blush-border bg-blush-surface px-3 py-2 text-xs text-ink-secondary">
-                Sent / Response / Interested columns detected — Stage will be set automatically
-                (Interested / Replied / Contacted / Not contacted) for each row.
-              </p>
-            )}
+      {step === "mapping" && (
+        <div className="mt-5 space-y-5">
+          {showsAdiNote && (
+            <Notice>
+              Sent, Response and Interested columns found. Each row&apos;s stage is set from them.
+            </Notice>
+          )}
 
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-ink-secondary">
-                    <th className="px-3 py-2 font-medium">CSV column</th>
-                    <th className="px-3 py-2 font-medium">Maps to</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {headers.map((h) => (
-                    <tr key={h} className="border-b border-border/60">
-                      <td className="px-3 py-1.5 text-ink whitespace-nowrap">{h}</td>
-                      <td className="px-3 py-1.5">
-                        <select
-                          value={mapping[h] ?? ""}
-                          onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))}
-                          className="rounded-lg border border-border bg-white px-2 py-1 text-sm"
-                        >
-                          <option value="">Ignore</option>
-                          {fields.map((f) => (
-                            <option key={f.key} value={f.key}>
-                              {f.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <h3 className="mt-4 mb-2 text-sm font-medium text-ink">
-              Preview ({Math.min(previewRows.length, 10)} of {rows.length} rows)
-            </h3>
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-ink-secondary">
-                    {mappedFieldKeys.map((key) => (
-                      <th key={key} className="px-3 py-2 font-medium whitespace-nowrap">
-                        {fieldByKey.get(key)?.label ?? key}
-                      </th>
+          <Table minWidth={420} head={[{ label: "CSV column" }, { label: "Goes to" }]}>
+            {headers.map((h) => (
+              <tr key={h}>
+                <Td className="font-semibold">{h}</Td>
+                <Td>
+                  <Select compact label={`Where ${h} goes`} value={mapping[h] ?? ""} onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))}>
+                    <option value="">Ignore</option>
+                    {fields.map((f) => (
+                      <option key={f.key} value={f.key}>
+                        {f.label}
+                      </option>
                     ))}
-                    {!mappedFieldKeys.length && <th className="px-3 py-2 font-medium">—</th>}
+                  </Select>
+                </Td>
+              </tr>
+            ))}
+          </Table>
+
+          <div className="space-y-2">
+            <h3 className="text-[15px] font-semibold">
+              Preview, {previewRows.length} of {rows.length} rows
+            </h3>
+            {!mappedFieldKeys.length || !previewRows.length ? (
+              <p className="text-sm text-fg2">{previewRows.length ? "No columns chosen yet" : "No rows found"}</p>
+            ) : (
+              <Table minWidth={Math.max(420, mappedFieldKeys.length * 150)} head={mappedFieldKeys.map((key) => ({ label: fieldByKey.get(key)?.label ?? key }))}>
+                {previewRows.map((row, i) => (
+                  <tr key={i}>
+                    {mappedFieldKeys.map((key) => {
+                      const header = headerForField(key);
+                      return (
+                        <Td key={key} className="text-fg2">
+                          {header ? row[header] ?? "" : ""}
+                        </Td>
+                      );
+                    })}
                   </tr>
-                </thead>
-                <tbody>
-                  {previewRows.map((row, i) => (
-                    <tr key={i} className="border-b border-border/60">
-                      {mappedFieldKeys.map((key) => {
-                        const header = headerForField(key);
-                        return (
-                          <td key={key} className="px-3 py-1.5 align-top text-ink-secondary">
-                            {header ? row[header] ?? "" : ""}
-                          </td>
-                        );
-                      })}
-                      {!mappedFieldKeys.length && (
-                        <td className="px-3 py-1.5 text-ink-muted">No columns mapped yet.</td>
-                      )}
-                    </tr>
-                  ))}
-                  {!previewRows.length && (
-                    <tr>
-                      <td className="px-3 py-4 text-center text-ink-muted">No rows found.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <button onClick={reset} className="mt-3 text-sm text-racing-green hover:underline">
-              Choose a different file
-            </button>
-          </div>
-        )}
-
-        {step === "result" && result && (
-          <div>
-            <p className="text-sm text-ink">
-              Inserted <span className="font-medium">{result.inserted}</span> item
-              {result.inserted === 1 ? "" : "s"}.
-            </p>
-            {result.errors.length > 0 && (
-              <div className="mt-3 rounded-lg border border-blush-border bg-blush-surface px-3 py-2">
-                <p className="text-sm font-medium text-deep-rose">
-                  {result.errors.length} row{result.errors.length === 1 ? "" : "s"} could not be
-                  imported:
-                </p>
-                <ul className="mt-1 max-h-40 overflow-y-auto list-disc pl-5 text-xs text-ink-secondary space-y-0.5">
-                  {result.errors.map((e, i) => (
-                    <li key={i}>{e}</li>
-                  ))}
-                </ul>
-              </div>
+                ))}
+              </Table>
             )}
           </div>
-        )}
 
-        {error && <p className="mt-3 text-sm text-deep-rose">{error}</p>}
+          <TextButton onClick={reset}>Choose a different file</TextButton>
+        </div>
+      )}
 
-        <div className="mt-5 flex justify-end gap-2">
-          {step !== "result" && (
-            <button
-              onClick={onClose}
-              className="rounded-lg border border-border px-4 py-2 text-sm text-ink hover:bg-blush-surface"
-            >
-              Cancel
-            </button>
-          )}
-          {step === "mapping" && (
-            <button
-              onClick={commit}
-              disabled={loading || !rows.length}
-              className="rounded-lg gradient-bg px-4 py-2 text-sm text-white disabled:opacity-60"
-            >
-              {loading ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
-            </button>
-          )}
-          {step === "result" && (
-            <button onClick={onClose} className="rounded-lg gradient-bg px-4 py-2 text-sm text-white">
-              Done
-            </button>
+      {step === "result" && result && (
+        <div className="mt-5 space-y-3">
+          <Notice icon="check" title={`${result.inserted} item${result.inserted === 1 ? "" : "s"} added`} />
+          {result.errors.length > 0 && (
+            <Notice tone="red" icon="alert" title={`${result.errors.length} row${result.errors.length === 1 ? "" : "s"} could not be imported`}>
+              <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
+                {result.errors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
+            </Notice>
           )}
         </div>
+      )}
+
+      {error && (
+        <Notice tone="red" icon="alert" className="mt-5">
+          {error}
+        </Notice>
+      )}
+
+      <div className="mt-6 flex justify-end gap-2">
+        {step !== "result" && (
+          <Pill variant="secondary" onClick={onClose} disabled={loading}>
+            Cancel
+          </Pill>
+        )}
+        {step === "mapping" && (
+          <Pill onClick={commit} busy={loading} disabled={!rows.length}>
+            {loading ? "Importing…" : `Import ${rows.length} row${rows.length === 1 ? "" : "s"}`}
+          </Pill>
+        )}
+        {step === "result" && <Pill onClick={onClose}>Done</Pill>}
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,160 +1,80 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Founder, OpsBoard, OpsField } from "@/lib/ops/types";
+import { Field, Select, TextArea, Toggle } from "@/components/organisations/ui";
 
-const inputCls =
-  "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink outline-none focus:ring-2 focus:ring-ring";
+const INPUT_TYPES: Partial<Record<OpsField["type"], string>> = { date: "date", email: "email", url: "url" };
 
-// Renders the correct control for a field type. Value is always passed/returned
-// in its stored shape (string for text/date/select, number for currency/number,
-// boolean for boolean).
+// Renders the correct control for a field type, with its label. Value is always
+// passed/returned in its stored shape (string for text/date/select, number for
+// currency/number, boolean for boolean).
 export default function FieldInput({
   field,
   board,
   founders,
   value,
   onChange,
-  autoFocus,
+  help,
 }: {
   field: OpsField;
   board: OpsBoard;
   founders: Founder[];
   value: unknown;
   onChange: (v: unknown) => void;
-  autoFocus?: boolean;
+  help?: ReactNode;
 }) {
   const v = value ?? "";
+  const label = field.type === "currency" ? `${field.label} (£)` : field.label;
 
   switch (field.type) {
     case "stage":
-      return (
-        <select
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        >
-          <option value="">—</option>
-          {board.stages.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      );
-
     case "select":
       return (
-        <select
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        >
-          <option value="">—</option>
-          {(field.options ?? []).map((o) => (
+        <Select label={label} help={help} value={String(v)} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Not set</option>
+          {(field.type === "stage" ? board.stages : (field.options ?? [])).map((o) => (
             <option key={o} value={o}>
               {o}
             </option>
           ))}
-        </select>
+        </Select>
       );
 
     case "founder_ref":
       return (
-        <select
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        >
+        <Select label={label} help={help} value={String(v)} onChange={(e) => onChange(e.target.value)}>
           <option value="">Unassigned</option>
+          {/* Someone who has left the founder list still shows as the owner until it is changed. */}
+          {v && !founders.some((f) => f.email === v) ? <option value={String(v)}>{String(v)}</option> : null}
           {founders.map((f) => (
             <option key={f.email} value={f.email}>
               {f.name ? `${f.name}${f.role ? ` (${f.role})` : ""}` : f.email}
             </option>
           ))}
-        </select>
+        </Select>
       );
 
     case "boolean":
-      return (
-        <label className="inline-flex items-center gap-2 text-sm text-ink">
-          <input
-            type="checkbox"
-            checked={Boolean(v)}
-            onChange={(e) => onChange(e.target.checked)}
-            className="h-4 w-4 rounded border-border"
-          />
-          {field.label}
-        </label>
-      );
+      return <Toggle label={label} hint={help} checked={Boolean(v)} onChange={onChange} />;
 
     case "longtext":
-      return (
-        <textarea
-          className={`${inputCls} min-h-[88px]`}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        />
-      );
+      return <TextArea label={label} help={help} value={String(v)} onChange={(e) => onChange(e.target.value)} />;
 
     case "number":
     case "currency":
       return (
-        <input
+        <Field
+          label={label}
+          help={help}
           type="number"
           step={field.type === "currency" ? "0.01" : "1"}
-          className={inputCls}
           value={v === "" ? "" : Number(v)}
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
-          autoFocus={autoFocus}
-        />
-      );
-
-    case "date":
-      return (
-        <input
-          type="date"
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        />
-      );
-
-    case "email":
-      return (
-        <input
-          type="email"
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        />
-      );
-
-    case "url":
-      return (
-        <input
-          type="url"
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
         />
       );
 
     default:
-      return (
-        <input
-          type="text"
-          className={inputCls}
-          value={String(v)}
-          onChange={(e) => onChange(e.target.value)}
-          autoFocus={autoFocus}
-        />
-      );
+      return <Field label={label} help={help} type={INPUT_TYPES[field.type] ?? "text"} value={String(v)} onChange={(e) => onChange(e.target.value)} />;
   }
 }

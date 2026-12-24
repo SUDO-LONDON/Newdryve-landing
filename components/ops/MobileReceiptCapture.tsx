@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RECEIPT_ACCEPT, isAllowedReceipt } from "@/lib/ops/receipts";
 import type { CaptureStatus } from "@/lib/ops/types";
+import { Card, EmptyCopy, Notice, Pill, TextButton } from "@/components/organisations/ui";
 
 type Phase = "loading" | "invalid" | "expired" | "ready" | "uploading" | "done";
 
@@ -68,69 +69,65 @@ export default function MobileReceiptCapture({ token }: { token: string }) {
         setPhase("ready");
       }
     } catch {
-      setError("Network error — try again");
+      setError("Could not reach Newdryve. Check your connection and try again.");
       setPhase("ready");
     }
   }
 
   if (phase === "loading") {
-    return <p className="text-center text-sm text-ink-muted">Checking link…</p>;
+    return (
+      <p role="status" className="text-center text-[15px] text-fg2">
+        Checking link…
+      </p>
+    );
   }
 
   if (phase === "invalid" || phase === "expired") {
     return (
-      <div className="rounded-2xl border border-border bg-white p-6 text-center">
-        <p className="font-display text-lg text-ink">
-          {phase === "expired" ? "This link has expired" : "This link isn't valid"}
-        </p>
-        <p className="mt-2 text-sm text-ink-secondary">
-          Generate a fresh QR code from the dashboard on your laptop and scan it again.
-        </p>
-      </div>
+      <Card>
+        <EmptyCopy
+          icon="alert"
+          title={phase === "expired" ? "This link has expired" : "This link is not valid"}
+          body="Make a new code from Add spend on your laptop, then scan it."
+        />
+      </Card>
     );
   }
 
   if (phase === "done") {
     return (
-      <div className="rounded-2xl border border-border bg-white p-6 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-racing-green text-white">
-          ✓
-        </div>
-        <p className="font-display text-lg text-ink">Receipt sent</p>
-        <p className="mt-2 text-sm text-ink-secondary">
-          Head back to your laptop to finish saving the spend. You can close this tab.
-        </p>
-        <button
-          onClick={() => {
-            setFile(null);
-            setPhase("ready");
-          }}
-          className="mt-4 text-sm text-racing-green hover:underline"
-        >
-          Take another
-        </button>
-      </div>
+      <Card>
+        <EmptyCopy
+          icon="check"
+          title="Receipt sent"
+          body="Go back to your laptop to finish saving the spend. You can close this tab."
+          action={
+            <TextButton
+              onClick={() => {
+                setFile(null);
+                setPhase("ready");
+              }}
+            >
+              Take another
+            </TextButton>
+          }
+        />
+      </Card>
     );
   }
 
   // ready / uploading
   return (
-    <div className="rounded-2xl border border-border bg-white p-6">
+    <Card className="space-y-4">
       {preview ? (
-        <div className="mb-4">
-          {file?.type === "application/pdf" ? (
-            <div className="flex h-48 items-center justify-center rounded-xl border border-border bg-blush-surface text-sm text-ink-secondary">
-              {file.name}
-            </div>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Receipt preview" className="max-h-64 w-full rounded-xl object-contain" />
-          )}
-        </div>
+        file?.type === "application/pdf" ? (
+          <div className="flex min-h-48 items-center justify-center rounded-tile bg-grey p-4 text-[15px] font-semibold [overflow-wrap:anywhere]">{file.name}</div>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="Receipt preview" className="max-h-64 w-full rounded-tile object-contain" />
+        )
       ) : (
-        <p className="mb-4 text-center text-sm text-ink-secondary">
-          Take a clear photo of the receipt.
-        </p>
+        <p className="text-center text-[15px] text-fg2">Take a clear photo of the receipt.</p>
       )}
 
       <input
@@ -142,24 +139,22 @@ export default function MobileReceiptCapture({ token }: { token: string }) {
         className="hidden"
       />
 
-      {error && <p className="mb-3 text-center text-sm text-deep-rose">{error}</p>}
+      {error && (
+        <Notice tone="red" icon="alert">
+          {error}
+        </Notice>
+      )}
 
       <div className="flex flex-col gap-2">
-        <button
-          onClick={() => inputRef.current?.click()}
-          disabled={phase === "uploading"}
-          className="rounded-xl border border-border bg-white px-4 py-3 text-sm font-medium text-ink disabled:opacity-60"
-        >
-          {file ? "Retake / choose another" : "Open camera"}
-        </button>
-        <button
-          onClick={upload}
-          disabled={!file || phase === "uploading"}
-          className="rounded-xl gradient-bg px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
-        >
-          {phase === "uploading" ? "Sending…" : "Send receipt"}
-        </button>
+        <Pill full variant={file ? "secondary" : "primary"} onClick={() => inputRef.current?.click()} disabled={phase === "uploading"}>
+          {file ? "Choose another" : "Open camera"}
+        </Pill>
+        {file ? (
+          <Pill full onClick={upload} busy={phase === "uploading"}>
+            {phase === "uploading" ? "Sending…" : "Send receipt"}
+          </Pill>
+        ) : null}
       </div>
-    </div>
+    </Card>
   );
 }
