@@ -69,6 +69,12 @@ function routeTarget(req) {
     return { redirect: "/" + url.search, permanent: true };
   }
 
+  // Short address people type for the list of free instructors. Norwich is the
+  // only city so far, so this stays temporary (307) in case it needs to change.
+  if (path === "/availability" || path === "/availability/") {
+    return { redirect: "/driving-lessons/norwich/availability" + url.search };
+  }
+
   if ((path === "/" || path === "") && (url.searchParams.has("code") || url.searchParams.has("token_hash"))) {
     url.pathname = "/ops/auth/confirm";
     if (!url.searchParams.has("next")) url.searchParams.set("next", "/ops");
