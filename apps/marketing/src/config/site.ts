@@ -20,6 +20,10 @@ export const BRAND = {
   email: 'hello@newdryve.com',
   supportEmail: 'support@newdryve.com',
   instagram: 'https://instagram.com/newdryve',
+  // Profiles Newdryve has claimed elsewhere. Listed in the Organization
+  // schema's sameAs so search engines tie them to this site.
+  trustpilot: 'https://uk.trustpilot.com/review/newdryve.com',
+  crunchbase: 'https://www.crunchbase.com/organization/newdryve',
 } as const;
 
 /**
