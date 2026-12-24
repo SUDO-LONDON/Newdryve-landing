@@ -149,7 +149,7 @@ export const COVERAGE = {
 export const BACKERS = {
   show: true,
   backedBy: ['Kickstart Global', 'Google for Startups', 'UEA Enterprise Fund'],
-  teachingOnNewdryve: ['Chilled Driving School', '17+ Driving School'],
+  teachingOnNewdryve: ['Chilled Driving School'],
 } as const;
 
 /** Footer link columns. Town, test-centre and guide links are kept for SEO. */
