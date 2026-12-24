@@ -33,9 +33,12 @@ import {
   gearboxLabel,
   getNorwichAvailability,
   lessonLabel,
+  listingPrice,
 } from '../../lib/norwich-availability';
 import { breadcrumbSchema, faqSchema } from '../../lib/schema';
+import { seoPageMap } from '../../content/seo-pages';
 import {
+  cancellationWords,
   joinWords,
   lessonLength,
   schoolBookingPath,
@@ -43,6 +46,7 @@ import {
   schoolFaqs,
   schoolSchema,
   schoolTitle,
+  trialLesson,
 } from '../../lib/school-page-copy';
 import { SCHOOLS_PATH, schoolPages, schoolSlug } from '../../lib/school-pages';
 
@@ -67,7 +71,9 @@ const description = school
   ? schoolDescription(school)
   : `This driving school's prices and free lesson times could not be loaded just now. The Newdryve app always has the latest for ${CITY}.`;
 
-const price = school ? formatPrice(school.priceMinPence, school.priceMaxPence) : null;
+const price = school ? listingPrice(school) : null;
+/** The school's trial (taster) lesson, e.g. 2 hours for £90, when its intro offer is one lesson. */
+const trial = school ? trialLesson(school.offers) : null;
 const days = school ? freeDays(school.freeStarts) : [];
 const faqs = school ? schoolFaqs(school) : [];
 const bookHref = school ? schoolBookingPath(school.id) : undefined;
@@ -82,13 +88,32 @@ const trail = [
   { name: school?.name ?? 'Driving school', path },
 ];
 
-const facts = school
+/** The school's facts, each with a link where this site or the school has a page for it. */
+type Fact = { label: string; value: string; links?: { href: string; text: string; external?: boolean }[] };
+const facts: Fact[] = school
   ? [
       { label: 'Teaches', value: gearboxLabel(school.gearboxes) },
-      { label: 'Price', value: price },
+      { label: 'Price', value: price ?? '' },
+      ...(trial
+        ? [{ label: 'Trial lesson', value: `${trial.length} for ${trial.price}, for new learners` }]
+        : school.offers.map((offer) => ({ label: 'Intro offer', value: [offer.title, offer.description].filter(Boolean).join('. ') }))),
       { label: 'Lesson lengths', value: joinWords(school.lessonMinutesOffered.map(lessonLength)) },
       { label: 'Areas', value: school.areas.join(', ') },
-    ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value))
+      {
+        label: school.testCentres.length === 1 ? 'Test centre' : 'Test centres',
+        value: school.testCentres.map((centre) => centre.name).join(', '),
+        // Linked only when this site has a page for the centre.
+        links: school.testCentres
+          .filter((centre) => seoPageMap.has(`test-centres/${centre.slug}`))
+          .map((centre) => ({ href: `/test-centres/${centre.slug}`, text: centre.name })),
+      },
+      { label: 'Cancelling', value: cancellationWords(school.cancellation) ?? '' },
+      {
+        label: 'Website',
+        value: school.website ? new URL(school.website).hostname.replace(/^www\./, '') : '',
+        links: school.website ? [{ href: school.website, text: new URL(school.website).hostname.replace(/^www\./, ''), external: true }] : [],
+      },
+    ].filter((fact) => Boolean(fact.value))
   : [];
 
 const jsonLd = page ? [breadcrumbSchema(trail), schoolSchema(page), faqSchema(faqs)] : [];
@@ -134,7 +159,7 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
             <h1 class="nd-h1 mt-2 max-w-[16em]">{school.name}</h1>
             <p class="nd-lede mt-6 max-w-[36em]">
               {school.name} teaches driving lessons in {CITY} and takes bookings in the Newdryve app. These are its prices, its
-              instructors and their real free times for the next {windowDays} days. Pick a time and request it in the app: no
+              instructors and their real free times for the next {windowDays} days. Pick a time and book it in the app: no
               ringing round, and no booking fee.
             </p>
             <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
@@ -143,6 +168,7 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
               </li>
               {gearboxLabel(school.gearboxes) && <li>{gearboxLabel(school.gearboxes)}</li>}
               {price && <li>{price}</li>}
+              {!trial && school.offers.slice(0, 1).map((offer) => <li>Intro offer: {offer.title}</li>)}
               {school.ratingCount > 0 && school.ratingAvg != null && (
                 <li>
                   {school.ratingAvg.toFixed(1)}★ ({school.ratingCount} {school.ratingCount === 1 ? 'rating' : 'ratings'} in the app)
@@ -150,7 +176,19 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
               )}
               {days.length > 0 && <li>Next free: {formatSlot(days[0].first)}</li>}
             </ul>
-            <GetAppButton href={bookHref} class="nd-btn nd-btn-lg mt-8">Book in the app</GetAppButton>
+            {trial && (
+              <p class="mt-7 inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border-2 border-forest bg-pink px-5 py-3 shadow-[0_4px_0_var(--forest)]">
+                <span class="font-heading text-2xl font-extrabold tracking-[-0.02em]">
+                  Trial lesson: {trial.length} for {trial.price}
+                </span>
+                <span class="text-[15px] font-semibold">A taster for new learners, booked in the app</span>
+              </p>
+            )}
+            <div>
+              <GetAppButton href={bookHref} class="nd-btn nd-btn-lg mt-8">
+                {trial ? 'Book a trial lesson in the app' : 'Book in the app'}
+              </GetAppButton>
+            </div>
           </>
         ) : (
           <>
@@ -243,7 +281,18 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                   {facts.map((fact) => (
                     <div class="flex flex-wrap gap-x-3 border-b-2 border-forest pb-3">
                       <dt class="w-36 shrink-0 font-semibold">{fact.label}</dt>
-                      <dd class="min-w-0 flex-1">{fact.value}</dd>
+                      <dd class="min-w-0 flex-1">
+                        {fact.links?.length && fact.links.length === fact.value.split(', ').length
+                          ? fact.links.map((link, index) => (
+                              <>
+                                <Fragment set:text={index > 0 ? ', ' : ''} />
+                                <a href={link.href} class="font-semibold underline" rel={link.external ? 'noopener' : undefined}>
+                                  {link.text}
+                                </a>
+                              </>
+                            ))
+                          : fact.value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -255,10 +304,11 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                     <strong>1. Get the app</strong> on iPhone or Android. It&rsquo;s free for learners.
                   </li>
                   <li>
-                    <strong>2. Open {school.name}</strong>, pick a free time and set your pick-up point.
+                    <strong>2. Open {school.name}</strong> and give your pick-up point.
                   </li>
                   <li>
-                    <strong>3. Send your request.</strong> It&rsquo;s accepted in the app, and you see the confirmation there.
+                    <strong>3. Pick a lesson and a free time.</strong> The app shows the price before you confirm, and Newdryve
+                    adds no booking fee.
                   </li>
                 </ol>
                 <p class="mt-5 text-[15px]">

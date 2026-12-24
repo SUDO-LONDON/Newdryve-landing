@@ -13,7 +13,11 @@
  *
  * Nothing here is new data: the page shows what the app shows anyone
  * browsing. People are named by first name and last initial ("Sam Q."), as
- * public reviews are; a school by its own name.
+ * public reviews are; a school by the name the app shows for it (its
+ * website's name when it has a Newdryve-built website, else its own).
+ *
+ * Each school on the list also has a page of its own, built from the same
+ * read: src/lib/school-pages.ts.
  *
  * The result is cached in memory for CACHE_MS, so the API sees about one
  * refresh every five minutes however busy the page is, and a failed refresh
@@ -70,7 +74,21 @@ export type ListingCard = {
   nextFree: FreeSlot[];
   /** A school's named instructors; empty for a solo instructor. */
   teachers: TeacherCard[];
+  /** A school's own website (https), when it has one the app knows. */
+  website: string | null;
+  /** A school's cancellation terms, shown before booking; null when the API sends none it can read. */
+  cancellation: CancellationTerms | null;
+  /** A school's live intro offers, in its own words. */
+  offers: Offer[];
+  /** The test centres a school's instructors teach for. */
+  testCentres: TestCentre[];
 };
+
+/** Free with this much notice; later than that, this share of the lesson's price is charged. */
+export type CancellationTerms = { noticeHours: number; lateFee: 'none' | 'half' | 'full' };
+/** `hours` and `pricePence` (the whole offer's price) are null when the API does not give both. */
+export type Offer = { title: string; description: string | null; hours: number | null; pricePence: number | null };
+export type TestCentre = { slug: string; name: string };
 
 export type NorwichAvailability = {
   fetchedAt: string;
@@ -179,6 +197,17 @@ export function formatPrice(minPence: number | null, maxPence: number | null): s
   return maxPence != null && maxPence !== minPence ? `${pounds(minPence)}–${pounds(maxPence)}/hr` : `${pounds(minPence)}/hr`;
 }
 
+/**
+ * A listing's price as the page writes it. A school that gives one price is
+ * giving its cheapest hour (a block's when it sells blocks), which the app
+ * writes "From £40/hr"; without the "From" it reads as what every lesson costs.
+ */
+export function listingPrice(listing: Pick<ListingCard, 'kind' | 'priceMinPence' | 'priceMaxPence'>): string | null {
+  const price = formatPrice(listing.priceMinPence, listing.priceMaxPence);
+  const cheapestOnly = listing.kind === 'school' && (listing.priceMaxPence == null || listing.priceMaxPence === listing.priceMinPence);
+  return price && cheapestOnly ? `From ${price}` : price;
+}
+
 /** "1-hour lessons", "90-minute lessons", "2-hour lessons". */
 export function lessonLabel(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60}-hour lessons` : `${minutes}-minute lessons`;
@@ -212,6 +241,18 @@ type ApiLessonType = { code: string; duration_minutes?: number | null };
 type ApiOrganisation = {
   id: string;
   name: string;
+  /** Its own website's branding. `name` is the name the app shows for the school everywhere. */
+  site_brand?: { site_url?: string | null; name?: string | null } | null;
+  cancellation_policy?: { notice_hours?: number | null; late_fee_bps?: number | null } | null;
+  promotions?: Array<{
+    kind?: string | null;
+    title?: string | null;
+    description?: string | null;
+    hours?: number | null;
+    price_per_hour_pence?: number | null;
+    ends_at?: string | null;
+  }> | null;
+  test_centres?: Array<{ slug?: string | null; name?: string | null }> | null;
   bio?: string | null;
   instructor_count?: number | null;
   transmissions?: string[] | null;
@@ -277,6 +318,47 @@ export function lessonLengths(types: ApiLessonType[] | null | undefined): number
 }
 
 const sortedStarts = (starts: string[] | null): string[] => [...new Set(starts ?? [])].sort();
+
+/** The name the app shows for a school: its website's when it has one, else its own. */
+export function schoolName(org: Pick<ApiOrganisation, 'name' | 'site_brand'>): string {
+  return org.site_brand?.name?.trim() || org.name;
+}
+
+/** The school's website as an https address, or null. */
+function websiteOf(org: ApiOrganisation): string | null {
+  try {
+    const url = new URL(org.site_brand?.site_url ?? '');
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const LATE_FEES = { 0: 'none', 5000: 'half', 10000: 'full' } as const;
+
+/** The policy in words the page can use, or null for values this site does not know how to state. */
+export function cancellationTerms(policy: ApiOrganisation['cancellation_policy']): CancellationTerms | null {
+  const hours = policy?.notice_hours;
+  const lateFee = LATE_FEES[policy?.late_fee_bps as keyof typeof LATE_FEES];
+  return typeof hours === 'number' && Number.isInteger(hours) && hours > 0 && hours <= 168 && lateFee ? { noticeHours: hours, lateFee } : null;
+}
+
+/** The school's intro offers that are still running at `now`. */
+export function liveOffers(promotions: ApiOrganisation['promotions'], now: Date): Offer[] {
+  return (promotions ?? [])
+    .filter((p) => p.kind === 'intro_rate' && !!p.title?.trim() && (!p.ends_at || new Date(p.ends_at).getTime() > now.getTime()))
+    .map((p) => {
+      const hours = typeof p.hours === 'number' && p.hours > 0 ? p.hours : null;
+      const rate = typeof p.price_per_hour_pence === 'number' && p.price_per_hour_pence > 0 ? p.price_per_hour_pence : null;
+      // An intro rate's price is its hours at its hourly rate (the app charges the same sum).
+      return {
+        title: (p.title as string).trim(),
+        description: p.description?.trim() || null,
+        hours,
+        pricePence: hours && rate ? Math.round(hours * rate) : null,
+      };
+    });
+}
 
 /** Runs `fn` over `items`, at most `limit` at a time. */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -354,6 +436,10 @@ export async function fetchNorwichAvailability(
       freeStarts: sortedStarts(starts),
       nextFree: previewSlots(starts ?? []),
       teachers: [],
+      website: null,
+      cancellation: null,
+      offers: [],
+      testCentres: [],
     };
   });
 
@@ -385,7 +471,7 @@ export async function fetchNorwichAvailability(
     return {
       kind: 'school',
       id: org.id,
-      name: org.name,
+      name: schoolName(org),
       bio: org.bio ?? null,
       gearboxes: gearboxesOf(org.transmissions),
       priceMinPence: org.price_per_hour_pence_min ?? null,
@@ -400,6 +486,12 @@ export async function fetchNorwichAvailability(
       freeStarts: sortedStarts(starts),
       nextFree: previewSlots(starts ?? []),
       teachers,
+      website: websiteOf(org),
+      cancellation: cancellationTerms(org.cancellation_policy),
+      offers: liveOffers(org.promotions, now),
+      testCentres: (org.test_centres ?? [])
+        .filter((c): c is { slug: string; name: string } => !!c.slug && !!c.name)
+        .map((c) => ({ slug: c.slug, name: c.name })),
     };
   });
 

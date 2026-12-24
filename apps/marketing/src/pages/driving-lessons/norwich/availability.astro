@@ -20,7 +20,9 @@ import {
   gearboxLabel,
   getNorwichAvailability,
   lessonLabel,
+  listingPrice,
 } from '../../../lib/norwich-availability';
+import { trialLesson } from '../../../lib/school-page-copy';
 import { schoolPagePaths } from '../../../lib/school-pages';
 import { abs, pageMeta } from '../../../lib/seo';
 
@@ -71,7 +73,7 @@ const jsonLd = [
                 : {}),
               name: l.name,
               areaServed: { '@type': 'City', name: CITY },
-              ...(formatPrice(l.priceMinPence, l.priceMaxPence) ? { priceRange: formatPrice(l.priceMinPence, l.priceMaxPence) } : {}),
+              ...(listingPrice(l) ? { priceRange: listingPrice(l) } : {}),
               ...(l.teachers.length
                 ? { employee: l.teachers.map((t) => ({ '@type': 'Person', name: t.name, jobTitle: 'Driving instructor' })) }
                 : {}),
@@ -180,7 +182,7 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                         )}
                       </h3>
                       <p class="mt-2 text-[17px] font-semibold">
-                        {[gearboxLabel(l.gearboxes), formatPrice(l.priceMinPence, l.priceMaxPence), l.areas.slice(0, 3).join(', ')]
+                        {[gearboxLabel(l.gearboxes), listingPrice(l), l.areas.slice(0, 3).join(', ')]
                           .filter(Boolean)
                           .join(' · ')}
                         {l.ratingCount > 0 && l.ratingAvg != null && (
@@ -192,6 +194,13 @@ const chip = 'inline-flex items-center rounded-full border-2 border-forest bg-pa
                       </p>
                     </div>
                     <GetAppButton class="nd-btn">Book in the app</GetAppButton>
+                  </div>
+                  <div>
+                    {trialLesson(l.offers) && (
+                      <p class="mt-3 inline-flex rounded-full border-2 border-forest bg-pink px-3 py-1 text-[15px] font-semibold">
+                        Trial lesson for new learners: {trialLesson(l.offers)!.length} for {trialLesson(l.offers)!.price}
+                      </p>
+                    )}
                   </div>
 
                   <div class="mt-5">

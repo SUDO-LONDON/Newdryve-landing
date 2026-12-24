@@ -13,8 +13,8 @@
  * and every title and description says "Newdryve" or "the app" so a search
  * result cannot be mistaken for one.
  */
-import { BRAND, SITE_URL } from '../config/site';
-import { CITY, formatPrice, type Gearbox, type ListingCard } from './norwich-availability';
+import { BRAND, PRICING, SITE_URL } from '../config/site';
+import { CITY, listingPrice, type CancellationTerms, type Gearbox, type ListingCard, type Offer } from './norwich-availability';
 import type { FaqItem } from './schema';
 import type { SchoolPage } from './school-pages';
 import { abs } from './seo';
@@ -49,7 +49,7 @@ export function gearboxWords(gearboxes: readonly Gearbox[]): string {
 export function schoolDescription(school: Pick<ListingCard, 'name' | 'gearboxes'>): string {
   const kind = gearboxWords(school.gearboxes);
   const opening = `${school.name} on ${BRAND.name}: ${kind ? `${kind} ` : ''}driving lessons in ${CITY}.`;
-  const full = `${opening} See prices, instructors and next free times, then request a lesson in the app.`;
+  const full = `${opening} See prices, instructors and next free times, then book a lesson in the app.`;
   return full.length <= DESCRIPTION_MAX ? full : `${opening} See prices and free times, then book in the app.`;
 }
 
@@ -59,17 +59,58 @@ export function joinWords(words: readonly string[], last = 'and'): string {
   return `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}`;
 }
 
+const pounds = (pence: number) => `£${Number.isInteger(pence / 100) ? pence / 100 : (pence / 100).toFixed(2)}`;
+
+/** An intro offer of one of these lengths is a single lesson the app books: the school's trial lesson. */
+const TRIAL_LESSON_HOURS = [1, 1.5, 2];
+
+export type TrialLesson = { length: string; lengthAdjective: string; price: string; pricePence: number };
+
+/**
+ * The school's trial (taster) lesson, when its intro offer is one lesson with
+ * a known price: { length: "2 hours", lengthAdjective: "2-hour", price: "£90" }.
+ * The app offers it to learners who have not yet had a lesson with the school.
+ */
+export function trialLesson(offers: readonly Offer[]): TrialLesson | null {
+  const offer = offers.find((o) => o.hours != null && TRIAL_LESSON_HOURS.includes(o.hours) && o.pricePence != null);
+  if (!offer?.hours || offer.pricePence == null) return null;
+  const minutes = offer.hours * 60;
+  return {
+    length: lessonLength(minutes),
+    lengthAdjective: minutes % 60 === 0 ? `${minutes / 60}-hour` : `${minutes}-minute`,
+    price: pounds(offer.pricePence),
+    pricePence: offer.pricePence,
+  };
+}
+
 /** "1 hour", "90 minutes", "2 hours". */
 export function lessonLength(minutes: number): string {
   if (minutes % 60 !== 0) return `${minutes} minutes`;
   return minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
 }
 
-/** "£45 an hour" or "£45 to £75 an hour"; null when the list holds no price. */
+/**
+ * "from £40 an hour" or "£45 to £75 an hour"; null when the list holds no
+ * price. One price is the school's cheapest hour, never what every lesson
+ * costs (see listingPrice in norwich-availability.ts), so it is always "from".
+ */
 export function priceWords(minPence: number | null, maxPence: number | null): string | null {
   if (minPence == null) return null;
-  const pounds = (pence: number) => `£${Number.isInteger(pence / 100) ? pence / 100 : (pence / 100).toFixed(2)}`;
-  return maxPence != null && maxPence !== minPence ? `${pounds(minPence)} to ${pounds(maxPence)} an hour` : `${pounds(minPence)} an hour`;
+  return maxPence != null && maxPence !== minPence ? `${pounds(minPence)} to ${pounds(maxPence)} an hour` : `from ${pounds(minPence)} an hour`;
+}
+
+/** The school's cancellation terms as one sentence; null when the list holds none. */
+export function cancellationWords(terms: CancellationTerms | null): string | null {
+  if (!terms) return null;
+  const notice = terms.noticeHours === 1 ? '1 hour' : `${terms.noticeHours} hours`;
+  // Under every policy the last few minutes before a lesson cost its full price (PRICING in site.ts).
+  const final = PRICING.finalCancellationWindow;
+  const late = {
+    none: `After that there is no late fee until the last ${final} before the lesson, when its full price is charged.`,
+    half: `After that half the price of the lesson is charged, and its full price in the last ${final} before it starts.`,
+    full: 'After that the full price of the lesson is charged.',
+  }[terms.lateFee];
+  return `Cancelling is free with at least ${notice} of notice. ${late}`;
 }
 
 /**
@@ -87,12 +128,29 @@ export function schoolFaqs(school: ListingCard): FaqItem[] {
   const price = priceWords(school.priceMinPence, school.priceMaxPence);
   const kind = gearboxWords(school.gearboxes);
   const lengths = school.lessonMinutesOffered.map(lessonLength);
+  const trial = trialLesson(school.offers);
 
   const faqs: (FaqItem | null)[] = [
     price
       ? {
           q: `How much are driving lessons with ${name}?`,
-          a: `Lessons with ${name} cost ${price} on ${BRAND.name}. The app shows the price before you send a request, and ${BRAND.name} adds no booking fee.`,
+          a: [
+            `Lessons with ${name} cost ${price} on ${BRAND.name}.`,
+            `The exact price depends on the instructor and the lesson you book. The app shows it before you pay, and ${BRAND.name} adds no booking fee.`,
+            trial
+              ? `A ${trial.lengthAdjective} trial lesson for new learners is ${trial.price}.`
+              : school.offers[0]
+                ? `Its intro offer for new learners: ${school.offers[0].title}.`
+                : null,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : null,
+    trial
+      ? {
+          q: `Does ${name} offer a trial or taster lesson?`,
+          a: `Yes. New learners can book a ${trial.lengthAdjective} trial lesson with ${name} for ${trial.price} in the ${BRAND.name} app.`,
         }
       : null,
     kind
@@ -107,7 +165,7 @@ export function schoolFaqs(school: ListingCard): FaqItem[] {
     school.areas.length
       ? {
           q: `Which areas does ${name} cover?`,
-          a: `${name} lists ${school.areas.length === 1 ? 'this area' : 'these areas'} on ${BRAND.name}: ${joinWords(school.areas)}. You set your pick-up point when you request a lesson.`,
+          a: `${name} lists ${school.areas.length === 1 ? 'this area' : 'these areas'} on ${BRAND.name}: ${joinWords(school.areas)}. You give your pick-up point in the app before you book.`,
         }
       : null,
     lengths.length
@@ -118,11 +176,13 @@ export function schoolFaqs(school: ListingCard): FaqItem[] {
       : null,
     {
       q: `How do I book a lesson with ${name}?`,
-      a: `Get the ${BRAND.name} app, free on iPhone and Android, and open ${name}. Pick a free time, set your pick-up point and send a request. It is accepted in the app, and you see the confirmation there.`,
+      a: `Get the ${BRAND.name} app, free on iPhone and Android, and open ${name}. Give your pick-up point, then pick a lesson and a free time. The app shows the price before you confirm, and ${BRAND.name} adds no booking fee.`,
     },
     {
       q: `What if I need to cancel a lesson with ${name}?`,
-      a: `${name} sets its own cancellation policy, and the app shows it before you book.`,
+      a: [`${name} sets its own cancellation policy, and the app shows it before you book.`, cancellationWords(school.cancellation)]
+        .filter(Boolean)
+        .join(' '),
     },
   ];
   return faqs.filter((faq): faq is FaqItem => faq !== null);
@@ -136,7 +196,7 @@ export function schoolFaqs(school: ListingCard): FaqItem[] {
 export function schoolSchema(page: SchoolPage) {
   const { school } = page;
   const url = abs(page.path);
-  const price = formatPrice(school.priceMinPence, school.priceMaxPence);
+  const price = listingPrice(school);
   const otherAreas = school.areas.filter((area) => area.trim().toLowerCase() !== CITY.toLowerCase());
   return {
     '@context': 'https://schema.org',
@@ -144,9 +204,22 @@ export function schoolSchema(page: SchoolPage) {
     '@id': `${url}#school`,
     name: school.name,
     mainEntityOfPage: url,
+    // The school's own website is its address; this page is one about it.
+    ...(school.website ? { url: school.website, sameAs: [school.website] } : {}),
     ...(school.bio ? { description: school.bio } : {}),
     areaServed: [{ '@type': 'City', name: CITY }, ...otherAreas.map((area) => ({ '@type': 'Place', name: area }))],
     ...(price ? { priceRange: price } : {}),
+    ...(trialLesson(school.offers)
+      ? {
+          makesOffer: {
+            '@type': 'Offer',
+            name: `${trialLesson(school.offers)!.lengthAdjective} trial driving lesson`,
+            price: (trialLesson(school.offers)!.pricePence / 100).toFixed(2),
+            priceCurrency: 'GBP',
+            eligibleCustomerType: 'New learners',
+          },
+        }
+      : {}),
     ...(school.teachers.length
       ? { employee: school.teachers.map((teacher) => ({ '@type': 'Person', name: teacher.name, jobTitle: 'Driving instructor' })) }
       : {}),
