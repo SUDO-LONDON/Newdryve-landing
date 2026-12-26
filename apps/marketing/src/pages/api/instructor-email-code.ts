@@ -7,14 +7,14 @@
  * address. The form asks for the code when the applicant presses Continue on
  * the sign-in step, then sends it as `email_verification_code` with the
  * application. This proxies the API's public
- * POST /v1/instructors/apply/verify-email, keyed on the applicant's own address
- * for its rate limit (5 an hour per caller, one code a minute per address).
+ * POST /v1/instructors/apply/verify-email. Instructor onboarding has no rate
+ * limit, resend cooldown or daily cap: every request emails a fresh code that
+ * replaces the last one.
  *
  * Request:  POST { email }
  * Response: 200 { status: 'sent', expires_in_seconds }
  *           | 200 { status: 'not_required' } when the API predates the code (no route)
  *           | 409 { error, field: 'email' } when the email already has an account
- *           | 409 { error, code: 'cooldown' } when a code went out under a minute ago
  *           | 400 { error } | 429 { error } | 502 { error } | 503 { error }
  */
 import type { APIRoute } from 'astro';
@@ -100,12 +100,6 @@ export const POST: APIRoute = async (context) => {
           'An account with this email address already exists. If it’s yours, sign in to the Newdryve app, or use a different email to apply.',
         field: 'email',
       },
-      409
-    );
-  }
-  if (upstream.status === 409) {
-    return json(
-      { error: 'We emailed you a code less than a minute ago. Enter that one, or wait a minute and send a new one.', code: 'cooldown' },
       409
     );
   }

@@ -10,10 +10,9 @@
  * a short-lived signed upload URL and the browser PUTs it directly to private
  * Supabase Storage.
  *
- * The API rate-limits this endpoint per caller IP (5/hour). Because the call is
- * made server-to-server, every applicant would otherwise share this service's
- * single egress IP and one global bucket of five applications an hour, so the
- * applicant's own address is forwarded and the limit is keyed on them instead.
+ * Instructor onboarding has no rate limit on the API. The applicant's own
+ * address is still forwarded, so the API sees who it is acting for rather than
+ * this service's egress address.
  *
  * Request:  POST { full_name, email, password, email_verification_code, ...application
  *           fields, gender?, documents[] }
@@ -23,8 +22,8 @@
  *           is absent only while the API asks for no code, and the API enforces it.
  * Response: 201 { status, instructor_id, uploads[], message }
  *           | 409 { error, field: 'email' } when the email already has an account
- *           | 422 { error, field: 'email_verification_code' } when the code is wrong,
- *             expired or used up
+ *           | 422 { error, field: 'email_verification_code' } when the code is wrong
+ *             or expired
  *           | 422 { error, field? } | 429 { error } | 502 { error } | 504 { error }
  *
  * `field` names the application field the API rejected, so the form can take
@@ -300,8 +299,7 @@ export const POST: APIRoute = async (context) => {
     (document) => typeof document.content_type === 'string' && DOCUMENT_TYPES.has(document.content_type)
   );
 
-  // Without this the API sees this service's egress address on every call and
-  // rate-limits all applicants together, five an hour between them.
+  // Without this the API sees this service's egress address on every call.
   const ip = applicantIp(context);
 
   let upstream: Response;

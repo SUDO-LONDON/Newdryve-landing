@@ -1651,13 +1651,6 @@ const acceptTypes =
         codeInput?.focus();
         return 'shown';
       }
-      if (body.code === 'cooldown') {
-        // One went out under a minute ago, so there is a code to type.
-        showCodeBox(email, body.error || `We emailed a code to ${email} less than a minute ago.`);
-        clearError();
-        codeInput?.focus();
-        return 'shown';
-      }
       if (body.field === 'email') {
         if (res.status === 409) emailChecks.set(email, true);
         fail(body.error || accountExists, emailInput);
