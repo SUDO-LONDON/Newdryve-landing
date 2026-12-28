@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AppBar, { PageBody, SearchBox } from "@/components/organisations/AppBar";
@@ -16,12 +17,13 @@ import {
   type DeskPackage,
   type DeskSchool,
 } from "@/lib/organisations/desk";
+import { learnerHref } from "@/lib/organisations/learner-record";
 
 const COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] sm:items-center sm:gap-4";
 
 /**
  * Students (ADR-109): the school's learners as one list, found from the
- * search box in the top bar, each with their next lesson, what is held for
+ * search box in the top bar, each opening their full record (ADR-136), with their next lesson, what is held for
  * them and the hours they have left. Booking a lesson, adding a learner and
  * selling a package each open in a box over the list. Below, every time held
  * at the school that waits for its caller.
@@ -98,15 +100,15 @@ export default function StudentsBoard({
               <ul aria-label={searching ? "Learners found" : "Your learners"}>
                 {list.map((l) => (
                   <li key={l.key} className={`space-y-2 border-t border-line px-5 py-3 hover:bg-paper sm:space-y-0 ${COLUMNS}`}>
-                    <div className="flex min-w-0 items-center gap-3">
+                    <Link href={learnerHref(l.key)} className="group flex min-h-11 min-w-0 items-center gap-3 rounded-inner">
                       <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-mint-soft text-[13px] font-semibold text-on-tint">
                         {initials(l.name)}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold">{l.name}</p>
+                        <p className="truncate text-[15px] font-semibold underline-offset-4 group-hover:underline">{l.name}</p>
                         {!l.has_account ? <p className="text-[12.5px] text-fg3">No app account yet</p> : null}
                       </div>
-                    </div>
+                    </Link>
                     <p className="text-sm text-fg2">
                       {l.phone_e164 ? nationalMobile(l.phone_e164) : l.phone_last_digits ? `Mobile ending ${l.phone_last_digits}` : "No mobile"}
                       {l.pickup_postcode ? `, ${l.pickup_postcode}` : ""}

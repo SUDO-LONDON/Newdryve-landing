@@ -19,6 +19,7 @@ import {
   Notice,
   overlayOpen,
   Pill,
+  PillLink,
   Popover,
   TextButton,
   Toast,
@@ -58,6 +59,7 @@ import {
 import MiniMonth from "@/components/organisations/MiniMonth";
 import type { DeskHold, DeskHoldMade, DeskHoldsResponse, DeskLearner, DeskPackage, DeskSchool } from "@/lib/organisations/desk";
 import { addDays, day, londonDateOf, shortDate, time } from "@/lib/organisations/format";
+import { lessonLearnerHref } from "@/lib/organisations/learner-record";
 
 /** Half an hour of the grid, in pixels: an hour is 48, as a desktop calendar's. */
 const ROW = 24;
@@ -970,6 +972,9 @@ function ItemCard({
         {item.location ? <Detail icon="pin"><span className="break-words">{item.location}</span></Detail> : null}
         {item.notes ? <Detail icon="doc"><span className="whitespace-pre-line break-words">{item.notes}</span></Detail> : null}
         <Detail icon="info">{itemStatusLabel(item)}</Detail>
+        {item.id && (item.kind === "lesson" || item.kind === "request") ? (
+          <PillLink small variant="secondary" icon="user" href={lessonLearnerHref(item.id)}>Student details</PillLink>
+        ) : null}
         {item.kind === "hold" && item.expires_at ? (
           <Detail icon="clock">Held until {time(item.expires_at)}, {shortDate(item.expires_at)}</Detail>
         ) : null}

@@ -57,6 +57,11 @@ describe("Students", () => {
     expect(screen.getByRole("heading", { name: "Waiting to confirm" })).toBeTruthy();
   });
 
+  it("opens a learner's record from their name", () => {
+    students();
+    expect(screen.getByRole("link", { name: /Maya Patel/ }).getAttribute("href")).toBe("/organisations/students/n%3A%2B447700900222");
+  });
+
   it("finds a learner by name or mobile a moment after typing", async () => {
     const fetchMock = vi.fn(async () => respond({ items: [priya] }));
     vi.stubGlobal("fetch", fetchMock);
