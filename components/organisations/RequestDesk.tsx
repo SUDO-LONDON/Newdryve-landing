@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card, Icon, Notice, Pill, PillLink, StatusPill, TextButton } from "@/components/organisations/ui";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
+import CancelLessonForm from "@/components/organisations/CancelLessonForm";
 import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
@@ -36,6 +37,8 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  // When the page was opened: the server refuses a lesson that has since started.
+  const [openedAt] = useState(() => Date.now());
 
   const selected = candidates.find((c) => c.instructor_id === selectedId) ?? null;
   const available = candidates.filter((c) => c.available);
@@ -46,21 +49,22 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
   const settled = request.waiting === false;
   const locked = Boolean(done) || request.expired || settled;
 
-  async function decide(decision: DeskDecision) {
+  const school = request.organisation ? { organisation_id: request.organisation.id } : {};
+  const post = (url: string, body: Record<string, unknown>) =>
+    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  // Already with an instructor or confirmed, and still to come: the school can cancel it.
+  const cancellable = settled && !done && (request.status === "pending" || request.status === "confirmed") && Date.parse(request.starts_at) > openedAt;
+
+  async function decide(decision: Exclude<DeskDecision, "decline">) {
     if (busy || locked) return;
-    if (decision !== "decline" && !selected) return;
-    if (decision === "decline" && !window.confirm(`Decline ${request.learner.name}'s request? They'll be told nobody can take it.`)) return;
+    if (!selected) return;
     setBusy(decision);
     setError(null);
     try {
       const response = await fetch(`/organisations/api/requests/${request.id}/decide`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(
-          decision === "decline"
-            ? { decision, ...(request.organisation ? { organisation_id: request.organisation.id } : {}) }
-            : { decision, instructor_id: selected!.instructor_id, ...(request.organisation ? { organisation_id: request.organisation.id } : {}) }
-        ),
+        body: JSON.stringify({ decision, instructor_id: selected!.instructor_id, ...school }),
       });
       const body = await readJson(response);
       if (!response.ok) {
@@ -76,9 +80,7 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
           ? instructorTold
             ? `Booked with ${selected!.name}. ${request.learner.name} and ${selected!.name} have been told.`
             : `Booked with ${selected!.name}. ${request.learner.name} has been told. ${selected!.name} has not: let them know yourself. It's in their diary.`
-          : decision === "send"
-            ? `Sent to ${selected!.name} to accept. If they decline or don't answer within 90 minutes, it comes back here.`
-            : `Declined. ${request.learner.name} has been told.`
+          : `Sent to ${selected!.name} to accept. If they decline or don't answer within 90 minutes, it comes back here.`
       );
       router.refresh();
     } catch {
@@ -128,6 +130,19 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         <Notice tone="amber" icon="alert" role="status">
           <p>It&apos;s now too close to the lesson to book it. The learner has been told the request lapsed.</p>
         </Notice>
+      ) : null}
+      {cancellable ? (
+        <Card>
+          <CancelLessonForm
+            openLabel="Cancel this lesson"
+            confirmLabel="Cancel the lesson"
+            busyLabel="Cancelling…"
+            help={`${request.learner.name} and ${request.instructor.name} are sent your reason. The learner is not charged.`}
+            notFoundText="Only lessons booked through your school can be cancelled here."
+            send={(reason) => post(`/organisations/api/bookings/${request.id}/cancel`, { reason, ...school })}
+            onDone={() => { setDone(`Cancelled. ${request.learner.name} and ${request.instructor.name} have been told why.`); router.refresh(); }}
+          />
+        </Card>
       ) : null}
 
       <div className={settled ? "space-y-3" : "grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"}>
@@ -185,9 +200,15 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
                 <p className="text-sm leading-5 text-fg2">
                   Booking confirms it now and tells the learner. For a new learner, you tell the instructor; otherwise we do. Asking sends it to them to accept; if they don&apos;t, it comes back here.
                 </p>
-                <Pill variant="danger" small full onClick={() => decide("decline")} disabled={Boolean(busy) || Boolean(done)}>
-                  {busy === "decline" ? "Declining…" : "Nobody can take it: decline"}
-                </Pill>
+                <CancelLessonForm
+                  openLabel="Nobody can take it: decline"
+                  confirmLabel="Decline the request"
+                  busyLabel="Declining…"
+                  help={`${request.learner.name} is told nobody can take it. Your reason is kept on the request.`}
+                  disabled={Boolean(busy) || Boolean(done)}
+                  send={(reason) => post(`/organisations/api/requests/${request.id}/decide`, { decision: "decline", reason, ...school })}
+                  onDone={() => { setDone(`Declined. ${request.learner.name} has been told.`); router.refresh(); }}
+                />
                 {error ? (
                   <Notice tone="red" icon="alert">
                     <p>{error}</p>

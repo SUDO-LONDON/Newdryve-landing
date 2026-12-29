@@ -234,7 +234,7 @@ describe("the school's calendar", () => {
     expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("shows a lesson's details beside it, view only", () => {
+  it("shows a lesson's details beside it, with cancelling the only change offered", () => {
     board();
     fireEvent.click(screen.getByRole("button", { name: /^Priya S\./ }));
     const panel = screen.getByRole("dialog", { name: "Priya S." });
@@ -242,9 +242,33 @@ describe("the school's calendar", () => {
     expect(within(panel).getByText("Wed 16 Dec, 10:00am to 11:00am")).toBeTruthy();
     expect(within(panel).getByText("N22")).toBeTruthy();
     expect(within(panel).getByText("Confirmed")).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: /cancel|move|delete|let go/i })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /move|delete|let go/i })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Cancel this lesson" })).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Priya S." })).toBeNull();
+  });
+
+  it("cancels a lesson only once a reason is typed, and sends it", async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/cancel")) {
+        calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+        return respond({ booking: { id: "x", status: "cancelled_by_instructor" } });
+      }
+      return respond(calendar);
+    }));
+    board();
+    fireEvent.click(screen.getByRole("button", { name: /^Priya S\./ }));
+    const panel = screen.getByRole("dialog", { name: "Priya S." });
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancel this lesson" }));
+    const confirm = within(panel).getByRole("button", { name: "Cancel the lesson" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(panel).getByLabelText("Reason"), { target: { value: "  Anna is off that morning " } });
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.url).toMatch(/^\/organisations\/api\/bookings\/[^/]+\/cancel$/);
+    expect(calls[0]!.body).toEqual({ reason: "Anna is off that morning" });
   });
 
   it("a free time opens a new lesson for it; typing a known learner's name fills the form; holding it texts them", async () => {
