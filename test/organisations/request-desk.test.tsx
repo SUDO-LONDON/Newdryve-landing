@@ -116,6 +116,14 @@ describe("RequestDesk", () => {
     );
   });
 
+  it("shows what was paid on the request itself, and no usual-price comparison against £0", () => {
+    const paid = summary({ price_pence: 0, paid_with: { name: "2 hour trial lesson", price_pence: 9000, minutes_total: 120 }, lesson: { code: "2h", label: "2 hour lesson", duration_minutes: 120 } });
+    render(<RequestDesk data={{ ...detail(), request: paid }} />);
+    expect(screen.getByText(/£90\.00 paid · 2 hour trial lesson/)).toBeTruthy();
+    expect(screen.queryByText(/£0\.00/)).toBeNull();
+    expect(screen.queryByText(/usual price/)).toBeNull();
+  });
+
   it("says when the office must tell the instructor itself, and keeps saying it once the page has refreshed", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ booking: { id: REQ }, decision: "book", instructor_told: false }), { status: 200 })));
     const view = render(<RequestDesk data={detail()} />);
@@ -189,6 +197,29 @@ describe("RequestsView", () => {
     expect(screen.getByRole("link", { name: /Priya S\./ }).getAttribute("href")).toBe(`/organisations/requests/${REQ}`);
     expect(screen.getByText("Choose an instructor")).toBeTruthy();
     expect(screen.getByText(/Booked with Ben · by Office/)).toBeTruthy();
+  });
+
+  // A lesson paid with hours is a £0 booking: the office saw "£0.00" for a
+  // learner who had just paid £90 for a trial.
+  it("shows what the learner paid for a trial or block, never £0.00", () => {
+    const trial = summary({ lesson: { code: "2h", label: "2 hour lesson", duration_minutes: 120 }, price_pence: 0, paid_with: { name: "2 hour trial lesson", price_pence: 9000, minutes_total: 120 } });
+    const { unmount } = render(<RequestsView data={data({ waiting: [trial], decided: [] })} />);
+    expect(screen.getByText(/£90\.00 paid · 2 hour trial lesson/)).toBeTruthy();
+    expect(screen.queryByText(/£0\.00/)).toBeNull();
+    unmount();
+
+    const block = summary({ price_pence: 0, paid_with: { name: "10 hour block", price_pence: 35000, minutes_total: 600 } });
+    const blockView = render(<RequestsView data={data({ waiting: [block], decided: [] })} />);
+    expect(screen.getByText(/Paid with 10 hour block \(£350\.00\)/)).toBeTruthy();
+    blockView.unmount();
+
+    const office = summary({ price_pence: 0, paid_with: { name: null, price_pence: null, minutes_total: 300 } });
+    const officeView = render(<RequestsView data={data({ waiting: [office], decided: [] })} />);
+    expect(screen.getByText(/Paid with lesson hours/)).toBeTruthy();
+    officeView.unmount();
+
+    render(<RequestsView data={data({ decided: [] })} />);
+    expect(screen.getByText(/£40\.00/)).toBeTruthy();
   });
 
   it("will not hand requests back to instructors while some are waiting, and says why", async () => {

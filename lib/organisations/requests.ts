@@ -5,6 +5,8 @@
  * /v1/organisations/me/requests and /calendar.
  */
 
+import { gbp } from "./format";
+
 export type RequestRouting = "instructor" | "school";
 export type DeskDecision = "book" | "send" | "decline";
 export type DeskWarning = "manual_only" | "automatic_only" | "outside_area" | "language";
@@ -33,6 +35,12 @@ export interface RequestSummary {
   ends_at: string;
   pickup_label: string | null;
   price_pence: number;
+  /**
+   * A lesson paid with hours is a £0 booking: this is the trial or block the
+   * hours came from and what the learner paid for it. Null for a lesson paid
+   * on its own; absent before the API sent it.
+   */
+  paid_with?: { name: string | null; price_pence: number | null; minutes_total: number | null } | null;
   status: string;
   waiting: boolean;
   expires_at: string;
@@ -181,4 +189,19 @@ export function decisionText(summary: Pick<RequestSummary, "decision" | "instruc
     case "waiting":
       return "Waiting for you";
   }
+}
+
+/**
+ * What the learner paid, as the Requests pages write it. A lesson paid with
+ * hours is a £0 booking, so its own price says nothing: the trial or block is
+ * named with what was paid for it.
+ */
+export function requestPriceText(request: Pick<RequestSummary, "price_pence" | "paid_with" | "lesson">): string {
+  const paid = request.paid_with;
+  if (!paid) return gbp(request.price_pence);
+  const name = paid.name || "lesson hours";
+  if (paid.price_pence == null) return `Paid with ${name}`;
+  // A trial is the whole purchase: its price is this lesson's price.
+  const whole = paid.minutes_total != null && paid.minutes_total === request.lesson?.duration_minutes;
+  return whole ? `${gbp(paid.price_pence)} paid · ${name}` : `Paid with ${name} (${gbp(paid.price_pence)})`;
 }

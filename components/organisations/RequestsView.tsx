@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
+import { day, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import { Card, CardHeader, Notice, Segmented, StatusPill } from "@/components/organisations/ui";
-import { decisionText, outcomeTone, requestOutcome, type RequestRouting, type RequestSummary, type RequestsResponse } from "@/lib/organisations/requests";
+import { decisionText, outcomeTone, requestOutcome, requestPriceText, type RequestRouting, type RequestSummary, type RequestsResponse } from "@/lib/organisations/requests";
 
 /** Forest for a lesson that happened, amber for one nobody took, secondary otherwise. */
 const OUTCOME_CLASS = {
@@ -94,7 +94,7 @@ function WaitingCard({ request, showSchool }: { request: RequestSummary; showSch
           </p>
           <p className="mt-1 text-sm leading-5 text-fg2">
             {request.lesson?.label ?? "Lesson"}
-            {request.pickup_label ? ` · pickup near ${request.pickup_label}` : ""} · {gbp(request.price_pence)}
+            {request.pickup_label ? ` · pickup near ${request.pickup_label}` : ""} · {requestPriceText(request)}
           </p>
           {prefs.length ? <p className="mt-1 text-sm leading-5 text-fg2">Asked for: {prefs.join(" · ")}</p> : null}
         </div>
