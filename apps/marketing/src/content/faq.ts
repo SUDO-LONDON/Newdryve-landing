@@ -241,7 +241,7 @@ const LEARNERS: Draft = {
         },
         {
           q: 'What can I book first with a school that sells blocks?',
-          a: 'If you are new to the school, its trial lesson, where it has one. After your trial you can buy the school’s first block or pay for lessons one at a time. After the first block, you can buy more blocks from your own instructor where they offer them.',
+          a: 'If you are new to the school, its trial lesson, where it has one, or its new-learner block, where it sells one. You choose one or the other. After your trial you can buy the school’s first block or pay for lessons one at a time. After the first block, you can buy more blocks from your own instructor where they offer them.',
         },
         {
           q: 'I already have an instructor. Can I buy a block from them in the app?',
@@ -1053,7 +1053,7 @@ const SCHOOL_INSTRUCTORS: Draft = {
         },
         {
           q: 'Will my existing pupils be sent through the school’s trial and first block?',
-          a: 'Not once they are linked to you. Send them a link to confirm a lesson before they buy anything: from then on they skip the trial and the first block and can buy yours. A learner who booked or bought through the school before being linked stays a school learner until they have had the school’s first block.',
+          a: 'Not once they are linked to you. Send them a link to confirm a lesson before they buy anything: from then on they skip the trial and the school’s own blocks and can buy yours. A learner who booked or bought through the school before being linked stays a school learner until they have had the school’s first block.',
         },
         {
           q: 'Can a learner get a refund on a block they bought from me?',
@@ -1193,11 +1193,11 @@ const SCHOOLS: Draft = {
         },
         {
           q: 'Can we sell packages of lessons?',
-          a: 'Yes, in two ways. You can take the payment yourself and record the package, and Newdryve never charges for a lesson paid with those hours. Or we can switch on selling in the app, where learners pay your school by card for a trial and a first block. Both can only be used with your instructors. You can correct a learner’s hours, and lessons whose instructor has left go on a list for you to reassign.',
+          a: 'Yes, in two ways. You can take the payment yourself and record the package, and Newdryve never charges for a lesson paid with those hours. Or we can switch on selling in the app, where learners pay your school by card for a trial and a first block, or for a new-learner block instead of the trial. Both can only be used with your instructors. You can correct a learner’s hours, and lessons whose instructor has left go on a list for you to reassign.',
         },
         {
           q: 'How does selling blocks in the app work?',
-          a: 'A new learner enters their postcode, sees your prices for their area and car, and pays your school by card for the trial lesson. After the trial they can buy your first block, planning every lesson before they pay. Your office confirms or changes each of those lessons. After the first block, learners buy further blocks from their own instructor at your listed price. Email hello@newdryve.com to set up your areas and prices.',
+          a: 'A new learner enters their postcode, sees your prices for their area and car, and pays your school by card for the trial lesson, or for a new-learner block instead if you sell one. After the trial they can buy your first block. Every lesson of a block is planned before they pay. Your office confirms or changes each of those lessons. After the first block, learners buy further blocks from their own instructor at your listed price. Email hello@newdryve.com to set up your areas and prices.',
         },
         {
           q: 'What happens when an instructor brings their own pupils?',
@@ -1297,7 +1297,7 @@ const SCHOOLS: Draft = {
       items: [
         {
           q: 'Do lesson payments come to the school?',
-          a: 'Only for what your school sells itself. Where you sell in the app, the trial and a learner’s first block are paid by card into your school’s own Stripe account. Everything else, single lessons and later blocks, is paid to the instructor’s own Stripe account. Newdryve takes nothing from either.',
+          a: 'Only for what your school sells itself. Where you sell in the app, the trial and a learner’s first block, or the new-learner block they bought instead, are paid by card into your school’s own Stripe account. Everything else, single lessons and later blocks, is paid to the instructor’s own Stripe account. Newdryve takes nothing from either.',
         },
         {
           q: 'How do our instructors pay us?',
