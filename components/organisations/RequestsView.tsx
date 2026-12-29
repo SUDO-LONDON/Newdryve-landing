@@ -15,13 +15,17 @@ const OUTCOME_CLASS = {
   muted: "text-fg2",
 } as const;
 
-/** Waiting requests first, soonest first; then what happened to the rest this week. */
-export default function RequestsView({ data }: { data: RequestsResponse }) {
+/**
+ * Waiting requests first, soonest first; then what happened to the rest this
+ * week. Who gets new requests is the admin's to change: an operator
+ * (`canRoute` false) isn't shown it, and has no bell.
+ */
+export default function RequestsView({ data, canRoute = true }: { data: RequestsResponse; canRoute?: boolean }) {
   const schools = data.organisations;
   const multi = schools.length > 1;
   return (
     <div className="space-y-8">
-      {schools.map((school) => (
+      {(canRoute ? schools : []).map((school) => (
         <RoutingCard key={school.id} school={school} showName={multi} waiting={data.waiting.filter((r) => r.organisation?.id === school.id && !r.expired).length} />
       ))}
 
@@ -39,7 +43,7 @@ export default function RequestsView({ data }: { data: RequestsResponse }) {
           </ul>
         ) : (
           <Card as="div" className="mt-3">
-            <p className="px-4 py-6 text-center text-[15px] leading-[21px] text-fg2">No requests waiting. New ones appear here and in the bell.</p>
+            <p className="px-4 py-6 text-center text-[15px] leading-[21px] text-fg2">No requests waiting. {canRoute ? "New ones appear here and in the bell." : "New ones appear here."}</p>
           </Card>
         )}
       </section>

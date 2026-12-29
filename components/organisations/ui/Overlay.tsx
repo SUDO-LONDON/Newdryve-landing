@@ -320,7 +320,7 @@ export function Toast({ children, onDone }: { children: ReactNode; onDone: () =>
     return () => window.clearTimeout(timer);
   }, [children]);
   return (
-    <div role="status" className="fixed bottom-20 left-4 right-4 z-[70] flex items-center gap-3 rounded-field bg-primary py-2 pl-5 pr-2 text-[15px] text-on-primary shadow-pop sm:right-auto sm:max-w-md lg:bottom-6 lg:left-6">
+    <div role="status" className="fixed bottom-20 left-4 right-4 z-[70] flex items-center gap-3 rounded-field bg-primary py-2 pl-5 pr-2 text-[15px] text-on-primary shadow-pop sm:right-auto sm:max-w-md xl:bottom-6 lg:left-6">
       <span className="min-w-0 flex-1 py-1.5">{children}</span>
       <button type="button" aria-label="Dismiss" onClick={onDone} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:opacity-80">
         <Icon name="x" size={18} />

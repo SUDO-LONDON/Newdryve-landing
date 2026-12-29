@@ -473,7 +473,7 @@ export default function CalendarBoard({
         <div className="ml-auto hidden shrink-0 md:block">{viewSwitch}</div>
       </AppBar>
 
-      <div className={operator ? "flex h-[calc(100dvh-64px)] pb-14 lg:pb-0" : "flex h-[calc(100dvh-214px)] min-h-[520px]"}>
+      <div className={operator ? "flex h-[calc(100dvh-64px)] pb-14 xl:pb-0" : "flex h-[calc(100dvh-214px)] min-h-[520px]"}>
         <aside className={`w-64 shrink-0 overflow-y-auto ${sideClass}`} aria-label="Calendar tools">
           {sidePanel}
         </aside>

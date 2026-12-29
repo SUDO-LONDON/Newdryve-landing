@@ -116,6 +116,25 @@ describe("RequestDesk", () => {
     );
   });
 
+  it("says when the office must tell the instructor itself, and keeps saying it once the page has refreshed", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ booking: { id: REQ }, decision: "book", instructor_told: false }), { status: 200 })));
+    const view = render(<RequestDesk data={detail()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Book with Ben" }));
+    await waitFor(() => expect(screen.getByText(/Ben has not: let them know yourself/)).toBeTruthy());
+    view.rerender(<RequestDesk data={{ ...detail(), request: summary({ waiting: false, status: "confirmed", decision: "booked", instructor: { id: "b", name: "Ben" } }), candidates: [] }} />);
+    expect(screen.getByText(/Ben has not: let them know yourself/)).toBeTruthy();
+  });
+
+  it("shows an operator the requests without who gets new ones", () => {
+    const data: RequestsResponse = { generated_at: "", organisations: [{ id: ORG, name: "Chilled Driving School", request_routing: "school" }], waiting: [summary()], decided: [] };
+    const admin = render(<RequestsView data={data} />);
+    expect(screen.getByText(/New lesson requests go to/)).toBeTruthy();
+    admin.unmount();
+    render(<RequestsView data={data} canRoute={false} />);
+    expect(screen.queryByText(/New lesson requests go to/)).toBeNull();
+    expect(screen.getByText("Choose an instructor")).toBeTruthy();
+  });
+
   it("sends to another chosen instructor, and explains a refusal in plain words", async () => {
     const fetchMock = vi.fn(async () =>
       new Response(JSON.stringify({ error: { code: "conflict", message: "x", details: { code: "slot_no_longer_free" } } }), { status: 409 })

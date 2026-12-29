@@ -31,7 +31,7 @@ afterEach(() => { orgRead.mockReset(); });
 describe("Website stats page", () => {
   it("is a school admin's nav item, never an operator's", () => {
     expect(navFor("admin").find((i) => i.label === "Website stats")?.href).toBe("/organisations/website-stats");
-    expect(navFor("operator").some((i) => i.href.includes("website"))).toBe(false);
+    expect(navFor("operator").some((i) => i.href === "/organisations/website-stats")).toBe(false);
     expect(isActive("/organisations/website-stats", "/organisations/website")).toBe(false);
   });
 

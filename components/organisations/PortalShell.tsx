@@ -18,7 +18,7 @@ export const NAV: NavItem[] = [
   { href: "/organisations/requests", label: "Requests", icon: "message" },
   // What was bought on the school's own website. An operator has it too, in their own nav.
   { href: "/organisations/orders", label: "Orders", icon: "card" },
-  // Messages and visits from the school's own website: a school admin's, never an operator's.
+  // Messages from the school's own website (an operator has them too), and its visits, which are the admin's.
   { href: "/organisations/website-enquiries", label: "Website enquiries", icon: "send" },
   { href: "/organisations/website-stats", label: "Website stats", icon: "trending" },
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
@@ -34,10 +34,15 @@ export const NAV: NavItem[] = [
   { href: "/organisations/settings", label: "Settings", icon: "settings" },
 ];
 
-/** An operator's portal (ADR-109): the school's calendar, its students, its packages and what was bought on its website. Tabs in the top bar. */
+/**
+ * An operator's portal (ADR-109): the school's calendar, its students, the lesson requests and website enquiries
+ * waiting for an answer (ADR-138), its packages and what was bought on its website. Tabs in the top bar.
+ */
 export const OPERATOR_NAV: NavItem[] = [
   { href: "/organisations/calendar", label: "Calendar", icon: "calendar" },
   { href: "/organisations/students", label: "Students", icon: "users" },
+  { href: "/organisations/requests", label: "Requests", icon: "message" },
+  { href: "/organisations/website-enquiries", label: "Enquiries", icon: "send" },
   { href: "/organisations/packages", label: "Packages", icon: "gift" },
   { href: "/organisations/orders", label: "Orders", icon: "doc" },
 ];
@@ -127,7 +132,7 @@ export default function PortalShell({
   email: string | null;
   /** A school was chosen in the picker, so offer to change it. */
   schoolChosen?: boolean;
-  /** An operator sees Calendar, Students, Packages and Orders only, and no bell (ADR-109). */
+  /** An operator sees OPERATOR_NAV's pages only, and no bell (ADR-109). */
   role?: PortalRole;
   children: React.ReactNode;
 }) {
