@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Card, Icon, Notice, Pill, PillLink, StatusPill, TextButton } from "@/components/organisations/ui";
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
 import CancelLessonForm from "@/components/organisations/CancelLessonForm";
+import PickupSuggestion from "@/components/organisations/PickupSuggestion";
 import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
@@ -20,6 +21,7 @@ const ERROR_TEXT: Record<string, string> = {
   slot_no_longer_free: "That instructor is no longer free then. Choose someone else.",
   booking_request_expired: "It's now too close to the lesson to book it.",
   request_not_waiting: "This request has already been dealt with.",
+  pickup_proposal_pending: "The learner hasn't answered the pickup you suggested yet. You can book once they do.",
   lesson_type_not_offered: "That instructor doesn't teach this lesson at this length.",
   instructor_not_in_organisation: "That instructor can't take lessons for your school right now.",
 };
@@ -130,6 +132,15 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         <Notice tone="amber" icon="alert" role="status">
           <p>It&apos;s now too close to the lesson to book it. The learner has been told the request lapsed.</p>
         </Notice>
+      ) : null}
+      {!settled && !request.expired && !done ? (
+        <PickupSuggestion
+          requestId={request.id}
+          organisationId={request.organisation?.id}
+          learner={request.learner.name}
+          proposal={data.pickup_proposal}
+          onSent={() => router.refresh()}
+        />
       ) : null}
       {cancellable ? (
         <Card>

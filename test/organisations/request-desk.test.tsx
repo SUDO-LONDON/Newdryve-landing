@@ -154,6 +154,40 @@ describe("RequestDesk", () => {
     expect(screen.queryByRole("button", { name: "Cancel this lesson" })).toBeNull();
   });
 
+  it("suggests a different pickup, and shows the learner's answer", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ pickup_proposal: { id: "p1", status: "pending" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const view = render(<RequestDesk data={detail()} />);
+    const send = screen.getByRole("button", { name: "Send to the learner" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Pickup address"), { target: { value: " 40 Unthank Road, Norwich NR2 2RB " } });
+    fireEvent.click(send);
+    await waitFor(() => expect(screen.getByText(/You suggested 40 Unthank Road, Norwich NR2 2RB\./)).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/organisations/api/requests/${REQ}/pickup-proposals`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ pickup_address: "40 Unthank Road, Norwich NR2 2RB", organisation_id: ORG }) })
+    );
+    // Waiting on the learner: no second suggestion until they answer.
+    expect(screen.queryByLabelText("Pickup address")).toBeNull();
+    view.unmount();
+
+    const proposal = { id: "p1", pickup_address: "40 Unthank Road", created_at: "2026-11-16T08:00:00.000Z", responded_at: "2026-11-16T08:05:00.000Z" };
+    render(<RequestDesk data={{ ...detail(), pickup_proposal: { ...proposal, status: "declined" } }} />);
+    expect(screen.getByText(/declined 40 Unthank Road\. Their own pickup stands\. You can suggest another\./)).toBeTruthy();
+    expect(screen.getByLabelText("Pickup address")).toBeTruthy();
+    cleanup();
+    render(<RequestDesk data={{ ...detail(), pickup_proposal: { ...proposal, status: "accepted" } }} />);
+    expect(screen.getByText(/accepted 40 Unthank Road\. That is the pickup now\./)).toBeTruthy();
+  });
+
+  it("explains a pickup that is too far in plain words", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "validation_failed", message: "x", details: { code: "pickup_too_far" } } }), { status: 422 })));
+    render(<RequestDesk data={detail()} />);
+    fireEvent.change(screen.getByLabelText("Pickup address"), { target: { value: "Somewhere across town" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send to the learner" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("more than half a mile"));
+  });
+
   it("shows what was paid on the request itself, and no usual-price comparison against £0", () => {
     const paid = summary({ price_pence: 0, paid_with: { name: "2 hour trial lesson", price_pence: 9000, minutes_total: 120 }, lesson: { code: "2h", label: "2 hour lesson", duration_minutes: 120 } });
     render(<RequestDesk data={{ ...detail(), request: paid }} />);

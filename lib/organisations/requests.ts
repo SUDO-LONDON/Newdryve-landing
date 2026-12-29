@@ -113,10 +113,21 @@ export interface SchoolDay {
   }>;
 }
 
+/** A different pickup the school suggested, and the learner's answer to it. */
+export interface PickupProposal {
+  id: string;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  pickup_address: string;
+  created_at: string;
+  responded_at: string | null;
+}
+
 export interface RequestDetailResponse {
   request: RequestSummary;
   candidates: DeskCandidate[];
   day: SchoolDay;
+  /** Absent from an API before 29 Dec 2026. */
+  pickup_proposal?: PickupProposal | null;
 }
 
 const WARNING_TEXT: Record<DeskWarning, string> = {
