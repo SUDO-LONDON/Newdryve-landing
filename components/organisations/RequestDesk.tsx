@@ -13,8 +13,7 @@ import {
   warningText,
   type DeskCandidate,
   type DeskDecision,
-  type RequestDetailResponse,
-} from "@/lib/organisations/requests";
+  type RequestDetailResponse, requestPriceText } from "@/lib/organisations/requests";
 
 const ERROR_TEXT: Record<string, string> = {
   slot_no_longer_free: "That instructor is no longer free then. Choose someone else.",
@@ -103,7 +102,7 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         </p>
         <p className="mt-1 text-[15px] leading-[21px] text-fg2">
           {request.lesson?.label ?? "Lesson"}
-          {request.pickup_label ? ` · pickup near ${request.pickup_label}` : ""} · {gbp(request.price_pence)}
+          {request.pickup_label ? ` · pickup near ${request.pickup_label}` : ""} · {requestPriceText(request)}
         </p>
         <p className="mt-2 text-sm leading-5 text-fg2">
           {request.learner_chose
@@ -139,7 +138,7 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
               <ul className="space-y-2">
                 {available.map((c) => (
                   <li key={c.instructor_id}>
-                    <CandidateRow candidate={c} selected={selectedId === c.instructor_id} disabled={locked} onSelect={() => setSelectedId(c.instructor_id)} bookedPrice={request.price_pence} />
+                    <CandidateRow candidate={c} selected={selectedId === c.instructor_id} disabled={locked} onSelect={() => setSelectedId(c.instructor_id)} bookedPrice={request.paid_with ? null : request.price_pence} />
                   </li>
                 ))}
               </ul>
@@ -248,7 +247,8 @@ function CandidateRow({
   selected: boolean;
   disabled: boolean;
   onSelect: () => void;
-  bookedPrice: number;
+  /** Null for a lesson paid with hours: it has no price of its own to compare. */
+  bookedPrice: number | null;
 }) {
   const miles = milesText(candidate.miles);
   const from = candidate.distance_from;
@@ -291,7 +291,7 @@ function CandidateRow({
       {candidate.warnings.length ? (
         <p className="mt-1 text-sm font-semibold leading-5 text-amber-ink">{candidate.warnings.map(warningText).join(" · ")}</p>
       ) : null}
-      {candidate.price_pence != null && candidate.price_pence !== bookedPrice ? (
+      {bookedPrice != null && candidate.price_pence != null && candidate.price_pence !== bookedPrice ? (
         <p className="mt-1 text-sm leading-5 text-fg2">
           Their usual price is {gbp(candidate.price_pence)}; this lesson stays at {gbp(bookedPrice)}.
         </p>
