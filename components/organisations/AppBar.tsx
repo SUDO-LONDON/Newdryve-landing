@@ -11,9 +11,9 @@ import { OPERATOR_HOME } from "@/lib/organisations/role";
 
 /**
  * The top of a page. For an operator it is the whole frame, as a desktop
- * calendar's top bar is: the wordmark, Calendar, Students, Packages and Orders
- * as tabs, the page's own controls (`children`), and the account. On a phone the
- * tabs sit along the bottom. For an admin, whose frame is the side menu, it is
+ * calendar's top bar is: the wordmark, its pages (OPERATOR_NAV)
+ * as tabs, the page's own controls (`children`), and the account. On a phone or a
+ * narrow window the tabs sit along the bottom. For an admin, whose frame is the side menu, it is
  * only the row of the page's controls.
  */
 export default function AppBar({ children, fallback = false }: { children?: ReactNode; fallback?: boolean }) {
@@ -30,11 +30,11 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
   return (
     <>
       <header className="sticky top-0 z-30 flex h-16 items-center gap-1 bg-paper px-2 sm:px-4 print:hidden">
-        <Link href={OPERATOR_HOME} className="hidden min-h-11 shrink-0 items-center rounded-inner px-2 sm:flex">
+        <Link href={OPERATOR_HOME} className="hidden min-h-11 shrink-0 items-center rounded-inner px-2 sm:flex xl:hidden 2xl:flex">
           <Wordmark size={22} />
           <span className="sr-only">school portal, home</span>
         </Link>
-        <nav aria-label="Portal sections" className="ml-1 hidden h-full shrink-0 items-stretch lg:flex">
+        <nav aria-label="Portal sections" className="ml-1 hidden h-full shrink-0 items-stretch xl:flex">
           {OPERATOR_NAV.map((item) => {
             const on = isActive(pathname, item.href);
             return (
@@ -42,7 +42,7 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
                 key={item.href}
                 href={item.href}
                 aria-current={on ? "page" : undefined}
-                className={`relative flex items-center px-3.5 text-[15px] font-semibold ${on ? "text-fg1" : "text-fg2 hover:text-fg1"}`}
+                className={`relative flex items-center px-3 text-[15px] font-semibold ${on ? "text-fg1" : "text-fg2 hover:text-fg1"}`}
               >
                 {item.label}
                 {on ? <span aria-hidden className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-primary" /> : null}
@@ -50,7 +50,7 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
             );
           })}
         </nav>
-        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2 lg:pl-3">{children}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2 xl:pl-3">{children}</div>
         <div className="relative shrink-0">
           <button
             type="button"
@@ -90,7 +90,7 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
       </header>
       {whatsapp ? <WhatsAppLink onClose={() => setWhatsapp(false)} /> : null}
 
-      <nav aria-label="Portal sections" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper lg:hidden print:hidden">
+      <nav aria-label="Portal sections" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper xl:hidden print:hidden">
         {OPERATOR_NAV.map((item) => {
           const on = isActive(pathname, item.href);
           return (
@@ -115,7 +115,7 @@ export default function AppBar({ children, fallback = false }: { children?: Reac
 /** The body of a page that is a list, not the calendar: a centred column under an operator's bar; an admin's frame already has one. */
 export function PageBody({ children }: { children: ReactNode }) {
   const { role } = usePortal();
-  return role === "operator" ? <main className="mx-auto max-w-6xl px-4 pb-24 pt-3 sm:px-6 lg:pb-10">{children}</main> : <>{children}</>;
+  return role === "operator" ? <main className="mx-auto max-w-6xl px-4 pb-24 pt-3 sm:px-6 xl:pb-10">{children}</main> : <>{children}</>;
 }
 
 /** The search box in the top bar, as a desktop calendar's: grey, rounded, an icon at its start. */

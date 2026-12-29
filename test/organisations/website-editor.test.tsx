@@ -75,7 +75,7 @@ describe("Website nav item", () => {
     expect(navFor("admin").map((item) => item.label)).toContain("Website");
     expect(NAV.find((item) => item.label === "Website")?.href).toBe("/organisations/website");
     expect(navFor("operator").map((item) => item.label)).not.toContain("Website");
-    expect(navFor("operator").some((item) => item.href.includes("website"))).toBe(false);
+    expect(navFor("operator").some((item) => item.href === "/organisations/website")).toBe(false);
   });
 });
 

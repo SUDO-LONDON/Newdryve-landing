@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AppBar, { PageBody } from "@/components/organisations/AppBar";
 import { PageHeading } from "@/components/organisations/PortalShell";
 import { Card, PillLink } from "@/components/organisations/ui";
 import RequestDesk from "@/components/organisations/RequestDesk";
@@ -28,20 +29,26 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!data) {
     return (
       <>
-        <PageHeading title="Already dealt with" />
-        <Card as="div" pad="p-8" className="text-center">
-          <p className="text-[15px] leading-[21px] text-fg2">This request has been booked, sent, declined or cancelled since you opened it.</p>
-          <PillLink href="/organisations/requests" small className="mt-4">
-            Back to requests
-          </PillLink>
-        </Card>
+        <AppBar />
+        <PageBody>
+          <PageHeading title="Already dealt with" />
+          <Card as="div" pad="p-8" className="text-center">
+            <p className="text-[15px] leading-[21px] text-fg2">This request has been booked, sent, declined or cancelled since you opened it.</p>
+            <PillLink href="/organisations/requests" small className="mt-4">
+              Back to requests
+            </PillLink>
+          </Card>
+        </PageBody>
       </>
     );
   }
   return (
     <>
-      <PageHeading title={data.request.waiting === false ? "Already dealt with" : "Choose an instructor"} />
-      <RequestDesk data={data} />
+      <AppBar />
+      <PageBody>
+        <PageHeading title={data.request.waiting === false ? "Already dealt with" : "Choose an instructor"} />
+        <RequestDesk data={data} />
+      </PageBody>
     </>
   );
 }

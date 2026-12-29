@@ -188,7 +188,7 @@ describe("the portal for an operator", () => {
     vi.stubGlobal("fetch", vi.fn(async () => respond({ items: [], unread: 0 })));
     render(<PortalShell email="jo@school.test" role="operator"><p>page</p></PortalShell>);
     const nav = screen.getAllByRole("navigation", { name: "Portal sections" })[0]!;
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Calendar", "Students", "Packages", "Orders"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Calendar", "Students", "Requests", "Enquiries", "Packages", "Orders"]);
     expect(screen.queryByRole("button", { name: /notifications/i })).toBeNull();
   });
 

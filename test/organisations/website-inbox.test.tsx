@@ -35,20 +35,21 @@ beforeEach(() => { role = "admin"; });
 afterEach(() => { vi.unstubAllGlobals(); orgRead.mockReset(); });
 
 describe("Website enquiries nav item", () => {
-  it("is a school admin's, never an operator's, and does not light up Website", () => {
+  it("is in the admin's menu and the operator's tabs, and does not light up Website", () => {
     expect(navFor("admin").find((i) => i.label === "Website enquiries")?.href).toBe("/organisations/website-enquiries");
-    expect(navFor("operator").some((i) => i.href.includes("website"))).toBe(false);
+    expect(navFor("operator").filter((i) => i.href.includes("website")).map((i) => [i.label, i.href])).toEqual([["Enquiries", "/organisations/website-enquiries"]]);
     expect(isActive("/organisations/website-enquiries", "/organisations/website")).toBe(false);
   });
 });
 
 describe("Website enquiries page", () => {
-  it("tells an operator it is the admin's, without asking the API", async () => {
+  it("shows an operator the messages under their own top bar, to mark as dealt with", async () => {
     role = "operator";
-    render(await WebsiteEnquiriesPage());
-    expect(screen.getByRole("heading", { name: "Only your school's admin can see website enquiries" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See orders" }).getAttribute("href")).toBe("/organisations/orders");
-    expect(orgRead).not.toHaveBeenCalled();
+    orgRead.mockResolvedValueOnce({ connected: true, enquiries: [enquiry("e1")], more: false });
+    render(<PortalShell email="jo@school.test" role="operator">{await WebsiteEnquiriesPage()}</PortalShell>);
+    expect(screen.getByRole("article", { name: "Enquiry from Test Pupil" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark as dealt with" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Enquiries", current: "page" }).length).toBeGreaterThan(0);
   });
 
   it("says so when the school has no website connected", async () => {
@@ -245,7 +246,7 @@ describe("an operator's Orders tab", () => {
   });
 
   it("takes the place of Payments: an old link lands on it, and an admin goes to their own pages", async () => {
-    expect(navFor("operator").map((i) => i.label)).toEqual(["Calendar", "Students", "Packages", "Orders"]);
+    expect(navFor("operator").map((i) => i.label)).toEqual(["Calendar", "Students", "Requests", "Enquiries", "Packages", "Orders"]);
     await expect(PaymentsPage()).rejects.toThrow("redirect /organisations/orders");
     role = "admin";
     await expect(PaymentsPage()).rejects.toThrow("redirect /organisations/settings#payments");

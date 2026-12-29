@@ -70,9 +70,13 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         if (info.code === "slot_no_longer_free" || info.code === "request_not_waiting") router.refresh();
         return;
       }
+      // False for a new learner's lesson (Newdryve ADR-135): the office tells the instructor.
+      const instructorTold = (body as { instructor_told?: boolean } | null)?.instructor_told !== false;
       setDone(
         decision === "book"
-          ? `Booked with ${selected!.name}. ${request.learner.name} and ${selected!.name} have been told.`
+          ? instructorTold
+            ? `Booked with ${selected!.name}. ${request.learner.name} and ${selected!.name} have been told.`
+            : `Booked with ${selected!.name}. ${request.learner.name} has been told. ${selected!.name} has not: let them know yourself. It's in their diary.`
           : decision === "send"
             ? `Sent to ${selected!.name} to accept. If they decline or don't answer within 90 minutes, it comes back here.`
             : `Declined. ${request.learner.name} has been told.`
@@ -113,6 +117,12 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
         ) : null}
       </Card>
 
+      {/* The page reads itself again once decided, so what to do next is said here too. */}
+      {settled && done ? (
+        <Notice tone="mint" icon="check" role="status">
+          <p>{done}</p>
+        </Notice>
+      ) : null}
       {settled ? (
         <SettledNotice request={request} />
       ) : request.expired ? (
@@ -174,7 +184,7 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
                   {busy === "send" ? "Sending…" : selected ? `Ask ${selected.name} to accept` : "Ask them to accept"}
                 </Pill>
                 <p className="text-sm leading-5 text-fg2">
-                  Booking confirms it now and tells both of them. Asking sends it to them to accept; if they don&apos;t, it comes back here.
+                  Booking confirms it now and tells the learner. For a new learner, you tell the instructor; otherwise we do. Asking sends it to them to accept; if they don&apos;t, it comes back here.
                 </p>
                 <Pill variant="danger" small full onClick={() => decide("decline")} disabled={Boolean(busy) || Boolean(done)}>
                   {busy === "decline" ? "Declining…" : "Nobody can take it: decline"}
