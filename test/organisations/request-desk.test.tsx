@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
@@ -114,6 +114,44 @@ describe("RequestDesk", () => {
       `/organisations/api/requests/${REQ}/decide`,
       expect.objectContaining({ method: "POST", body: JSON.stringify({ decision: "book", instructor_id: "b", organisation_id: ORG }) })
     );
+  });
+
+  it("declines only with a reason, and sends it", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ booking: { id: REQ }, decision: "decline" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RequestDesk data={detail()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nobody can take it: decline" }));
+    const confirm = screen.getByRole("button", { name: "Decline the request" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "No automatic car that week" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Declined."));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/organisations/api/requests/${REQ}/decide`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ decision: "decline", reason: "No automatic car that week", organisation_id: ORG }) })
+    );
+  });
+
+  it("a booked lesson still to come can be cancelled with a reason; a past or finished one cannot", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ booking: { id: REQ } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const ahead = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const booked = { waiting: false, status: "confirmed", decision: "booked" as const, instructor: { id: "b", name: "Ben" } };
+    const view = render(<RequestDesk data={{ ...detail(), request: summary({ ...booked, starts_at: ahead }), candidates: [] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this lesson" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Ben is unwell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel the lesson" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      `/organisations/api/bookings/${REQ}/cancel`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ reason: "Ben is unwell", organisation_id: ORG }) })
+    ));
+    view.unmount();
+    render(<RequestDesk data={{ ...detail(), request: summary({ ...booked, starts_at: "2020-01-01T10:00:00.000Z" }), candidates: [] }} />);
+    expect(screen.queryByRole("button", { name: "Cancel this lesson" })).toBeNull();
+    cleanup();
+    render(<RequestDesk data={{ ...detail(), request: summary({ ...booked, status: "completed", starts_at: ahead }), candidates: [] }} />);
+    expect(screen.queryByRole("button", { name: "Cancel this lesson" })).toBeNull();
   });
 
   it("shows what was paid on the request itself, and no usual-price comparison against £0", () => {

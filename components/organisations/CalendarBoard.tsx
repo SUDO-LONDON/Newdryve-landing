@@ -7,6 +7,7 @@ import BookingForm, { type CalendarSlot } from "@/components/organisations/Booki
 import { HeldCard } from "@/components/organisations/DeskBoard";
 import DeskDialogs, { type DeskJob } from "@/components/organisations/DeskDialogs";
 import GoogleEventActions from "@/components/organisations/GoogleEventActions";
+import CancelLessonForm from "@/components/organisations/CancelLessonForm";
 import { usePortal } from "@/components/organisations/PortalShell";
 import {
   anchorOf,
@@ -991,6 +992,16 @@ function ItemCard({
         ) : item.source === "google_calendar" && item.id && Date.parse(item.ends_at) > now ? (
           // Newdryve ADR-120: the office marks it Cancelled or Rescheduled, and the change goes to Google.
           <GoogleEventActions blockId={item.id} onDone={onLetGo} />
+        ) : item.id && (item.kind === "lesson" || item.kind === "request") && item.source !== "google_calendar" && Date.parse(item.starts_at) > now && (item.status === "pending" || item.status === "confirmed") ? (
+          <CancelLessonForm
+            openLabel="Cancel this lesson"
+            confirmLabel="Cancel the lesson"
+            busyLabel="Cancelling…"
+            help="The learner and the instructor are sent your reason. The learner is not charged."
+            notFoundText="Only lessons booked through your school can be cancelled here. This one is the instructor's own."
+            send={(reason) => fetch(`/organisations/api/bookings/${item.id}/cancel`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) })}
+            onDone={() => onLetGo("Lesson cancelled. The learner and the instructor have been told why.")}
+          />
         ) : item.kind !== "hold" ? (
           <p className="text-[13px] leading-[18px] text-fg2">
             {item.source === "google_calendar"
