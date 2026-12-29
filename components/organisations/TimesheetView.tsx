@@ -1,7 +1,7 @@
 "use client";
 
 import type { TimesheetInstructor, TimesheetResponse } from "@/lib/organisations/types";
-import { addDays, day, gbp, hours, mondayOf, londonToday } from "@/lib/organisations/format";
+import { addDays, day, gbp, hours, mondayOf, londonToday, prepaidText } from "@/lib/organisations/format";
 import { Card, EmptyCopy, Pill, PillLink, Stat } from "@/components/organisations/ui";
 
 /**
@@ -12,10 +12,11 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
   const week = data.week_start;
   const thisWeek = mondayOf(londonToday());
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
-  const sum = (key: keyof TimesheetInstructor["totals"]) => data.instructors.reduce((n, i) => n + i.totals[key], 0);
+  const sum = (key: keyof TimesheetInstructor["totals"]) => data.instructors.reduce((n, i) => n + (i.totals[key] ?? 0), 0);
+  const prepaid = prepaidText(sum("prepaid_lessons"), sum("prepaid_value_pence"));
 
   function downloadCsv() {
-    const header = ["Instructor", ...days.map((d) => `${day(d)} taught (h)`), "Taught (h)", "Lessons", "No-shows", "Cancelled by instructor", "Cancelled by learner", "Takings (£)"];
+    const header = ["Instructor", ...days.map((d) => `${day(d)} taught (h)`), "Taught (h)", "Lessons", "No-shows", "Cancelled by instructor", "Cancelled by learner", "Takings (£)", "Lessons paid with hours", "Paid with hours, worth (£)"];
     const rows = data.instructors.map((i) => [
       i.name,
       ...i.days.map((d) => (d.lesson_minutes / 60).toFixed(2)),
@@ -25,6 +26,8 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
       String(i.totals.cancelled_by_instructor),
       String(i.totals.cancelled_by_learner),
       (i.totals.revenue_pence / 100).toFixed(2),
+      String(i.totals.prepaid_lessons ?? 0),
+      ((i.totals.prepaid_value_pence ?? 0) / 100).toFixed(2),
     ]);
     // Quote every cell and neutralise spreadsheet formulas in names.
     const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
@@ -68,7 +71,7 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Taught" value={hours(sum("lesson_minutes"))} />
         <Stat label="Lessons" value={String(sum("lessons"))} />
-        <Stat label="Takings" value={gbp(sum("revenue_pence"))} />
+        <Stat label="Takings" value={gbp(sum("revenue_pence"))} sub={prepaid ? `Plus ${prepaid}` : undefined} />
       </div>
 
       {data.instructors.length === 0 ? (
@@ -87,6 +90,7 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
                 </div>
                 <p className="mt-0.5 text-sm text-fg2">
                   {i.totals.lessons} lessons · {gbp(i.totals.revenue_pence)}
+                  {prepaidText(i.totals.prepaid_lessons, i.totals.prepaid_value_pence) ? ` · ${prepaidText(i.totals.prepaid_lessons, i.totals.prepaid_value_pence)}` : ""}
                   {i.totals.no_shows ? ` · ${i.totals.no_shows} no-show` : ""}
                   {i.totals.cancelled_by_instructor ? ` · ${i.totals.cancelled_by_instructor} cancelled by them` : ""}
                 </p>
@@ -123,6 +127,7 @@ export default function TimesheetView({ data }: { data: TimesheetResponse }) {
                         {i.name}
                         <span className="block text-sm font-normal text-fg2">
                           {i.totals.lessons} lessons
+                          {prepaidText(i.totals.prepaid_lessons, i.totals.prepaid_value_pence) ? ` · ${prepaidText(i.totals.prepaid_lessons, i.totals.prepaid_value_pence)}` : ""}
                           {i.totals.no_shows ? ` · ${i.totals.no_shows} no-show` : ""}
                           {i.totals.cancelled_by_instructor ? ` · ${i.totals.cancelled_by_instructor} cancelled by them` : ""}
                         </span>
