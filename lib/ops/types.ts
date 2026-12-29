@@ -241,6 +241,9 @@ export interface OrganisationActivity {
   no_show: number;
   upcoming: number;
   revenue_pence: number;
+  /** Completed lessons paid with hours, and their worth: never in revenue_pence. */
+  prepaid_lessons?: number;
+  prepaid_value_pence?: number;
   /** Null until something has actually reached an outcome. */
   completion_rate: number | null;
   series: Array<{ date: string; lessons: number; revenue_pence: number }>;

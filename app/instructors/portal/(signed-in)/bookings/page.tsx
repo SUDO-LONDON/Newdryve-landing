@@ -34,7 +34,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                 sub={`${time(item.starts_at)} to ${time(item.ends_at)}${item.pickup_label ? `, ${item.pickup_label}` : ""}`}
                 right={
                   <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                    {item.price_pence ? <span>{gbp(item.price_pence)}</span> : null}
+                    {item.paid_with_hours ? <span>Paid with hours</span> : item.price_pence ? <span>{gbp(item.price_pence)}</span> : null}
                     <StatusPill label={statusOf(item)} tone={item.kind === "request" ? "pink" : item.status === "completed" ? "grey" : "mint"} />
                   </span>
                 }

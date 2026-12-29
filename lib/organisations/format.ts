@@ -8,6 +8,19 @@ export function hours(minutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+/**
+ * Lessons paid with hours beside a takings figure: "1 lesson paid with hours,
+ * worth £90.00". They were paid for when the trial or block was bought, so
+ * they are never in the takings; without this line a prepaid week read £0.
+ * Null when there are none.
+ */
+export function prepaidText(lessons: number | undefined, valuePence: number | undefined): string | null {
+  const n = lessons ?? 0;
+  if (n <= 0) return null;
+  const worth = (valuePence ?? 0) > 0 ? `, worth ${gbp(valuePence ?? 0)}` : "";
+  return `${n} ${n === 1 ? "lesson" : "lessons"} paid with hours${worth}`;
+}
+
 export function gbp(pence: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format((pence || 0) / 100);
 }

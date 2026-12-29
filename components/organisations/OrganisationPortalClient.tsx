@@ -2,7 +2,7 @@ import MemberSickDays from "@/components/organisations/MemberSickDays";
 import RemoveMemberButton from "@/components/organisations/RemoveMemberButton";
 import SeatPauseButton from "@/components/organisations/SeatPauseButton";
 import { diaryUpdatedLabel, formatPence, memberRecord90d, organisationTotals, seatLabel, type OpsOrganisationWithMembers } from "@/lib/ops/types";
-import { shortDate, time } from "@/lib/organisations/format";
+import { prepaidText, shortDate, time } from "@/lib/organisations/format";
 import { payoutsEmptyCopy, payoutsEmptyReason } from "@/lib/organisations/payouts";
 import { unavailableNotice, type UnavailableOrganisation } from "@/lib/organisations/unavailable";
 import { Card, CardHeader, EmptyCopy, KV, Notice, PageHeading, PillLink, Row, Stat, StatusPill } from "@/components/organisations/ui";
@@ -40,6 +40,8 @@ export default function OrganisationPortalClient({
         acc.no_show += a.no_show;
         acc.upcoming += a.upcoming;
         acc.revenue_pence += a.revenue_pence;
+        acc.prepaid_lessons += a.prepaid_lessons ?? 0;
+        acc.prepaid_value_pence += a.prepaid_value_pence ?? 0;
         acc.finished += a.completed + a.cancelled + a.no_show;
         a.series.forEach((day, i) => {
           acc.series[i] = acc.series[i]
@@ -56,7 +58,7 @@ export default function OrganisationPortalClient({
     },
     {
       completed: 0, cancelled: 0, no_show: 0, upcoming: 0, revenue_pence: 0,
-      finished: 0, payouts_total_pence: 0,
+      finished: 0, payouts_total_pence: 0, prepaid_lessons: 0, prepaid_value_pence: 0,
       series: [] as Array<{ date: string; lessons: number; revenue_pence: number }>,
       completion_rate: null as number | null,
     }
@@ -109,7 +111,10 @@ export default function OrganisationPortalClient({
           value={formatPence(rollup.revenue_pence)}
           // Completed lessons only, so it differs from an instructor's own
           // takings, which add no-show and late-cancellation fees (QA #43).
-          sub={rollup.payouts_total_pence ? `Completed lessons, ${formatPence(rollup.payouts_total_pence)} paid out` : "Completed lessons only"}
+          sub={[
+            rollup.payouts_total_pence ? `Completed lessons, ${formatPence(rollup.payouts_total_pence)} paid out` : "Completed lessons only",
+            prepaidText(rollup.prepaid_lessons, rollup.prepaid_value_pence) ? `Plus ${prepaidText(rollup.prepaid_lessons, rollup.prepaid_value_pence)}` : null,
+          ].filter(Boolean).join(". ")}
         />
         <Stat label="Booked ahead" value={String(rollup.upcoming)} />
         <Stat label={`Cancelled, last ${window} days`} value={String(rollup.cancelled)} />

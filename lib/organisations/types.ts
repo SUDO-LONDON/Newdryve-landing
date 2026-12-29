@@ -80,6 +80,10 @@ export interface TimesheetDay {
   cancelled_by_instructor: number;
   cancelled_by_learner: number;
   revenue_pence: number;
+  /** Completed lessons paid with hours (a trial or block): in `lessons`, never in revenue_pence. */
+  prepaid_lessons?: number;
+  /** What those lessons are worth; paid for when the hours were bought. */
+  prepaid_value_pence?: number;
   clocked_minutes: number;
   first_in_at: string | null;
   last_out_at: string | null;

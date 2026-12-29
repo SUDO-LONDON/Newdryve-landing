@@ -8,6 +8,8 @@ import { addDays } from "@/lib/organisations/format";
 
 export interface DiaryItem extends CalendarItem {
   price_pence?: number | null;
+  /** Paid with the learner's hours: the price is £0, which is not "free". */
+  paid_with_hours?: boolean;
   /** A time offered to one of their learners, not booked yet. */
   offered?: boolean;
   /** What an event from their Google Calendar says (Newdryve ADR-129). */
