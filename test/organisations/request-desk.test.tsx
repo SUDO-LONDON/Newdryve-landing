@@ -169,6 +169,46 @@ describe("RequestDesk", () => {
     expect(screen.queryByRole("button", { name: "Cancel this lesson" })).toBeNull();
   });
 
+  /** The same request for a lesson still to come: only those can be moved. */
+  const upcoming = (): RequestDetailResponse => ({ ...detail(), request: { ...detail().request, starts_at: "2099-06-30T09:00:00.000Z", ends_at: "2099-06-30T10:00:00.000Z" } });
+
+  it("asks the learner to move the lesson to another time, in London time, and shows their answer", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ reschedule_proposal: { id: "o1", status: "pending" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const view = render(<RequestDesk data={upcoming()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask to move this lesson" }));
+    const send = screen.getAllByRole("button", { name: "Send to the learner" }).at(-1) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    // 1 July: British Summer Time, so 2:30pm in London is 13:30 UTC.
+    fireEvent.change(screen.getByLabelText("New day"), { target: { value: "2027-07-01" } });
+    fireEvent.change(screen.getByLabelText("New start time"), { target: { value: "14:30" } });
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: " Car is in for a service " } });
+    fireEvent.click(send);
+    await waitFor(() => expect(screen.getByText(/has been asked\. The lesson moves only if they accept/)).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/organisations/api/bookings/${REQ}/reschedule-offers`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ starts_at: "2027-07-01T13:30:00.000Z", note: "Car is in for a service", organisation_id: ORG }) })
+    );
+    view.unmount();
+
+    const offer = { id: "o1", new_starts_at: "2027-07-01T13:30:00.000Z", original_starts_at: "2027-06-30T09:00:00.000Z", note: null };
+    render(<RequestDesk data={{ ...upcoming(), reschedule_offer: { ...offer, status: "pending" } }} />);
+    expect(screen.getByText(/to move this lesson to 1 July 2027, 2:30pm\. They haven't answered yet\./)).toBeTruthy();
+    cleanup();
+    render(<RequestDesk data={{ ...upcoming(), reschedule_offer: { ...offer, status: "declined" } }} />);
+    expect(screen.getByText(/declined 1 July 2027, 2:30pm\. The lesson stays as booked\. You can ask again\./)).toBeTruthy();
+  });
+
+  it("says so when the instructor is not free at the new time", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: "conflict", message: "x", details: { code: "slot_unavailable" } } }), { status: 409 })));
+    render(<RequestDesk data={upcoming()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask to move this lesson" }));
+    fireEvent.change(screen.getByLabelText("New day"), { target: { value: "2027-07-01" } });
+    fireEvent.change(screen.getByLabelText("New start time"), { target: { value: "14:30" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Send to the learner" }).at(-1)!);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("The instructor is not free at that time"));
+  });
+
   it("suggests a different pickup, and shows the learner's answer", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ pickup_proposal: { id: "p1", status: "pending" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

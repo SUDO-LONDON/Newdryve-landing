@@ -234,7 +234,7 @@ describe("the school's calendar", () => {
     expect(screen.getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("shows a lesson's details beside it, with cancelling the only change offered", () => {
+  it("shows a lesson's details beside it, with asking to move it and cancelling it the changes offered", () => {
     board();
     fireEvent.click(screen.getByRole("button", { name: /^Priya S\./ }));
     const panel = screen.getByRole("dialog", { name: "Priya S." });
@@ -242,7 +242,9 @@ describe("the school's calendar", () => {
     expect(within(panel).getByText("Wed 16 Dec, 10:00am to 11:00am")).toBeTruthy();
     expect(within(panel).getByText("N22")).toBeTruthy();
     expect(within(panel).getByText("Confirmed")).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: /move|delete|let go/i })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /delete|let go/i })).toBeNull();
+    // The owner, 30 Dec 2026: the school asks the learner to move it; nothing moves until they accept.
+    expect(within(panel).getByRole("button", { name: "Ask to move this lesson" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Cancel this lesson" })).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Priya S." })).toBeNull();
