@@ -11,6 +11,7 @@ import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/for
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
   decisionText,
+  declinedText,
   milesText,
   warningText,
   type DeskCandidate,
@@ -213,12 +214,12 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
                 </p>
                 <CancelLessonForm
                   openLabel="Nobody can take it: decline"
-                  confirmLabel="Decline the request"
+                  confirmLabel={request.decline_refund_pence ? `Decline and refund ${gbp(request.decline_refund_pence)}` : "Decline the request"}
                   busyLabel="Declining…"
-                  help={`${request.learner.name} is told nobody can take it. Your reason is kept on the request.`}
+                  help={`${request.decline_refund_pence ? `This refunds ${gbp(request.decline_refund_pence)} to ${request.learner.name}'s card from your Stripe account. ` : ""}${request.learner.name} is told nobody can take it. Your reason is kept on the request.`}
                   disabled={Boolean(busy) || Boolean(done)}
                   send={(reason) => post(`/organisations/api/requests/${request.id}/decide`, { decision: "decline", reason, ...school })}
-                  onDone={() => { setDone(`Declined. ${request.learner.name} has been told.`); router.refresh(); }}
+                  onDone={(body) => { setDone(declinedText(request.learner.name, body)); router.refresh(); }}
                 />
                 {error ? (
                   <Notice tone="red" icon="alert">
