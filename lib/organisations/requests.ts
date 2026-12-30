@@ -113,6 +113,16 @@ export interface SchoolDay {
   }>;
 }
 
+/** A new time the school asked the learner to move a lesson to, and the learner's answer. */
+export interface RescheduleOffer {
+  id: string;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  new_starts_at: string;
+  original_starts_at: string;
+  note: string | null;
+  resolved_by_timeout?: boolean;
+}
+
 /** A different pickup the school suggested, and the learner's answer to it. */
 export interface PickupProposal {
   id: string;
@@ -128,6 +138,8 @@ export interface RequestDetailResponse {
   day: SchoolDay;
   /** Absent from an API before 29 Dec 2026. */
   pickup_proposal?: PickupProposal | null;
+  /** The new time the school asked the learner for, and their answer. Absent from an API before 30 Dec 2026. */
+  reschedule_offer?: RescheduleOffer | null;
 }
 
 const WARNING_TEXT: Record<DeskWarning, string> = {

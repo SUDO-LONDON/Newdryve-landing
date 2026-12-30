@@ -7,6 +7,7 @@ import { Card, Icon, Notice, Pill, PillLink, StatusPill, TextButton } from "@/co
 import SchoolDayBoard from "@/components/organisations/SchoolDayBoard";
 import CancelLessonForm from "@/components/organisations/CancelLessonForm";
 import PickupSuggestion from "@/components/organisations/PickupSuggestion";
+import MoveLessonForm, { rescheduleOfferText } from "@/components/organisations/MoveLessonForm";
 import { day, gbp, londonDateOf, shortDate, time } from "@/lib/organisations/format";
 import { apiError, readJson } from "@/lib/organisations/http";
 import {
@@ -55,6 +56,11 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
   const post = (url: string, body: Record<string, unknown>) =>
     fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   // Already with an instructor or confirmed, and still to come: the school can cancel it.
+  const [moved, setMoved] = useState<string | null>(null);
+  // "Can we do this time instead?": a booked lesson, or a request still with the school.
+  const movable = !done && Date.parse(request.starts_at) > openedAt
+    && (settled ? request.status === "confirmed" : !request.expired && request.status === "pending");
+  const offerText = moved ? null : rescheduleOfferText(data.reschedule_offer, request.learner.name);
   const cancellable = settled && !done && (request.status === "pending" || request.status === "confirmed") && Date.parse(request.starts_at) > openedAt;
 
   async function decide(decision: Exclude<DeskDecision, "decline">) {
@@ -141,6 +147,27 @@ export default function RequestDesk({ data }: { data: RequestDetailResponse }) {
           proposal={data.pickup_proposal}
           onSent={() => router.refresh()}
         />
+      ) : null}
+      {movable ? (
+        <Card className="space-y-3">
+          {offerText ? (
+            <Notice tone={data.reschedule_offer?.status === "declined" ? "amber" : "mint"} icon={data.reschedule_offer?.status === "pending" ? "clock" : "check"} role="status">
+              <p>{offerText}</p>
+            </Notice>
+          ) : null}
+          <MoveLessonForm
+            bookingId={request.id}
+            organisationId={request.organisation?.id}
+            learner={request.learner.name}
+            notFoundText="Only lessons booked through your school can be moved here."
+            onDone={(message) => { setMoved(message); router.refresh(); }}
+          />
+          {moved ? (
+            <Notice tone="mint" icon="check" role="status">
+              <p>{moved}</p>
+            </Notice>
+          ) : null}
+        </Card>
       ) : null}
       {cancellable ? (
         <Card>

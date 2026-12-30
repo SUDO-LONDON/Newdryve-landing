@@ -8,6 +8,7 @@ import { HeldCard } from "@/components/organisations/DeskBoard";
 import DeskDialogs, { type DeskJob } from "@/components/organisations/DeskDialogs";
 import GoogleEventActions from "@/components/organisations/GoogleEventActions";
 import CancelLessonForm from "@/components/organisations/CancelLessonForm";
+import MoveLessonForm from "@/components/organisations/MoveLessonForm";
 import { usePortal } from "@/components/organisations/PortalShell";
 import {
   anchorOf,
@@ -993,15 +994,22 @@ function ItemCard({
           // Newdryve ADR-120: the office marks it Cancelled or Rescheduled, and the change goes to Google.
           <GoogleEventActions blockId={item.id} onDone={onLetGo} />
         ) : item.id && (item.kind === "lesson" || item.kind === "request") && item.source !== "google_calendar" && Date.parse(item.starts_at) > now && (item.status === "pending" || item.status === "confirmed") ? (
-          <CancelLessonForm
-            openLabel="Cancel this lesson"
-            confirmLabel="Cancel the lesson"
-            busyLabel="Cancelling…"
-            help="The learner and the instructor are sent your reason. The learner is not charged."
-            notFoundText="Only lessons booked through your school can be cancelled here. This one is the instructor's own."
-            send={(reason) => fetch(`/organisations/api/bookings/${item.id}/cancel`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) })}
-            onDone={() => onLetGo("Lesson cancelled. The learner and the instructor have been told why.")}
-          />
+          <div className="space-y-3">
+            <MoveLessonForm
+              bookingId={item.id}
+              notFoundText="Only lessons booked through your school can be moved here. This one is the instructor's own."
+              onDone={onLetGo}
+            />
+            <CancelLessonForm
+              openLabel="Cancel this lesson"
+              confirmLabel="Cancel the lesson"
+              busyLabel="Cancelling…"
+              help="The learner and the instructor are sent your reason. The learner is not charged."
+              notFoundText="Only lessons booked through your school can be cancelled here. This one is the instructor's own."
+              send={(reason) => fetch(`/organisations/api/bookings/${item.id}/cancel`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) })}
+              onDone={() => onLetGo("Lesson cancelled. The learner and the instructor have been told why.")}
+            />
+          </div>
         ) : item.kind !== "hold" ? (
           <p className="text-[13px] leading-[18px] text-fg2">
             {item.source === "google_calendar"
