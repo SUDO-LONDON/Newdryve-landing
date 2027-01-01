@@ -1438,7 +1438,7 @@ const ACCOUNT: Draft = {
         },
         {
           q: 'Who processes my data for Newdryve?',
-          a: 'Supabase (database, sign-in and storage), Railway (hosting), Stripe (payments and memberships), Expo (push notifications), Twilio (texts), Resend (emails), Meta (WhatsApp), Anthropic (the WhatsApp assistant) and OpenAI (receipt scanning and AI summaries). The Privacy Policy has the details.',
+          a: 'Supabase (database, sign-in and storage), Railway (hosting), Stripe (payments and memberships), Expo (push notifications), Twilio (texts), Resend (emails), Meta (WhatsApp), Anthropic (the WhatsApp assistant and AI summaries) and OpenAI (receipt scanning, and AI summaries as a backup). The Privacy Policy has the details.',
         },
         {
           q: 'How long do you keep my data?',
