@@ -4,7 +4,7 @@
  * Instructor membership activation.
  *
  * Four states, chosen from the URL because that is all this page ever knows:
- * the approval email arrives with `?token=`, and Stripe Checkout returns with
+ * the membership link arrives with `#token=` (older ones `?token=`), and Stripe Checkout returns with
  * `?status=success` or `?status=cancelled` (the token for "Try again" is kept
  * in session storage, since the API no longer gives it to Stripe). The account is only
  * unlocked by Stripe's webhook, so nothing here claims it on Stripe's behalf.
@@ -94,21 +94,23 @@ export default function ActivateMembership() {
       );
     }
     return (
-      <Shell eyebrow="Step 1 of 4 done" title="check your inbox for the next step." align="left">
+      <Shell title="thank you." align="left">
         <p className="nd-body mt-4">
-          Stripe is confirming your membership. As soon as it does, we&rsquo;ll email you a link to your
-          setup page to connect your bank account, set your service area and review your listing.
+          Stripe is confirming your membership. You can close this page.
         </p>
-        <p className="nd-help mt-3">If it doesn&rsquo;t arrive, check spam or email <a href="mailto:support@newdryve.com" className="nd-link">support@newdryve.com</a>.</p>
+        <p className="nd-help mt-3">
+          New to Newdryve? We&rsquo;ll email you a link to finish your setup. Need help? Email{" "}
+          <a href="mailto:support@newdryve.com" className="nd-link">support@newdryve.com</a>.
+        </p>
       </Shell>
     );
   }
 
   if (state === "cancelled") {
     return (
-      <Shell eyebrow="Setup not completed" eyebrowTone="rose" title="no payment was taken." align="left">
+      <Shell title="no payment was taken." align="left">
         <p className="nd-body mt-4">
-          You can try again now or reopen your approval email later.
+          You can try again now or open your link again later.
         </p>
         {checkoutToken ? <PrimaryButton onClick={activate} disabled={busy}>{busy ? "Opening Stripe…" : "Try again"}</PrimaryButton> : null}
         {setupPage ? <PrimaryLink href={setupPage} variant="secondary">Back to your setup page</PrimaryLink> : null}
@@ -121,7 +123,7 @@ export default function ActivateMembership() {
     return (
       <Shell title="this link is incomplete." align="left">
         <p className="nd-body mt-4">
-          Please use the membership button in your approval email, or contact{" "}
+          Please open the full membership link we sent you, or contact{" "}
           <a className="nd-link" href="mailto:support@newdryve.com">
             support@newdryve.com
           </a>
@@ -132,58 +134,14 @@ export default function ActivateMembership() {
   }
 
   return (
-    <Shell eyebrow="Application approved" title="welcome to newdryve." align="left">
+    <Shell title="your newdryve membership." align="left">
       <p className="nd-body mt-4">
-        Start by setting up your membership with Stripe. If you were given a free trial, you
-        won&rsquo;t be charged until it ends.
+        Pay monthly by card through Stripe. You&rsquo;ll see the price before you confirm.
       </p>
       <PrimaryButton onClick={activate} disabled={busy}>
-        {busy ? "Opening Stripe…" : error ? "Try again" : "Continue to Stripe"}
+        {busy ? "Opening Stripe…" : error ? "Try again" : "Continue to payment"}
       </PrimaryButton>
       <ErrorNote>{error}</ErrorNote>
-      <p className="nd-help mt-3">
-        Stripe shows the exact first charge before you confirm. Newdryve never sees your full card
-        details.
-      </p>
-      <NextSteps />
     </Shell>
-  );
-}
-
-/**
- * The whole road from here to going live, so membership is not mistaken for
- * the final step — it is the first of four, and the rest happen on the setup
- * page we email once Stripe confirms.
- */
-function NextSteps() {
-  const steps = [
-    "Set up your membership",
-    "Connect your bank account",
-    "Set your service area",
-    "Review your listing and go live",
-  ];
-  return (
-    <div className="nd-divider mt-8 pt-6">
-      <p className="nd-small-label">Your setup</p>
-      <ol className="mt-4 flex flex-col gap-3">
-        {steps.map((step, index) => (
-          <li key={step} className="flex items-center gap-3 text-[17px]">
-            <span
-              aria-hidden="true"
-              className={`nd-marker nd-marker-sm ${index === 0 ? "" : "nd-marker-quiet"}`}
-            >
-              {index + 1}
-            </span>
-            <span className={index === 0 ? "font-semibold" : "text-[var(--forest-soft)]"}>
-              {step}
-              {index === 0 ? <span className="sr-only"> (now)</span> : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="nd-help mt-5">
-        Once Stripe confirms your membership, we&rsquo;ll email you a link to finish steps 2 to 4.
-      </p>
-    </div>
   );
 }
