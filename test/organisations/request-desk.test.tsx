@@ -116,6 +116,21 @@ describe("RequestDesk", () => {
     );
   });
 
+  it.each([
+    ["refunded", "£90.00 is going back to Priya S.'s card"],
+    ["failed", "the £90.00 refund didn't go through"],
+  ])("says a paid trial is refunded before declining it, and what happened after (%s)", async (status, text) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ decision: "decline", refund: { status, amount_pence: 9000 } }), { status: 200 })));
+    const data = detail();
+    data.request.decline_refund_pence = 9000;
+    render(<RequestDesk data={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nobody can take it: decline" }));
+    expect(screen.getByText(/This refunds £90.00 to Priya S\.'s card/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "No automatic there" } });
+    fireEvent.click(screen.getByRole("button", { name: "Decline and refund £90.00" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(text));
+  });
+
   it("declines only with a reason, and sends it", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ booking: { id: REQ }, decision: "decline" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

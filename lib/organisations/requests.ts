@@ -41,6 +41,8 @@ export interface RequestSummary {
    * on its own; absent before the API sent it.
    */
   paid_with?: { name: string | null; price_pence: number | null; minutes_total: number | null } | null;
+  /** What declining sends back to the learner's card (a trial paid up front); null or absent when nothing. */
+  decline_refund_pence?: number | null;
   status: string;
   waiting: boolean;
   expires_at: string;
@@ -227,4 +229,14 @@ export function requestPriceText(request: Pick<RequestSummary, "price_pence" | "
   // A trial is the whole purchase: its price is this lesson's price.
   const whole = paid.minutes_total != null && paid.minutes_total === request.lesson?.duration_minutes;
   return whole ? `${gbp(paid.price_pence)} paid · ${name}` : `Paid with ${name} (${gbp(paid.price_pence)})`;
+}
+
+/** What the school reads once it has declined, with what happened to the learner's money. */
+export function declinedText(learner: string, body: unknown): string {
+  const refund = (body as { refund?: { status?: string; amount_pence?: number } | null } | null)?.refund;
+  if (!refund || !refund.amount_pence) return `Declined. ${learner} has been told.`;
+  const amount = gbp(refund.amount_pence);
+  return refund.status === "refunded"
+    ? `Declined. ${amount} is going back to ${learner}'s card, and they have been told.`
+    : `Declined, but the ${amount} refund didn't go through. Refund ${learner} from your Stripe dashboard.`;
 }

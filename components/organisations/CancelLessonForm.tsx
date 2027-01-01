@@ -38,7 +38,8 @@ export default function CancelLessonForm({
   notFoundText?: string;
   disabled?: boolean;
   send: (reason: string) => Promise<Response>;
-  onDone: () => void;
+  /** Called with what the server answered. */
+  onDone: (body: unknown) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -60,7 +61,7 @@ export default function CancelLessonForm({
       }
       setOpen(false);
       setReason("");
-      onDone();
+      onDone(body);
     } catch {
       setError("Could not reach the server. Check your connection.");
     } finally {
